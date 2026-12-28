@@ -168,6 +168,49 @@
         "A label is accepted only if its coordinate lies in the lake and the recorded area differs by less than 15 percent from the map."
       ],
       "sha256": "9c00f24ff3b9ccab8f737da92c62288348120d207ba44a02e1298b6441d6d893"
+    },
+    {
+      "id": "swisstopo.swisstlm3d",
+      "title": "swissTLM3D",
+      "publisher": "Federal Office of Topography swisstopo",
+      "sourceUrl": "https://www.swisstopo.admin.ch/en/landscape-model-swisstlm3d",
+      "license": "Open Government Data (swisstopo): free use, source reference mandatory",
+      "licenseUrl": "https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices",
+      "attribution": "© swisstopo",
+      "classification": "official",
+      "version": "2026-02",
+      "referenceDate": "2026-02-24",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": "EPSG:2056",
+      "coverage": "Switzerland and Liechtenstein",
+      "limitations": [
+        "Used only to find the way between two stops: roads for buses, tracks where the railway network has a gap, and cableways. The map does not draw it.",
+        "The data has no travel directions or turn bans.",
+        "Roads and tracks opened after February 2026 are missing."
+      ],
+      "sha256": "185ffca883e7a2d6be4ea3d1f62ee4d1a09f07fe90e381738fdcb3a849df28da"
+    },
+    {
+      "id": "ski.timetable-2027",
+      "title": "Timetable 2027 (GTFS)",
+      "publisher": "Systemaufgaben Kundeninformation SKI, on behalf of the Federal Office of Transport",
+      "sourceUrl": "https://data.opentransportdata.swiss/en/dataset/timetable-2027-gtfs2020",
+      "license": "Open data of opentransportdata.swiss: free use and publication, source must be named, data must be refreshed regularly",
+      "licenseUrl": "https://opentransportdata.swiss/en/terms-of-use/",
+      "attribution": "opentransportdata.swiss",
+      "classification": "official",
+      "version": "2026-12-19",
+      "referenceDate": "2026-12-19",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": "EPSG:4326",
+      "coverage": "Public transport in Switzerland and cross-border services, timetable year 13 December 2026 to 11 December 2027",
+      "limitations": [
+        "Planned times only, published in whole minutes. Delays, cancellations and short-notice changes are not included.",
+        "The feed has no vehicle paths. Swiss Atlas derives them from other sources.",
+        "Services that only publish an interval, mostly cableways, are left out because they have no departure times.",
+        "A new edition appears about twice a week. The publisher asks users to refresh their copy."
+      ],
+      "sha256": "65a4dfc45cb14dbe3e2aeef99b71c26fb99d40f5371f433b1cf704e0760380b4"
     }
   ],
   "layers": [
@@ -411,6 +454,42 @@
       "format": "pmtiles",
       "sizeBytes": 4382075,
       "sha256": "62bdc55f652972495cda441b3efc400898ab6bea0e917e9459d344a1eab55abf"
+    },
+    {
+      "path": "transit-bus.bin",
+      "format": "timetable",
+      "sizeBytes": 4128562,
+      "sha256": "17c7027e648d8873bf73d504f00027c39ab97c25a1b1e9a9bc6e8a545052cb9f"
+    },
+    {
+      "path": "transit-cableway.bin",
+      "format": "timetable",
+      "sizeBytes": 31184,
+      "sha256": "8525cdf6ea3635086002e744f547f03fe26ffaa00b9617204ed2ed2caad91973"
+    },
+    {
+      "path": "transit-ferry.bin",
+      "format": "timetable",
+      "sizeBytes": 51149,
+      "sha256": "d725737477bb4c42f8736b94ec5cce6607a7bc47c47913bd74fd1e2b8bba76f7"
+    },
+    {
+      "path": "transit-rail.bin",
+      "format": "timetable",
+      "sizeBytes": 1124545,
+      "sha256": "f7bdc9e2e9e4f72bc4286bae111d11462dd2e11c017377f8e6392952b28f1c69"
+    },
+    {
+      "path": "transit-tram.bin",
+      "format": "timetable",
+      "sizeBytes": 171141,
+      "sha256": "ac7a95b8e0c5a36f23175cdfbe1918d05f1a9c158b8f6a9063cc42caff646484"
+    },
+    {
+      "path": "transit.json",
+      "format": "json",
+      "sizeBytes": 29651,
+      "sha256": "56b3573bb56c2e0374d90f17eb247b5c7de0ce89852500e17f58527a67173ab1"
     }
   ]
 }
