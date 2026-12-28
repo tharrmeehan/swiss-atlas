@@ -1,0 +1,30 @@
+# ADR 3: Extension points for simulation
+
+**Status:** direction only. Nothing described here is implemented in 0.1.0.
+
+## What exists
+
+- Stable ids: `station:8503000` uses the national stop number that Swiss timetables use too. `rail:…` uses the id of the federal network.
+- A map style built from state, to which a separate animated layer can be added.
+- `classification` on every entity, which already allows `synthetic`.
+
+## What is missing for a routable network
+
+The federal rail data names a start and an end node for every section. That is a promising basis, but it is **not a validated graph**. In the edition of 25 October 2026:
+
+- half of the sections end within 0.5 m of their node, and 99 % within 60 m,
+- 15 line ends are more than 100 m away,
+- 2 line ends reference a node far away from the line. One points to the other side of the country. The build removes those names.
+- Connectivity, permitted directions and turnouts have not been checked.
+
+## Intended seams
+
+| Concern | Direction |
+|---|---|
+| Network topology | A separate artifact with nodes, edges, travel mode and a reference to the drawn geometry. Snapping rules and connectivity checks belong to the pipeline. |
+| Schedules | Timetable snapshots as another pinned source, joined by stop number. |
+| Clock | One deterministic playback time with a speed, owned by the app and independent of the wall clock. |
+| Moving actors | Snapshots with id, type, time, position, route reference, and whether the position is scheduled, estimated or measured. |
+| Rendering | An own animated layer above the static map. deck.gl is a candidate and should be adopted only after measuring MapLibre's own layers. |
+
+Motion that is interpolated from a timetable must be labelled as scheduled, never as a live position.
