@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "atlas-geo"
-version = "0.1.0"
+version = "0.2.0"
 description = "Builds the Swiss Atlas map artifacts from open Swiss geodata"
 license = "MIT"
 requires-python = ">=3.13"
@@ -34,4 +34,5 @@ follow_imports = "skip"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests"]
 filterwarnings = ["ignore:Measured:UserWarning"]

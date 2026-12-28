@@ -94,7 +94,7 @@ class EntityIndex(Contract):
 
 class Artifact(Contract):
     path: str
-    format: Literal["pmtiles", "json", "geojson"]
+    format: Literal["pmtiles", "json", "geojson", "timetable"]
     size_bytes: int
     sha256: str
 
@@ -138,3 +138,46 @@ class Catalog(Contract):
     datasets: list[DatasetManifest]
     layers: list[LayerInfo]
     artifacts: list[Artifact]
+
+
+TransitMode = Literal["rail", "tram", "bus", "ferry", "cableway"]
+
+
+class DailyTrips(Contract):
+    """Scheduled trips per service day, one number per day from `TransitManifest.first_date`.
+
+    Every scheduled trip falls into exactly one of these groups.
+    """
+
+    complete: list[int]
+    partial: list[int]
+    unmapped: list[int]
+    on_request: list[int]
+
+
+class TransitModeInfo(Contract):
+    mode: TransitMode
+    path: str
+    trips: int
+    patterns: int
+    legs: int
+    # Consecutive stop pairs with both ends in Switzerland, and how many of them have a path.
+    stop_pairs: int
+    stop_pairs_with_path: int
+    # Trips in the feed that only promise an interval, so no departure can be shown.
+    headway_trips_excluded: int
+    path_dataset_ids: list[str]
+    path_method: str
+    daily: DailyTrips
+
+
+class TransitManifest(Contract):
+    schema_version: Literal["1.0"]
+    dataset_id: str
+    feed_version: str
+    timezone: str
+    first_date: str
+    last_date: str
+    # Latest service minute of any trip. Tells how many earlier service days can still be running.
+    latest_minute: int
+    modes: list[TransitModeInfo]

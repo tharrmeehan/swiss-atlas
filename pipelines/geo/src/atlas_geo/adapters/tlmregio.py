@@ -120,3 +120,9 @@ def road_numbers(path: Path) -> pd.DataFrame:
             "ref": links["tlmregio_roadnumber_uuid"].map(ref_by_uuid),
         }
     ).drop_duplicates()
+
+
+def ship_routes(path: Path) -> gpd.GeoDataFrame:
+    """Scheduled boat lines and car ferries, including those on neighbouring lakes."""
+    frame = read(path, "tlmregio_transportation_ship")
+    return frame.sort_values("uuid", ignore_index=True)[["uuid", "geometry"]]

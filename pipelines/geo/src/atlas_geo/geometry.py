@@ -27,8 +27,10 @@ def read(path: Path, layer: str, **options: Any) -> gpd.GeoDataFrame:
         warnings.filterwarnings("ignore", message="Measured .* geometry types")
         frame = pyogrio.read_dataframe(path, layer=layer, **options)
     if options.get("read_geometry", True):
-        if frame.crs is None or frame.crs.to_epsg() != 2056:
+        # Some sources add a height system to LV95; only its horizontal part matters here.
+        if frame.crs is None or frame.crs.to_2d().to_epsg() != 2056:
             raise ValueError(f"{path.name}:{layer} is {frame.crs}, expected {LV95}")
+        frame = frame.set_crs(LV95, allow_override=True)
         frame.geometry = shapely.force_2d(frame.geometry.values)
     return frame
 

@@ -122,3 +122,13 @@ def rail_segments(path: Path) -> gpd.GeoDataFrame:
         .sort_values("source_id")
         .reset_index(drop=True)
     )
+
+
+def rail_nodes(path: Path) -> gpd.GeoDataFrame:
+    """Operating points of the rail network with their official number."""
+    frame = read(path, "Netzknoten")
+    return gpd.GeoDataFrame(
+        {"number": frame["Betriebspunkt_Nummer"].astype(int)},
+        geometry=shapely.point_on_surface(frame.geometry.values),
+        crs=frame.crs,
+    ).sort_values("number", ignore_index=True)

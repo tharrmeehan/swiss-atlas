@@ -24,6 +24,7 @@ from atlas_geo.contracts import (
     PassengerCount,
     Position,
     Source,
+    TransitManifest,
 )
 from atlas_geo.geometry import (
     BOUNDARY_TOLERANCE_M,
@@ -35,6 +36,7 @@ from atlas_geo.geometry import (
 )
 from atlas_geo.report import Report
 from atlas_geo.tiles import MAX_ZOOM, TileLayer
+from atlas_geo.transit import build as transit
 
 BOUNDARIES = "swisstopo.swissboundaries3d"
 RAIL = "bav.schienennetz"
@@ -83,10 +85,14 @@ def resolve_inputs(profile: Profile, manifest: dict[str, Source]) -> dict[str, P
         return {source.id: sources.open_member(source) for source in manifest.values()}
     vendored = {s.id: sources.fetch(s) for s in manifest.values() if s.kind == "vendored"}
     return vendored | {
-        source.id: paths.FIXTURES / f"{source.id}.gpkg"
+        source.id: paths.FIXTURES / f"{source.id}{_fixture_suffix(source)}"
         for source in manifest.values()
         if source.kind == "download"
     }
+
+
+def _fixture_suffix(source: Source) -> str:
+    return ".zip" if source.id == transit.TIMETABLE else ".gpkg"
 
 
 def run(profile: Profile) -> Catalog:
@@ -145,18 +151,20 @@ def run(profile: Profile) -> Catalog:
         5.9 < bounds[0] < bounds[2] < 10.6 and 45.7 < bounds[1] < bounds[3] < 47.9,
         f"{bounds}",
     )
+    # Build next to the target and swap at the end, so a failed run keeps the previous artifacts.
+    staging = profile.work / "staging"
+    shutil.rmtree(staging, ignore_errors=True)
+    staging.mkdir(parents=True)
+    timetable = transit.build(inputs[transit.TIMETABLE], inputs, profile.work, staging, report)
     report.write(profile.report)
     report.raise_on_failure()
+    _write_json(staging / "transit.json", timetable.model_dump(by_alias=True))
 
     tilesets = {
         "geography": _geography_layers(geo),
         "landscape": _landscape_layers(lakes, rivers, cover, places),
         "mobility": _mobility_layers(rail, stops, road_layer),
     }
-    # Build next to the target and swap at the end, so a failed run keeps the previous artifacts.
-    staging = profile.work / "staging"
-    shutil.rmtree(staging, ignore_errors=True)
-    staging.mkdir(parents=True)
     layer_info = [
         info
         for name, layers in tilesets.items()
@@ -198,6 +206,7 @@ def verify(output: Path) -> Catalog:
         if sources.sha256(path) != artifact.sha256:
             raise sources.SourceError(f"{artifact.path} does not match its catalog checksum")
     EntityIndex.model_validate_json((output / "index.json").read_text(encoding="utf-8"))
+    TransitManifest.model_validate_json((output / "transit.json").read_text(encoding="utf-8"))
     return catalog
 
 
@@ -669,10 +678,11 @@ def _dataset(source: Source) -> DatasetManifest:
 
 
 def _artifact(path: Path) -> Artifact:
-    formats: dict[str, Literal["pmtiles", "json", "geojson"]] = {
+    formats: dict[str, Literal["pmtiles", "json", "geojson", "timetable"]] = {
         ".pmtiles": "pmtiles",
         ".json": "json",
         ".geojson": "geojson",
+        ".bin": "timetable",
     }
     return Artifact(
         path=path.name,

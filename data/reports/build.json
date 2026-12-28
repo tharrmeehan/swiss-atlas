@@ -79,6 +79,46 @@
       "detail": "(5.9559, 45.81796, 10.49217, 47.80845)",
       "name": "bounds are plausible longitude/latitude",
       "passed": true
+    },
+    {
+      "detail": "0 dangling references",
+      "name": "timetable trips reference existing routes and services",
+      "passed": true
+    },
+    {
+      "detail": "0 of 1242374 rejected",
+      "name": "timetable trips have usable stop times",
+      "passed": true
+    },
+    {
+      "detail": "99.99% within 500 m",
+      "name": "timetable stops lie where the federal stops file puts them",
+      "passed": true
+    },
+    {
+      "detail": "99.66%, required 98%",
+      "name": "rail: stop pairs in Switzerland have a path",
+      "passed": true
+    },
+    {
+      "detail": "99.64%, required 98%",
+      "name": "tram: stop pairs in Switzerland have a path",
+      "passed": true
+    },
+    {
+      "detail": "99.71%, required 98%",
+      "name": "bus: stop pairs in Switzerland have a path",
+      "passed": true
+    },
+    {
+      "detail": "100.00%, required 95%",
+      "name": "ferry: stop pairs in Switzerland have a path",
+      "passed": true
+    },
+    {
+      "detail": "97.79%, required 95%",
+      "name": "cableway: stop pairs in Switzerland have a path",
+      "passed": true
     }
   ],
   "counts": {
@@ -159,6 +199,169 @@
       "rail_stations_with_passenger_count": 1165,
       "source": 29151,
       "without_municipality": 6
+    },
+    "transit": {
+      "calls_without_alighting": 48416,
+      "calls_without_boarding": 139784,
+      "feed_version": "20261219",
+      "latest_service_minute": 2645,
+      "patterns": 39142,
+      "service_day_sets": 16748,
+      "service_days": 364,
+      "stop_times_used": 20110580,
+      "time_profiles": 45337,
+      "trips_after_merging_service_days": 387536,
+      "trips_dropped_headway_only": {
+        "cableway": 1713,
+        "ferry": 4
+      },
+      "trips_dropped_outside_switzerland": 57910,
+      "trips_dropped_unknown_mode": 0,
+      "trips_dropped_without_service_day": 0,
+      "trips_in_feed": 1244091,
+      "trips_kept_apart_on_shared_days": 5797,
+      "trips_rejected": {
+        "repeated_sequence": 0,
+        "single_stop": 0,
+        "time_runs_backwards": 0,
+        "time_with_seconds": 0,
+        "unknown_stop": 0,
+        "unreadable_time": 0,
+        "without_stop_times": 0
+      },
+      "trips_used": 1184464
+    },
+    "transit_bus": {
+      "journeys": 40174,
+      "legs": 71633,
+      "patterns": 17278,
+      "routes": 2667,
+      "stops": 51996,
+      "trips": 260219
+    },
+    "transit_cableway": {
+      "journeys": 306,
+      "legs": 354,
+      "patterns": 284,
+      "routes": 134,
+      "stops": 306,
+      "trips": 24901
+    },
+    "transit_ferry": {
+      "journeys": 408,
+      "legs": 746,
+      "patterns": 342,
+      "routes": 60,
+      "stops": 296,
+      "trips": 1835
+    },
+    "transit_paths_bus": {
+      "implausible_paths_refused": 114,
+      "patterns": 17278,
+      "patterns_by_network": [
+        17278
+      ],
+      "patterns_with_complete_path": 16600,
+      "stop_offset_p95_m": 8.9,
+      "stop_pairs": 72868,
+      "stop_pairs_in_switzerland": 71255,
+      "stop_pairs_in_switzerland_with_path": 71051,
+      "stop_pairs_with_path": 71131
+    },
+    "transit_paths_cableway": {
+      "implausible_paths_refused": 0,
+      "patterns": 284,
+      "patterns_by_network": [
+        284
+      ],
+      "patterns_with_complete_path": 280,
+      "stop_offset_p95_m": 26.6,
+      "stop_pairs": 362,
+      "stop_pairs_in_switzerland": 362,
+      "stop_pairs_in_switzerland_with_path": 354,
+      "stop_pairs_with_path": 354
+    },
+    "transit_paths_ferry": {
+      "implausible_paths_refused": 0,
+      "patterns": 342,
+      "patterns_by_network": [
+        342
+      ],
+      "patterns_with_complete_path": 342,
+      "stop_offset_p95_m": 172.3,
+      "stop_pairs": 696,
+      "stop_pairs_in_switzerland": 620,
+      "stop_pairs_in_switzerland_with_path": 620,
+      "stop_pairs_with_path": 696
+    },
+    "transit_paths_rail": {
+      "detours_around_gaps_refused": 136,
+      "implausible_paths_refused": 5838,
+      "patterns": 20234,
+      "patterns_by_network": [
+        18398,
+        1279,
+        2,
+        2,
+        53,
+        440,
+        60
+      ],
+      "patterns_with_complete_path": 18694,
+      "stop_offset_p95_m": 114.4,
+      "stop_pairs": 14279,
+      "stop_pairs_in_switzerland": 13566,
+      "stop_pairs_in_switzerland_with_path": 13520,
+      "stop_pairs_with_path": 13528
+    },
+    "transit_paths_tram": {
+      "detours_around_gaps_refused": 0,
+      "implausible_paths_refused": 412,
+      "patterns": 1004,
+      "patterns_by_network": [
+        20,
+        821,
+        0,
+        0,
+        0,
+        0,
+        163
+      ],
+      "patterns_with_complete_path": 931,
+      "stop_offset_p95_m": 56.6,
+      "stop_pairs": 2295,
+      "stop_pairs_in_switzerland": 2243,
+      "stop_pairs_in_switzerland_with_path": 2235,
+      "stop_pairs_with_path": 2239
+    },
+    "transit_rail": {
+      "journeys": 25449,
+      "legs": 14617,
+      "patterns": 20234,
+      "routes": 524,
+      "stops": 4057,
+      "trips": 63572
+    },
+    "transit_rail_graph": {
+      "ends_detached": 0,
+      "ends_moved": 7,
+      "nodes": 3250
+    },
+    "transit_stops": {
+      "distinct_numbers_not_in_federal_file": 36,
+      "farther_than_500_m": 4,
+      "in_federal_stops_file": 56302,
+      "median_distance_m": 9.3,
+      "used": 57616,
+      "with_swiss_number": 56342
+    },
+    "transit_tram": {
+      "journeys": 5796,
+      "legs": 2724,
+      "patterns": 1004,
+      "routes": 46,
+      "stops": 1665,
+      "trips": 37009
     }
   }
 }
