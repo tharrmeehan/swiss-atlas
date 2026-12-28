@@ -39,7 +39,8 @@ try {
       responses.push({ path: new URL(request.url()).pathname, size: responseBodySize });
     });
     cold.push(await timeToMap(page));
-    transfer ??= responses;
+    // Copy now: the listener keeps recording during the repeat visit below.
+    transfer ??= [...responses];
     renderer ??= await page.evaluate(() => {
       const gl = document.createElement("canvas").getContext("webgl2");
       const info = gl?.getExtension("WEBGL_debug_renderer_info");
@@ -72,6 +73,7 @@ try {
     const parts = transfer.filter((item) => item.path.endsWith(`${name}.pmtiles`));
     console.log(`${name} tiles:`, kb(sum(parts)), `in ${parts.length} requests`);
   }
+  console.log("requests, first visit:", transfer.length);
   console.log("all map tiles:", kb(sum(transfer.filter((item) => item.path.endsWith(".pmtiles")))));
   for (const file of ["index.json", "catalog.json"]) {
     const body = readFileSync(`dist/data/${file}`);
