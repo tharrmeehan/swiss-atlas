@@ -1,0 +1,200 @@
+item,lon,lat,area_km2,lang,label
+Q141686609,7.10011,46.62917,8.57,fr,Lac de la Gruyère
+Q14375,6.85,46.9,217.9,de,Neuenburgersee
+Q14375,6.85,46.9,217.9,en,Lake Neuchâtel
+Q14375,6.85,46.9,217.9,fr,lac de Neuchâtel
+Q14375,6.85,46.9,217.9,it,lago di Neuchâtel
+Q14375,6.85,46.9,217.9,rm,Lai da Neuchâtel
+Q14379,8.71472,46.09806,212.5,de,Lago Maggiore
+Q14379,8.71472,46.09806,212.5,en,Lake Maggiore
+Q14379,8.71472,46.09806,212.5,fr,lac Majeur
+Q14379,8.71472,46.09806,212.5,it,lago Maggiore
+Q14379,8.71472,46.09806,212.5,rm,Lago Maggiore
+Q14381,8.4011,47.0194,113.6,de,Vierwaldstättersee
+Q14381,8.4011,47.0194,113.6,en,Lake Lucerne
+Q14381,8.4011,47.0194,113.6,fr,lac des Quatre-Cantons
+Q14381,8.4011,47.0194,113.6,it,lago dei Quattro Cantoni
+Q14381,8.4011,47.0194,113.6,rm,Lai dals Quatter Chantuns
+Q14407,8.6775,47.2475,88.66,de,Zürichsee
+Q14407,8.6775,47.2475,88.66,en,Lake Zurich
+Q14407,8.6775,47.2475,88.66,fr,lac de Zurich
+Q14407,8.6775,47.2475,88.66,it,lago di Zurigo
+Q14407,8.6775,47.2475,88.66,rm,Lai da Turitg
+Q14418,9.0,46.0,48.7,de,Luganersee
+Q14418,9.0,46.0,48.7,en,Lake Lugano
+Q14418,9.0,46.0,48.7,fr,lac de Lugano
+Q14418,9.0,46.0,48.7,it,lago di Lugano
+Q14418,9.0,46.0,48.7,rm,Lai da Lugano
+Q14426,7.71667,46.68333,43.8,de,Thunersee
+Q14426,7.71667,46.68333,43.8,en,Lake Thun
+Q14426,7.71667,46.68333,43.8,fr,lac de Thoune
+Q14426,7.71667,46.68333,43.8,it,lago di Thun
+Q14426,7.71667,46.68333,43.8,rm,Lai da Thun
+Q14429,7.17417,47.08556,39.3,de,Bielersee
+Q14429,7.17417,47.08556,39.3,en,Lake Biel
+Q14429,7.17417,47.08556,39.3,fr,lac de Bienne
+Q14429,7.17417,47.08556,39.3,it,lago di Bienne
+Q14429,7.17417,47.08556,39.3,rm,Lai da Bienna
+Q14436,8.48333,47.11667,11.71,de,Zugersee
+Q14436,8.48333,47.11667,11.71,en,Lake Zug
+Q14436,8.48333,47.11667,11.71,fr,lac de Zoug
+Q14436,8.48333,47.11667,11.71,it,lago di Zugo
+Q14436,8.48333,47.11667,11.71,rm,Lai da Zug
+Q14436,8.48333,47.11667,24.29,de,Zugersee
+Q14436,8.48333,47.11667,24.29,en,Lake Zug
+Q14436,8.48333,47.11667,24.29,fr,lac de Zoug
+Q14436,8.48333,47.11667,24.29,it,lago di Zugo
+Q14436,8.48333,47.11667,24.29,rm,Lai da Zug
+Q14436,8.48333,47.11667,38.3,de,Zugersee
+Q14436,8.48333,47.11667,38.3,en,Lake Zug
+Q14436,8.48333,47.11667,38.3,fr,lac de Zoug
+Q14436,8.48333,47.11667,38.3,it,lago di Zugo
+Q14436,8.48333,47.11667,38.3,rm,Lai da Zug
+Q14442,7.95,46.71667,29.8,de,Brienzersee
+Q14442,7.95,46.71667,29.8,en,Lake Brienz
+Q14442,7.95,46.71667,29.8,fr,lac de Brienz
+Q14442,7.95,46.71667,29.8,it,lago di Brienz
+Q14442,7.95,46.71667,29.8,rm,Lai da Brienz
+Q14444,9.2,47.11667,24.0,de,Walensee
+Q14444,9.2,47.11667,24.0,en,Walensee
+Q14444,9.2,47.11667,24.0,fr,lac de Walenstadt
+Q14444,9.2,47.11667,24.0,it,lago di Walen
+Q14444,9.2,47.11667,24.0,rm,Lai Rivaun
+Q14448,7.075,46.93333,22.8,de,Murtensee
+Q14448,7.075,46.93333,22.8,en,Lake Murten
+Q14448,7.075,46.93333,22.8,fr,lac de Morat
+Q14448,7.075,46.93333,22.8,it,lago di Morat
+Q14448,7.075,46.93333,22.8,rm,Lai da Murten
+Q14459,8.15,47.15,14.4,de,Sempachersee
+Q14459,8.15,47.15,14.4,en,Lake Sempach
+Q14459,8.15,47.15,14.4,fr,lac de Sempach
+Q14459,8.15,47.15,14.4,it,lago di Sempach
+Q14459,8.15,47.15,14.4,rm,Lai da Sempach
+Q14459,8.15,47.15,14.5,de,Sempachersee
+Q14459,8.15,47.15,14.5,en,Lake Sempach
+Q14459,8.15,47.15,14.5,fr,lac de Sempach
+Q14459,8.15,47.15,14.5,it,lago di Sempach
+Q14459,8.15,47.15,14.5,rm,Lai da Sempach
+Q14465,8.21611,47.28417,8.69,de,Hallwilersee
+Q14465,8.21611,47.28417,8.69,en,Lake Hallwil
+Q14465,8.21611,47.28417,8.69,fr,lac de Hallwil
+Q14465,8.21611,47.28417,8.69,it,lago di Hallwil
+Q14465,8.21611,47.28417,8.69,rm,Lai da Hallwil
+Q14465,8.21611,47.28417,10.2,de,Hallwilersee
+Q14465,8.21611,47.28417,10.2,en,Lake Hallwil
+Q14465,8.21611,47.28417,10.2,fr,lac de Hallwil
+Q14465,8.21611,47.28417,10.2,it,lago di Hallwil
+Q14465,8.21611,47.28417,10.2,rm,Lai da Hallwil
+Q14472,6.28583,46.63944,8.77,de,Lac de Joux
+Q14472,6.28583,46.63944,8.77,en,Lac de Joux
+Q14472,6.28583,46.63944,8.77,fr,lac de Joux
+Q14472,6.28583,46.63944,8.77,it,lago di Joux
+Q14472,6.28583,46.63944,8.77,rm,Lac de Joux
+Q14472,6.28583,46.63944,8.79,de,Lac de Joux
+Q14472,6.28583,46.63944,8.79,en,Lac de Joux
+Q14472,6.28583,46.63944,8.79,fr,lac de Joux
+Q14472,6.28583,46.63944,8.79,it,lago di Joux
+Q14472,6.28583,46.63944,8.79,rm,Lac de Joux
+Q14497,8.68333,47.35,8.3,de,Greifensee
+Q14497,8.68333,47.35,8.3,en,Greifensee
+Q14497,8.68333,47.35,8.3,fr,lac de Greifen
+Q14497,8.68333,47.35,8.3,it,lago di Greifen
+Q14497,8.68333,47.35,8.4,de,Greifensee
+Q14497,8.68333,47.35,8.4,en,Greifensee
+Q14497,8.68333,47.35,8.4,fr,lac de Greifen
+Q14497,8.68333,47.35,8.4,it,lago di Greifen
+Q14505,8.20861,46.8625,7.39,de,Sarnersee
+Q14505,8.20861,46.8625,7.39,en,Lake Sarnen
+Q14505,8.20861,46.8625,7.39,fr,lac de Sarnen
+Q14505,8.20861,46.8625,7.39,it,lago di Sarnen
+Q14505,8.20861,46.8625,7.5,de,Sarnersee
+Q14505,8.20861,46.8625,7.5,en,Lake Sarnen
+Q14505,8.20861,46.8625,7.5,fr,lac de Sarnen
+Q14505,8.20861,46.8625,7.5,it,lago di Sarnen
+Q14507,8.61611,47.12,7.28,de,Ägerisee
+Q14507,8.61611,47.12,7.28,en,Ägerisee
+Q14507,8.61611,47.12,7.28,fr,lac d'Ägeri
+Q14507,8.61611,47.12,7.28,it,lago di Ägeri
+Q14507,8.61611,47.12,7.28,rm,Lai dad Ägeri
+Q14507,8.61611,47.12,7.3,de,Ägerisee
+Q14507,8.61611,47.12,7.3,en,Ägerisee
+Q14507,8.61611,47.12,7.3,fr,lac d'Ägeri
+Q14507,8.61611,47.12,7.3,it,lago di Ägeri
+Q14507,8.61611,47.12,7.3,rm,Lai dad Ägeri
+Q14509,8.26056,47.19861,5.2,de,Baldeggersee
+Q14509,8.26056,47.19861,5.2,en,Lake Baldegg
+Q14509,8.26056,47.19861,5.2,fr,lac de Baldegg
+Q14509,8.26056,47.19861,5.2,it,lago di Baldegg
+Q14509,8.26056,47.19861,5.22,de,Baldeggersee
+Q14509,8.26056,47.19861,5.22,en,Lake Baldegg
+Q14509,8.26056,47.19861,5.22,fr,lac de Baldegg
+Q14509,8.26056,47.19861,5.22,it,lago di Baldegg
+Q319041,9.44,47.61,473.0,de,Obersee
+Q319041,9.44,47.61,473.0,en,Obersee
+Q319041,9.44,47.61,473.0,fr,Obersee
+Q319041,9.44,47.61,500.0,de,Obersee
+Q319041,9.44,47.61,500.0,en,Obersee
+Q319041,9.44,47.61,500.0,fr,Obersee
+Q3215563,6.84056,46.34583,14.87,de,Lac de Taney
+Q3215563,6.84056,46.34583,14.87,en,Lake Taney
+Q3215563,6.84056,46.34583,14.87,fr,lac de Taney
+Q3215563,6.84056,46.34583,14.87,it,Lac de Tanay
+Q371034,8.6,46.95,26.82,de,Urnersee
+Q371034,8.6,46.95,26.82,en,Urnersee
+Q371034,8.6,46.95,26.82,fr,lac d'Uri
+Q4127,9.31667,47.65,536.0,de,Bodensee
+Q4127,9.31667,47.65,536.0,en,Lake Constance
+Q4127,9.31667,47.65,536.0,fr,lac de Constance
+Q4127,9.31667,47.65,536.0,it,lago di Costanza
+Q4127,9.31667,47.65,536.0,rm,Lai da Constanza
+Q5347747,7.46487,46.94447,16.81,de,Egelsee
+Q5347747,7.46487,46.94447,16.81,en,Egelsee
+Q565637,9.0,47.68333,63.0,de,Untersee
+Q565637,9.0,47.68333,63.0,en,Untersee
+Q565637,9.0,47.68333,63.0,fr,Untersee
+Q565637,9.0,47.68333,63.0,it,Untersee
+Q565637,9.0,47.68333,63.0,rm,Untersee
+Q565637,9.0,47.68333,71.5,de,Untersee
+Q565637,9.0,47.68333,71.5,en,Untersee
+Q565637,9.0,47.68333,71.5,fr,Untersee
+Q565637,9.0,47.68333,71.5,it,Untersee
+Q565637,9.0,47.68333,71.5,rm,Untersee
+Q6403,6.55,46.45,581.3,de,Genfersee
+Q6403,6.55,46.45,581.3,en,Lake Geneva
+Q6403,6.55,46.45,581.3,fr,Léman
+Q6403,6.55,46.45,581.3,it,lago Lemano
+Q6403,6.55,46.45,581.3,rm,Lai da Genevra
+Q664238,7.4803,47.0221,31.0,de,Moossee
+Q664238,7.4803,47.0221,31.0,en,Moossee
+Q664238,7.4803,47.0221,31.0,fr,Moossee
+Q677862,8.33222,46.61611,64.5,de,Gelmersee
+Q677862,8.33222,46.61611,64.5,en,Gelmersee
+Q677862,8.33222,46.61611,64.5,fr,lac de Gelmer
+Q677862,8.33222,46.61611,64.5,it,Gelmersee
+Q682189,7.1,46.65,8.56,de,Greyerzersee
+Q682189,7.1,46.65,8.56,en,Lac de la Gruyère
+Q682189,7.1,46.65,8.56,fr,lac de la Gruyère
+Q682189,7.1,46.65,8.56,it,Lago della Gruyère
+Q682189,7.1,46.65,8.56,rm,Lac de la Gruyère
+Q682189,7.1,46.65,9.6,de,Greyerzersee
+Q682189,7.1,46.65,9.6,en,Lac de la Gruyère
+Q682189,7.1,46.65,9.6,fr,lac de la Gruyère
+Q682189,7.1,46.65,9.6,it,Lago della Gruyère
+Q682189,7.1,46.65,9.6,rm,Lac de la Gruyère
+Q688846,8.78333,47.11667,10.81,de,Sihlsee
+Q688846,8.78333,47.11667,10.81,en,Sihlsee
+Q688846,8.78333,47.11667,10.81,fr,lac de Sihl
+Q688846,8.78333,47.11667,10.81,it,lago di Sihl
+Q688846,8.78333,47.11667,10.81,rm,Lai da Sihl
+Q688846,8.78333,47.11667,11.3,de,Sihlsee
+Q688846,8.78333,47.11667,11.3,en,Sihlsee
+Q688846,8.78333,47.11667,11.3,fr,lac de Sihl
+Q688846,8.78333,47.11667,11.3,it,lago di Sihl
+Q688846,8.78333,47.11667,11.3,rm,Lai da Sihl
+Q689876,7.66833,47.16944,20.65,de,Burgäschisee
+Q689876,7.66833,47.16944,20.65,en,lake Burgäschi
+Q689876,7.66833,47.16944,20.65,fr,lac de Burgäschi
+Q695596,9.80306,46.4667,51.0,de,Lej da Champfèr
+Q695596,9.80306,46.4667,51.0,en,Lej da Champfèr
+Q695596,9.80306,46.4667,51.0,fr,lac de Champfèr
+Q695596,9.80306,46.4667,51.0,rm,Lai da Champfèr

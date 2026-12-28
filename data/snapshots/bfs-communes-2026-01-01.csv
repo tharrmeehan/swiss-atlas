@@ -1,0 +1,2281 @@
+HistoricalCode,BfsCode,Level,Parent,Name,ShortName
+1,1,1,,Zürich,ZH
+10053,101,2,1,Bezirk Affoltern,Affoltern
+10575,13,3,10053,Stallikon,Stallikon
+11742,2,3,10053,Affoltern am Albis,Affoltern am Albis
+11801,3,3,10053,Bonstetten,Bonstetten
+11992,4,3,10053,Hausen am Albis,Hausen am Albis
+12249,5,3,10053,Hedingen,Hedingen
+12433,9,3,10053,Mettmenstetten,Mettmenstetten
+12497,10,3,10053,Obfelden,Obfelden
+12671,6,3,10053,Kappel am Albis,Kappel am Albis
+12674,7,3,10053,Knonau,Knonau
+12738,8,3,10053,Maschwanden,Maschwanden
+12891,12,3,10053,Rifferswil,Rifferswil
+13124,11,3,10053,Ottenbach,Ottenbach
+13255,14,3,10053,Wettswil am Albis,Wettswil am Albis
+13256,1,3,10053,Aeugst am Albis,Aeugst am Albis
+10074,110,2,1,Bezirk Winterthur,Winterthur
+10312,231,3,10074,Zell (ZH),Zell (ZH)
+10347,230,3,10074,Winterthur,Winterthur
+10857,228,3,10074,Turbenthal,Turbenthal
+11467,213,3,10074,Brütten,Brütten
+11565,216,3,10074,Dinhard,Dinhard
+11574,214,3,10074,Dägerlen,Dägerlen
+11583,215,3,10074,Dättlikon,Dättlikon
+11777,211,3,10074,Altikon,Altikon
+12001,220,3,10074,Hagenbuch,Hagenbuch
+12144,218,3,10074,Ellikon an der Thur,Ellikon an der Thur
+12283,221,3,10074,Hettlingen,Hettlingen
+12294,219,3,10074,Elsau,Elsau
+12889,225,3,10074,Rickenbach (ZH),Rickenbach (ZH)
+12977,227,3,10074,Seuzach,Seuzach
+13145,224,3,10074,Pfungen,Pfungen
+14120,226,3,10074,Schlatt (ZH),Schlatt (ZH)
+15514,223,3,10074,Neftenbach,Neftenbach
+15631,298,3,10074,Wiesendangen,Wiesendangen
+16081,294,3,10074,Elgg,Elgg
+10075,109,2,1,Bezirk Uster,Uster
+10368,199,3,10075,Volketswil,Volketswil
+10940,198,3,10075,Uster,Uster
+12073,194,3,10075,Greifensee,Greifensee
+12123,192,3,10075,Egg,Egg
+12205,191,3,10075,Dübendorf,Dübendorf
+12248,193,3,10075,Fällanden,Fällanden
+12427,196,3,10075,Mönchaltorf,Mönchaltorf
+12620,195,3,10075,Maur,Maur
+12956,197,3,10075,Schwerzenbach,Schwerzenbach
+13250,200,3,10075,Wangen-Brüttisellen,Wangen-Brüttisellen
+10076,108,2,1,Bezirk Pfäffikon,Pfäffikon
+10242,181,3,10076,Wila,Wila
+10334,182,3,10076,Wildberg,Wildberg
+10389,180,3,10076,Weisslingen,Weisslingen
+11989,172,3,10076,Fehraltorf,Fehraltorf
+12161,173,3,10076,Hittnau,Hittnau
+12821,176,3,10076,Lindau,Lindau
+12831,178,3,10076,Russikon,Russikon
+13137,177,3,10076,Pfäffikon,Pfäffikon
+15653,297,3,10076,Bauma,Bauma
+15671,296,3,10076,Illnau-Effretikon,Illnau-Effretikon
+10077,107,2,1,Bezirk Meilen,Meilen
+10326,160,3,10077,Zumikon,Zumikon
+10363,158,3,10077,Stäfa,Stäfa
+12143,153,3,10077,Hombrechtikon,Hombrechtikon
+12301,151,3,10077,Erlenbach (ZH),Erlenbach (ZH)
+12316,152,3,10077,Herrliberg,Herrliberg
+12408,156,3,10077,Meilen,Meilen
+12501,157,3,10077,Oetwil am See,Oetwil am See
+12592,154,3,10077,Küsnacht (ZH),Küsnacht (ZH)
+12754,155,3,10077,Männedorf,Männedorf
+13259,159,3,10077,Uetikon am See,Uetikon am See
+13683,161,3,10077,Zollikon,Zollikon
+10078,106,2,1,Bezirk Horgen,Horgen
+10691,141,3,10078,Thalwil,Thalwil
+11745,131,3,10078,Adliswil,Adliswil
+12461,137,3,10078,Oberrieden,Oberrieden
+12637,136,3,10078,Langnau am Albis,Langnau am Albis
+12701,135,3,10078,Kilchberg (ZH),Kilchberg (ZH)
+12832,139,3,10078,Rüschlikon,Rüschlikon
+12907,138,3,10078,Richterswil,Richterswil
+16080,295,3,10078,Horgen,Horgen
+16123,293,3,10078,Wädenswil,Wädenswil
+10079,105,2,1,Bezirk Hinwil,Hinwil
+10277,121,3,10079,Wetzikon (ZH),Wetzikon (ZH)
+10459,120,3,10079,Wald (ZH),Wald (ZH)
+11478,112,3,10079,Bubikon,Bubikon
+11709,111,3,10079,Bäretswil,Bäretswil
+11970,116,3,10079,Grüningen,Grüningen
+12002,114,3,10079,Fischenthal,Fischenthal
+12023,115,3,10079,Gossau (ZH),Gossau (ZH)
+12156,117,3,10079,Hinwil,Hinwil
+12159,113,3,10079,Dürnten,Dürnten
+12883,118,3,10079,Rüti (ZH),Rüti (ZH)
+12951,119,3,10079,Seegräben,Seegräben
+10080,104,2,1,Bezirk Dielsdorf,Dielsdorf
+10383,100,3,10080,Stadel,Stadel
+10448,102,3,10080,Weiach,Weiach
+10597,101,3,10080,Steinmaur,Steinmaur
+11456,83,3,10080,Buchs (ZH),Buchs (ZH)
+11567,86,3,10080,Dielsdorf,Dielsdorf
+11578,84,3,10080,Dällikon,Dällikon
+11581,85,3,10080,Dänikon,Dänikon
+11704,81,3,10080,Bachs,Bachs
+11786,82,3,10080,Boppelsen,Boppelsen
+12181,87,3,10080,Hüttikon,Hüttikon
+12447,93,3,10080,Oberweningen,Oberweningen
+12469,92,3,10080,Oberglatt,Oberglatt
+12534,89,3,10080,Niederglatt,Niederglatt
+12537,88,3,10080,Neerach,Neerach
+12560,90,3,10080,Niederhasli,Niederhasli
+12568,91,3,10080,Niederweningen,Niederweningen
+12834,97,3,10080,Rümlang,Rümlang
+13037,99,3,10080,Schöfflisdorf,Schöfflisdorf
+13046,98,3,10080,Schleinikon,Schleinikon
+13126,94,3,10080,Otelfingen,Otelfingen
+13166,95,3,10080,Regensberg,Regensberg
+13168,96,3,10080,Regensdorf,Regensdorf
+10081,103,2,1,Bezirk Bülach,Bülach
+10268,71,3,10081,Wil (ZH),Wil (ZH)
+10331,72,3,10081,Winkel,Winkel
+10443,70,3,10081,Wasterkingen,Wasterkingen
+10451,69,3,10081,Wallisellen,Wallisellen
+11461,53,3,10081,Bülach,Bülach
+11563,54,3,10081,Dietlikon,Dietlikon
+11683,51,3,10081,Bachenbülach,Bachenbülach
+11685,52,3,10081,Bassersdorf,Bassersdorf
+11960,57,3,10081,Freienstein-Teufen,Freienstein-Teufen
+12056,58,3,10081,Glattfelden,Glattfelden
+12166,59,3,10081,Hochfelden,Hochfelden
+12168,55,3,10081,Eglisau,Eglisau
+12178,61,3,10081,Hüntwangen,Hüntwangen
+12220,60,3,10081,Höri,Höri
+12292,56,3,10081,Embrach,Embrach
+12483,66,3,10081,Opfikon,Opfikon
+12524,65,3,10081,Oberembrach,Oberembrach
+12720,63,3,10081,Lufingen,Lufingen
+12919,68,3,10081,Rorbas,Rorbas
+13090,67,3,10081,Rafz,Rafz
+16656,62,3,10081,Kloten,Kloten
+16657,64,3,10081,Nürensdorf,Nürensdorf
+10082,102,2,1,Bezirk Andelfingen,Andelfingen
+10365,43,3,10082,Volken,Volken
+10563,39,3,10082,Thalheim an der Thur,Thalheim an der Thur
+10898,40,3,10082,Trüllikon,Trüllikon
+10899,41,3,10082,Truttikon,Truttikon
+11573,25,3,10082,Dachsen,Dachsen
+11855,23,3,10082,Berg am Irchel,Berg am Irchel
+11862,22,3,10082,Benken (ZH),Benken (ZH)
+11935,29,3,10082,Flurlingen,Flurlingen
+11973,27,3,10082,Feuerthalen,Feuerthalen
+11997,28,3,10082,Flaach,Flaach
+12182,26,3,10082,Dorf,Dorf
+12240,31,3,10082,Henggart,Henggart
+12635,34,3,10082,Laufen-Uhwiesen,Laufen-Uhwiesen
+12699,33,3,10082,Kleinandelfingen,Kleinandelfingen
+12742,35,3,10082,Marthalen,Marthalen
+12912,38,3,10082,Rheinau,Rheinau
+13128,37,3,10082,Ossingen,Ossingen
+15513,24,3,10082,Buch am Irchel,Buch am Irchel
+16122,292,3,10082,Stammheim,Stammheim
+16621,291,3,10082,Andelfingen,Andelfingen
+10228,112,2,1,Bezirk Zürich,Zürich
+13688,261,3,10228,Zürich,Zürich
+10229,111,2,1,Bezirk Dietikon,Dietikon
+13690,242,3,10229,Birmensdorf (ZH),Birmensdorf (ZH)
+13691,243,3,10229,Dietikon,Dietikon
+13692,244,3,10229,Geroldswil,Geroldswil
+13693,245,3,10229,Oberengstringen,Oberengstringen
+13694,246,3,10229,Oetwil an der Limmat,Oetwil an der Limmat
+13695,247,3,10229,Schlieren,Schlieren
+13696,248,3,10229,Uitikon,Uitikon
+13697,249,3,10229,Unterengstringen,Unterengstringen
+13698,250,3,10229,Urdorf,Urdorf
+13699,251,3,10229,Weiningen (ZH),Weiningen (ZH)
+14365,241,3,10229,Aesch (ZH),Aesch (ZH)
+2,2,1,,Bern / Berne,BE
+10283,241,2,2,Arrondissement administratif Jura bernois,Jura bernois
+15082,431,3,10283,Corgémont,Corgémont
+15083,432,3,10283,Cormoret,Cormoret
+15084,433,3,10283,Cortébert,Cortébert
+15085,434,3,10283,Courtelary,Courtelary
+15086,435,3,10283,La Ferrière,La Ferrière
+15088,437,3,10283,Mont-Tramelan,Mont-Tramelan
+15089,438,3,10283,Orvin,Orvin
+15092,441,3,10283,Renan (BE),Renan (BE)
+15093,442,3,10283,Romont (BE),Romont (BE)
+15094,443,3,10283,Saint-Imier,Saint-Imier
+15095,444,3,10283,Sonceboz-Sombeval,Sonceboz-Sombeval
+15096,445,3,10283,Sonvilier,Sonvilier
+15097,446,3,10283,Tramelan,Tramelan
+15099,448,3,10283,Villeret,Villeret
+15206,681,3,10283,Belprahon,Belprahon
+15208,683,3,10283,Champoz,Champoz
+15210,687,3,10283,Corcelles (BE),Corcelles (BE)
+15211,690,3,10283,Court,Court
+15212,691,3,10283,Crémines,Crémines
+15213,692,3,10283,Eschert,Eschert
+15214,694,3,10283,Grandval,Grandval
+15215,696,3,10283,Loveresse,Loveresse
+15219,701,3,10283,Perrefitte,Perrefitte
+15221,703,3,10283,Reconvilier,Reconvilier
+15222,704,3,10283,Roches (BE),Roches (BE)
+15223,706,3,10283,Saicourt,Saicourt
+15224,707,3,10283,Saules (BE),Saules (BE)
+15225,708,3,10283,Schelten,Schelten
+15226,709,3,10283,Seehof,Seehof
+15228,711,3,10283,Sorvilier,Sorvilier
+15230,713,3,10283,Tavannes,Tavannes
+15231,715,3,10283,Rebévelier,Rebévelier
+15234,723,3,10283,La Neuveville,La Neuveville
+15235,724,3,10283,Nods,Nods
+15632,449,3,10283,Sauge,Sauge
+15636,726,3,10283,Plateau de Diesse,Plateau de Diesse
+15658,450,3,10283,Péry-La Heutte,Péry-La Heutte
+15661,717,3,10283,Valbirse,Valbirse
+15662,716,3,10283,Petit-Val,Petit-Val
+10284,242,2,2,Verwaltungskreis Biel/Bienne,Biel/Bienne
+14978,756,3,10284,Twann-Tüscherz,Twann-Tüscherz
+15042,371,3,10284,Biel/Bienne,Biel/Bienne
+15043,372,3,10284,Evilard,Evilard
+15050,387,3,10284,Lengnau (BE),Lengnau (BE)
+15053,390,3,10284,Meinisberg,Meinisberg
+15055,392,3,10284,Pieterlen,Pieterlen
+15237,731,3,10284,Aegerten,Aegerten
+15238,732,3,10284,Bellmund,Bellmund
+15239,733,3,10284,Brügg,Brügg
+15245,739,3,10284,Ipsach,Ipsach
+15246,740,3,10284,Ligerz,Ligerz
+15248,742,3,10284,Mörigen,Mörigen
+15249,743,3,10284,Nidau,Nidau
+15250,744,3,10284,Orpund,Orpund
+15251,745,3,10284,Port,Port
+15252,746,3,10284,Safnern,Safnern
+15253,747,3,10284,Scheuren,Scheuren
+15254,748,3,10284,Schwadernau,Schwadernau
+15256,750,3,10284,Sutz-Lattrigen,Sutz-Lattrigen
+10285,243,2,2,Verwaltungskreis Seeland,Seeland
+14995,301,3,10285,Aarberg,Aarberg
+14996,302,3,10285,Bargen (BE),Bargen (BE)
+14997,303,3,10285,Grossaffoltern,Grossaffoltern
+14999,305,3,10285,Kappelen,Kappelen
+15003,309,3,10285,Radelfingen,Radelfingen
+15005,311,3,10285,Schüpfen,Schüpfen
+15006,312,3,10285,Seedorf (BE),Seedorf (BE)
+15044,381,3,10285,Arch,Arch
+15045,382,3,10285,Büetigen,Büetigen
+15046,383,3,10285,Büren an der Aare,Büren an der Aare
+15048,385,3,10285,Diessbach bei Büren,Diessbach bei Büren
+15049,386,3,10285,Dotzigen,Dotzigen
+15051,388,3,10285,Leuzigen,Leuzigen
+15052,389,3,10285,Meienried,Meienried
+15054,391,3,10285,Oberwil bei Büren,Oberwil bei Büren
+15056,393,3,10285,Rüti bei Büren,Rüti bei Büren
+15057,394,3,10285,Wengi,Wengi
+15100,491,3,10285,Brüttelen,Brüttelen
+15101,492,3,10285,Erlach,Erlach
+15102,493,3,10285,Finsterhennen,Finsterhennen
+15103,494,3,10285,Gals,Gals
+15104,495,3,10285,Gampelen,Gampelen
+15105,496,3,10285,Ins,Ins
+15106,497,3,10285,Lüscherz,Lüscherz
+15107,498,3,10285,Müntschemier,Müntschemier
+15108,499,3,10285,Siselen,Siselen
+15109,500,3,10285,Treiten,Treiten
+15110,501,3,10285,Tschugg,Tschugg
+15111,502,3,10285,Vinelz,Vinelz
+15240,734,3,10285,Bühl,Bühl
+15241,735,3,10285,Epsach,Epsach
+15242,736,3,10285,Hagneck,Hagneck
+15243,737,3,10285,Hermrigen,Hermrigen
+15244,738,3,10285,Jens,Jens
+15247,741,3,10285,Merzligen,Merzligen
+15255,749,3,10285,Studen (BE),Studen (BE)
+15257,751,3,10285,Täuffelen,Täuffelen
+15258,754,3,10285,Walperswil,Walperswil
+15259,755,3,10285,Worben,Worben
+15474,306,3,10285,Lyss,Lyss
+15672,310,3,10285,Rapperswil (BE),Rapperswil (BE)
+16124,304,3,10285,Kallnach,Kallnach
+10286,244,2,2,Verwaltungskreis Oberaargau,Oberaargau
+15007,321,3,10286,Aarwangen,Aarwangen
+15008,322,3,10286,Auswil,Auswil
+15009,323,3,10286,Bannwil,Bannwil
+15010,324,3,10286,Bleienbach,Bleienbach
+15011,325,3,10286,Busswil bei Melchnau,Busswil bei Melchnau
+15012,326,3,10286,Gondiswil,Gondiswil
+15015,331,3,10286,Lotzwil,Lotzwil
+15017,333,3,10286,Melchnau,Melchnau
+15019,335,3,10286,Oeschenbach,Oeschenbach
+15020,336,3,10286,Reisiswil,Reisiswil
+15021,337,3,10286,Roggwil (BE),Roggwil (BE)
+15022,338,3,10286,Rohrbach,Rohrbach
+15023,339,3,10286,Rohrbachgraben,Rohrbachgraben
+15024,340,3,10286,Rütschelen,Rütschelen
+15025,341,3,10286,Schwarzhäusern,Schwarzhäusern
+15026,342,3,10286,Thunstetten,Thunstetten
+15027,344,3,10286,Ursenbach,Ursenbach
+15028,345,3,10286,Wynau,Wynau
+15348,953,3,10286,Eriswil,Eriswil
+15349,954,3,10286,Huttwil,Huttwil
+15354,959,3,10286,Walterswil (BE),Walterswil (BE)
+15355,960,3,10286,Wyssachen,Wyssachen
+15356,971,3,10286,Attiswil,Attiswil
+15357,972,3,10286,Berken,Berken
+15360,975,3,10286,Farnern,Farnern
+15361,976,3,10286,Graben,Graben
+15362,977,3,10286,Heimenhausen,Heimenhausen
+15364,979,3,10286,Herzogenbuchsee,Herzogenbuchsee
+15365,980,3,10286,Inkwil,Inkwil
+15367,982,3,10286,Niederönz,Niederönz
+15368,983,3,10286,Oberbipp,Oberbipp
+15369,985,3,10286,Ochlenberg,Ochlenberg
+15370,987,3,10286,Rumisberg,Rumisberg
+15372,989,3,10286,Thörigen,Thörigen
+15373,990,3,10286,Walliswil bei Niederbipp,Walliswil bei Niederbipp
+15374,991,3,10286,Walliswil bei Wangen,Walliswil bei Wangen
+15377,995,3,10286,Wiedlisbach,Wiedlisbach
+15475,332,3,10286,Madiswil,Madiswil
+15477,973,3,10286,Bettenhausen,Bettenhausen
+15674,988,3,10286,Seeberg,Seeberg
+16130,981,3,10286,Niederbipp,Niederbipp
+16606,329,3,10286,Langenthal,Langenthal
+16652,992,3,10286,Wangen an der Aare,Wangen an der Aare
+10287,245,2,2,Verwaltungskreis Emmental,Emmental
+15058,401,3,10287,Aefligen,Aefligen
+15059,402,3,10287,Alchenstorf,Alchenstorf
+15061,404,3,10287,Burgdorf,Burgdorf
+15063,406,3,10287,Hasle bei Burgdorf,Hasle bei Burgdorf
+15064,407,3,10287,Heimiswil,Heimiswil
+15065,408,3,10287,Hellsau,Hellsau
+15067,410,3,10287,Höchstetten,Höchstetten
+15068,411,3,10287,Kernenried,Kernenried
+15069,412,3,10287,Kirchberg (BE),Kirchberg (BE)
+15070,413,3,10287,Koppigen,Koppigen
+15071,414,3,10287,Krauchthal,Krauchthal
+15072,415,3,10287,Lyssach,Lyssach
+15075,418,3,10287,Oberburg,Oberburg
+15077,420,3,10287,Rüdtligen-Alchenflüh,Rüdtligen-Alchenflüh
+15078,421,3,10287,Rumendingen,Rumendingen
+15079,422,3,10287,Rüti bei Lyssach,Rüti bei Lyssach
+15080,423,3,10287,Willadingen,Willadingen
+15081,424,3,10287,Wynigen,Wynigen
+15113,533,3,10287,Bätterkinden,Bätterkinden
+15131,552,3,10287,Utzenstorf,Utzenstorf
+15133,554,3,10287,Wiler bei Utzenstorf,Wiler bei Utzenstorf
+15135,556,3,10287,Zielebach,Zielebach
+15311,901,3,10287,Eggiwil,Eggiwil
+15312,902,3,10287,Langnau im Emmental,Langnau im Emmental
+15313,903,3,10287,Lauperswil,Lauperswil
+15314,904,3,10287,Röthenbach im Emmental,Röthenbach im Emmental
+15315,905,3,10287,Rüderswil,Rüderswil
+15316,906,3,10287,Schangnau,Schangnau
+15317,907,3,10287,Signau,Signau
+15318,908,3,10287,Trub,Trub
+15319,909,3,10287,Trubschachen,Trubschachen
+15346,951,3,10287,Affoltern im Emmental,Affoltern im Emmental
+15347,952,3,10287,Dürrenroth,Dürrenroth
+15350,955,3,10287,Lützelflüh,Lützelflüh
+15351,956,3,10287,Rüegsau,Rüegsau
+15352,957,3,10287,Sumiswald,Sumiswald
+15353,958,3,10287,Trachselwald,Trachselwald
+15673,405,3,10287,Ersigen,Ersigen
+16607,409,3,10287,Hindelbank,Hindelbank
+10288,246,2,2,Verwaltungskreis Bern-Mittelland,Bern-Mittelland
+15001,307,3,10288,Meikirch,Meikirch
+15029,351,3,10288,Bern,Bern
+15030,352,3,10288,Bolligen,Bolligen
+15031,353,3,10288,Bremgarten bei Bern,Bremgarten bei Bern
+15032,354,3,10288,Kirchlindach,Kirchlindach
+15033,355,3,10288,Köniz,Köniz
+15034,356,3,10288,Muri bei Bern,Muri bei Bern
+15035,357,3,10288,Oberbalm,Oberbalm
+15036,358,3,10288,Stettlen,Stettlen
+15037,359,3,10288,Vechigen,Vechigen
+15038,360,3,10288,Wohlen bei Bern,Wohlen bei Bern
+15039,361,3,10288,Zollikofen,Zollikofen
+15040,362,3,10288,Ittigen,Ittigen
+15041,363,3,10288,Ostermundigen,Ostermundigen
+15060,403,3,10288,Bäriswil,Bäriswil
+15115,535,3,10288,Deisswil bei Münchenbuchsee,Deisswil b. Münchenbuch.
+15120,541,3,10288,Iffwil,Iffwil
+15122,543,3,10288,Mattstetten,Mattstetten
+15123,544,3,10288,Moosseedorf,Moosseedorf
+15130,551,3,10288,Urtenen-Schönbühl,Urtenen-Schönbühl
+15132,553,3,10288,Wiggiswil,Wiggiswil
+15136,557,3,10288,Zuzwil (BE),Zuzwil (BE)
+15167,602,3,10288,Arni (BE),Arni (BE)
+15168,603,3,10288,Biglen,Biglen
+15170,605,3,10288,Bowil,Bowil
+15171,606,3,10288,Brenzikofen,Brenzikofen
+15172,607,3,10288,Freimettigen,Freimettigen
+15174,609,3,10288,Häutligen,Häutligen
+15175,610,3,10288,Herbligen,Herbligen
+15176,611,3,10288,Kiesen,Kiesen
+15177,612,3,10288,Konolfingen,Konolfingen
+15178,613,3,10288,Landiswil,Landiswil
+15179,614,3,10288,Linden,Linden
+15180,615,3,10288,Mirchel,Mirchel
+15182,617,3,10288,Niederhünigen,Niederhünigen
+15183,620,3,10288,Oberthal,Oberthal
+15184,622,3,10288,Oppligen,Oppligen
+15185,623,3,10288,Rubigen,Rubigen
+15188,626,3,10288,Walkringen,Walkringen
+15189,627,3,10288,Worb,Worb
+15190,628,3,10288,Zäziwil,Zäziwil
+15191,629,3,10288,Oberhünigen,Oberhünigen
+15192,630,3,10288,Allmendingen,Allmendingen
+15194,632,3,10288,Wichtrach,Wichtrach
+15196,662,3,10288,Ferenbalm,Ferenbalm
+15197,663,3,10288,Frauenkappelen,Frauenkappelen
+15199,665,3,10288,Gurbrü,Gurbrü
+15200,666,3,10288,Kriechenwil,Kriechenwil
+15201,667,3,10288,Laupen,Laupen
+15202,668,3,10288,Mühleberg,Mühleberg
+15203,669,3,10288,Münchenwiler,Münchenwiler
+15204,670,3,10288,Neuenegg,Neuenegg
+15205,671,3,10288,Wileroltigen,Wileroltigen
+15283,852,3,10288,Guggisberg,Guggisberg
+15284,853,3,10288,Rüschegg,Rüschegg
+15290,866,3,10288,Gerzensee,Gerzensee
+15292,868,3,10288,Jaberg,Jaberg
+15293,869,3,10288,Kaufdorf,Kaufdorf
+15294,870,3,10288,Kehrsatz,Kehrsatz
+15301,877,3,10288,Niedermuhlern,Niedermuhlern
+15304,880,3,10288,Rüeggisberg,Rüeggisberg
+15307,884,3,10288,Toffen,Toffen
+15310,888,3,10288,Wald (BE),Wald (BE)
+15476,855,3,10288,Schwarzenburg,Schwarzenburg
+15498,861,3,10288,Belp,Belp
+15633,538,3,10288,Fraubrunnen,Fraubrunnen
+15634,540,3,10288,Jegenstorf,Jegenstorf
+15635,619,3,10288,Oberdiessbach,Oberdiessbach
+15688,616,3,10288,Münsingen,Münsingen
+16082,608,3,10288,Grosshöchstetten,Grosshöchstetten
+16083,872,3,10288,Kirchdorf (BE),Kirchdorf (BE)
+16128,889,3,10288,Thurnen,Thurnen
+16608,879,3,10288,Riggisberg,Riggisberg
+16622,546,3,10288,Münchenbuchsee,Münchenbuchsee
+10289,247,2,2,Verwaltungskreis Thun,Thun
+15288,863,3,10289,Burgistein,Burgistein
+15291,867,3,10289,Gurzelen,Gurzelen
+15306,883,3,10289,Seftigen,Seftigen
+15309,886,3,10289,Wattenwil,Wattenwil
+15320,921,3,10289,Amsoldingen,Amsoldingen
+15321,922,3,10289,Blumenstein,Blumenstein
+15322,923,3,10289,Buchholterberg,Buchholterberg
+15323,924,3,10289,Eriz,Eriz
+15324,925,3,10289,Fahrni,Fahrni
+15325,927,3,10289,Heiligenschwendi,Heiligenschwendi
+15326,928,3,10289,Heimberg,Heimberg
+15327,929,3,10289,Hilterfingen,Hilterfingen
+15329,931,3,10289,Homberg,Homberg
+15330,932,3,10289,Horrenbach-Buchen,Horrenbach-Buchen
+15331,934,3,10289,Oberhofen am Thunersee,Oberhofen am Thunersee
+15332,935,3,10289,Oberlangenegg,Oberlangenegg
+15333,936,3,10289,Pohlern,Pohlern
+15335,938,3,10289,Sigriswil,Sigriswil
+15337,940,3,10289,Teuffenthal (BE),Teuffenthal (BE)
+15338,941,3,10289,Thierachern,Thierachern
+15339,942,3,10289,Thun,Thun
+15340,943,3,10289,Uebeschi,Uebeschi
+15341,944,3,10289,Uetendorf,Uetendorf
+15342,945,3,10289,Unterlangenegg,Unterlangenegg
+15343,946,3,10289,Wachseldorn,Wachseldorn
+15345,948,3,10289,Forst-Längenbühl,Forst-Längenbühl
+15637,770,3,10289,Stocken-Höfen,Stocken-Höfen
+15639,885,3,10289,Uttigen,Uttigen
+16129,939,3,10289,Steffisburg,Steffisburg
+16651,767,3,10289,Reutigen,Reutigen
+10290,248,2,2,Verwaltungskreis Obersimmental-Saanen,Obersimmental-Saanen
+15275,791,3,10290,Boltigen,Boltigen
+15276,792,3,10290,Lenk,Lenk
+15277,793,3,10290,St. Stephan,St. Stephan
+15278,794,3,10290,Zweisimmen,Zweisimmen
+15279,841,3,10290,Gsteig,Gsteig
+15280,842,3,10290,Lauenen,Lauenen
+15281,843,3,10290,Saanen,Saanen
+10291,249,2,2,Verwaltungskreis Frutigen-Niedersimmental,Frutigen-Niedersimmental
+15137,561,3,10291,Adelboden,Adelboden
+15138,562,3,10291,Aeschi bei Spiez,Aeschi bei Spiez
+15139,563,3,10291,Frutigen,Frutigen
+15140,564,3,10291,Kandergrund,Kandergrund
+15141,565,3,10291,Kandersteg,Kandersteg
+15142,566,3,10291,Krattigen,Krattigen
+15143,567,3,10291,Reichenbach im Kandertal,Reichenbach im Kandertal
+15260,761,3,10291,Därstetten,Därstetten
+15261,762,3,10291,Diemtigen,Diemtigen
+15262,763,3,10291,Erlenbach im Simmental,Erlenbach im Simmental
+15265,766,3,10291,Oberwil im Simmental,Oberwil im Simmental
+15267,768,3,10291,Spiez,Spiez
+15268,769,3,10291,Wimmis,Wimmis
+10292,250,2,2,Verwaltungskreis Interlaken-Oberhasli,Interlaken-Oberhasli
+15144,571,3,10292,Beatenberg,Beatenberg
+15145,572,3,10292,Bönigen,Bönigen
+15146,573,3,10292,Brienz (BE),Brienz (BE)
+15147,574,3,10292,Brienzwiler,Brienzwiler
+15148,575,3,10292,Därligen,Därligen
+15149,576,3,10292,Grindelwald,Grindelwald
+15150,577,3,10292,Gsteigwiler,Gsteigwiler
+15151,578,3,10292,Gündlischwand,Gündlischwand
+15152,579,3,10292,Habkern,Habkern
+15153,580,3,10292,Hofstetten bei Brienz,Hofstetten bei Brienz
+15154,581,3,10292,Interlaken,Interlaken
+15155,582,3,10292,Iseltwald,Iseltwald
+15156,584,3,10292,Lauterbrunnen,Lauterbrunnen
+15157,585,3,10292,Leissigen,Leissigen
+15158,586,3,10292,Lütschental,Lütschental
+15159,587,3,10292,Matten bei Interlaken,Matten bei Interlaken
+15160,588,3,10292,Niederried bei Interlaken,Niederried b. Interlaken
+15161,589,3,10292,Oberried am Brienzersee,Oberried am Brienzersee
+15162,590,3,10292,Ringgenberg (BE),Ringgenberg (BE)
+15163,591,3,10292,Saxeten,Saxeten
+15164,592,3,10292,Schwanden bei Brienz,Schwanden bei Brienz
+15165,593,3,10292,Unterseen,Unterseen
+15166,594,3,10292,Wilderswil,Wilderswil
+15270,782,3,10292,Guttannen,Guttannen
+15271,783,3,10292,Hasliberg,Hasliberg
+15273,785,3,10292,Meiringen,Meiringen
+15274,786,3,10292,Schattenhalb,Schattenhalb
+15638,784,3,10292,Innertkirchen,Innertkirchen
+3,3,1,,Luzern,LU
+10298,311,2,3,Wahlkreis Luzern-Stadt,Luzern-Stadt
+15600,1061,3,10298,Luzern,Luzern
+10299,312,2,3,Wahlkreis Luzern-Land,Luzern-Land
+15526,1068,3,10299,Vitznau,Vitznau
+15528,1069,3,10299,Weggis,Weggis
+15530,1067,3,10299,Udligenswil,Udligenswil
+15532,1052,3,10299,Buchrain,Buchrain
+15535,1053,3,10299,Dierikon,Dierikon
+15538,1051,3,10299,Adligenswil,Adligenswil
+15550,1055,3,10299,Gisikon,Gisikon
+15551,1056,3,10299,Greppen,Greppen
+15552,1054,3,10299,Ebikon,Ebikon
+15559,1058,3,10299,Horw,Horw
+15567,1064,3,10299,Meierskappel,Meierskappel
+15568,1063,3,10299,Meggen,Meggen
+15576,1059,3,10299,Kriens,Kriens
+15578,1062,3,10299,Malters,Malters
+15584,1066,3,10299,Schwarzenberg,Schwarzenberg
+16659,1065,3,10299,Root,Root
+10300,313,2,3,Wahlkreis Hochdorf,Hochdorf
+15536,1023,3,10300,Ballwil,Ballwil
+15539,1021,3,10300,Aesch (LU),Aesch (LU)
+15556,1031,3,10300,Hochdorf,Hochdorf
+15560,1026,3,10300,Eschenbach (LU),Eschenbach (LU)
+15563,1024,3,10300,Emmen,Emmen
+15564,1025,3,10300,Ermensee,Ermensee
+15574,1033,3,10300,Inwil,Inwil
+15579,1040,3,10300,Rothenburg,Rothenburg
+15586,1041,3,10300,Schongau,Schongau
+15590,1037,3,10300,Rain,Rain
+15592,1039,3,10300,Römerswil,Römerswil
+15597,1032,3,10300,Hohenrain,Hohenrain
+16590,1030,3,10300,Hitzkirch,Hitzkirch
+10301,314,2,3,Wahlkreis Sursee,Sursee
+15520,1097,3,10301,Rickenbach (LU),Rickenbach (LU)
+15529,1103,3,10301,Sursee,Sursee
+15533,1083,3,10301,Buttisholz,Buttisholz
+15534,1082,3,10301,Büron,Büron
+15545,1086,3,10301,Grosswangen,Grosswangen
+15548,1085,3,10301,Geuensee,Geuensee
+15554,1084,3,10301,Eich,Eich
+15562,1088,3,10301,Hildisrieden,Hildisrieden
+15569,1095,3,10301,Oberkirch,Oberkirch
+15570,1093,3,10301,Neuenkirch,Neuenkirch
+15572,1094,3,10301,Nottwil,Nottwil
+15573,1091,3,10301,Mauensee,Mauensee
+15575,1089,3,10301,Knutwil,Knutwil
+15580,1098,3,10301,Ruswil,Ruswil
+15587,1102,3,10301,Sempach,Sempach
+15588,1100,3,10301,Schlierbach,Schlierbach
+15599,1104,3,10301,Triengen,Triengen
+15663,1081,3,10301,Beromünster,Beromünster
+15664,1099,3,10301,Schenkon,Schenkon
+10302,315,2,3,Wahlkreis Willisau,Willisau
+15521,1143,3,10302,Schötz,Schötz
+15523,1147,3,10302,Wikon,Wikon
+15524,1150,3,10302,Zell (LU),Zell (LU)
+15527,1146,3,10302,Wauwil,Wauwil
+15531,1145,3,10302,Ufhusen,Ufhusen
+15537,1121,3,10302,Alberswil,Alberswil
+15540,1122,3,10302,Altbüron,Altbüron
+15544,1131,3,10302,Grossdietwil,Grossdietwil
+15546,1129,3,10302,Fischbach,Fischbach
+15555,1127,3,10302,Egolzwil,Egolzwil
+15565,1132,3,10302,Hergiswil bei Willisau,Hergiswil bei Willisau
+15566,1136,3,10302,Menznau,Menznau
+15571,1137,3,10302,Nebikon,Nebikon
+15577,1135,3,10302,Luthern,Luthern
+15583,1142,3,10302,Roggliswil,Roggliswil
+15591,1139,3,10302,Pfaffnau,Pfaffnau
+15593,1125,3,10302,Dagmersellen,Dagmersellen
+15594,1128,3,10302,Ettiswil,Ettiswil
+15596,1140,3,10302,Reiden,Reiden
+16131,1123,3,10302,Altishofen,Altishofen
+16591,1151,3,10302,Willisau,Willisau
+10303,316,2,3,Wahlkreis Entlebuch,Entlebuch
+15518,1010,3,10303,Escholzmatt-Marbach,Escholzmatt-Marbach
+15522,1009,3,10303,Werthenstein,Werthenstein
+15525,1107,3,10303,Wolhusen,Wolhusen
+15543,1004,3,10303,Flühli,Flühli
+15547,1005,3,10303,Hasle (LU),Hasle (LU)
+15557,1001,3,10303,Doppleschwand,Doppleschwand
+15561,1002,3,10303,Entlebuch,Entlebuch
+15582,1007,3,10303,Romoos,Romoos
+15585,1008,3,10303,Schüpfheim,Schüpfheim
+4,4,1,,Uri,UR
+10061,400,2,4,Kanton Uri,Kt. Uri
+10364,1218,3,10061,Spiringen,Spiringen
+10442,1220,3,10061,Wassen,Wassen
+10869,1219,3,10061,Unterschächen,Unterschächen
+11506,1205,3,10061,Bürglen (UR),Bürglen (UR)
+11678,1203,3,10061,Attinghausen,Attinghausen
+11773,1201,3,10061,Altdorf (UR),Altdorf (UR)
+11784,1202,3,10061,Andermatt,Andermatt
+11940,1207,3,10061,Flüelen,Flüelen
+11941,1209,3,10061,Gurtnellen,Gurtnellen
+12032,1208,3,10061,Göschenen,Göschenen
+12213,1210,3,10061,Hospental,Hospental
+12238,1206,3,10061,Erstfeld,Erstfeld
+12661,1211,3,10061,Isenthal,Isenthal
+12950,1215,3,10061,Seelisberg,Seelisberg
+12981,1217,3,10061,Sisikon,Sisikon
+12985,1216,3,10061,Silenen,Silenen
+13055,1213,3,10061,Schattdorf,Schattdorf
+13165,1212,3,10061,Realp,Realp
+16592,1214,3,10061,Seedorf (UR),Seedorf (UR)
+5,5,1,,Schwyz,SZ
+10058,503,2,5,Bezirk Höfe,Höfe
+10314,1323,3,10058,Wollerau,Wollerau
+11961,1322,3,10058,Freienbach,Freienbach
+12007,1321,3,10058,Feusisberg,Feusisberg
+10059,502,2,5,Bezirk Gersau,Gersau
+12033,1311,3,10059,Gersau,Gersau
+10060,501,2,5,Bezirk Einsiedeln,Einsiedeln
+12152,1301,3,10060,Einsiedeln,Einsiedeln
+10068,506,2,5,Bezirk Schwyz,Schwyz
+10571,1374,3,10068,Steinerberg,Steinerberg
+10594,1373,3,10068,Steinen,Steinen
+10865,1375,3,10068,Unteriberg,Unteriberg
+11670,1362,3,10068,Arth,Arth
+11778,1361,3,10068,Alpthal,Alpthal
+12192,1363,3,10068,Illgau,Illgau
+12362,1367,3,10068,Muotathal,Muotathal
+12371,1366,3,10068,Morschach,Morschach
+12475,1368,3,10068,Oberiberg,Oberiberg
+12634,1365,3,10068,Lauerz,Lauerz
+12657,1364,3,10068,Ingenbohl,Ingenbohl
+12853,1370,3,10068,Rothenthurm,Rothenthurm
+12894,1369,3,10068,Riemenstalden,Riemenstalden
+12955,1372,3,10068,Schwyz,Schwyz
+13022,1371,3,10068,Sattel,Sattel
+10096,505,2,5,Bezirk March,March
+10371,1348,3,10096,Vorderthal,Vorderthal
+10471,1349,3,10096,Wangen (SZ),Wangen (SZ)
+10859,1347,3,10096,Tuggen,Tuggen
+11774,1341,3,10096,Altendorf,Altendorf
+12075,1342,3,10096,Galgenen,Galgenen
+12607,1344,3,10096,Lachen,Lachen
+12658,1343,3,10096,Innerthal,Innerthal
+12968,1346,3,10096,Schübelbach,Schübelbach
+13181,1345,3,10096,Reichenburg,Reichenburg
+10272,504,2,5,Bezirk Küssnacht (SZ),Küssnacht (SZ)
+14470,1331,3,10272,Küssnacht (SZ),Küssnacht (SZ)
+6,6,1,,Obwalden,OW
+10070,600,2,6,Kanton Obwalden,Kt. Obwalden
+11753,1401,3,10070,Alpnach,Alpnach
+12063,1403,3,10070,Giswil,Giswil
+12287,1402,3,10070,Engelberg,Engelberg
+12688,1404,3,10070,Kerns,Kerns
+12718,1405,3,10070,Lungern,Lungern
+12859,1406,3,10070,Sachseln,Sachseln
+13009,1407,3,10070,Sarnen,Sarnen
+7,7,1,,Nidwalden,NW
+10110,700,2,7,Kanton Nidwalden,Kt. Nidwalden
+10357,1511,3,10110,Wolfenschiessen,Wolfenschiessen
+10576,1509,3,10110,Stans,Stans
+10577,1510,3,10110,Stansstad,Stansstad
+11465,1502,3,10110,Buochs,Buochs
+11568,1503,3,10110,Dallenwil,Dallenwil
+11792,1501,3,10110,Beckenried,Beckenried
+12275,1506,3,10110,Ennetmoos,Ennetmoos
+12276,1505,3,10110,Ennetbürgen,Ennetbürgen
+12290,1504,3,10110,Emmetten,Emmetten
+12300,1507,3,10110,Hergiswil (NW),Hergiswil (NW)
+12556,1508,3,10110,Oberdorf (NW),Oberdorf (NW)
+8,8,1,,Glarus,GL
+10109,800,2,8,Kanton Glarus,Kt. Glarus
+15478,1631,3,10109,Glarus Süd,Glarus Süd
+15479,1630,3,10109,Glarus Nord,Glarus Nord
+15480,1632,3,10109,Glarus,Glarus
+9,9,1,,Zug,ZG
+10108,900,2,9,Kanton Zug,Kt. Zug
+10323,1711,3,10108,Zug,Zug
+10457,1710,3,10108,Walchwil,Walchwil
+10598,1708,3,10108,Steinhausen,Steinhausen
+10844,1709,3,10108,Unterägeri,Unterägeri
+11397,1702,3,10108,Cham,Cham
+11711,1701,3,10108,Baar,Baar
+12176,1703,3,10108,Hünenberg,Hünenberg
+12389,1704,3,10108,Menzingen,Menzingen
+12517,1705,3,10108,Neuheim,Neuheim
+12551,1706,3,10108,Oberägeri,Oberägeri
+12931,1707,3,10108,Risch,Risch
+10,10,1,,Fribourg / Freiburg,FR
+10101,1007,2,10,District de la Veveyse,La Veveyse
+11426,2325,3,10101,Châtel-Saint-Denis,Châtel-Saint-Denis
+11676,2321,3,10101,Attalens,Attalens
+11799,2323,3,10101,Bossonnens,Bossonnens
+12120,2328,3,10101,Granges (Veveyse),Granges (Veveyse)
+13172,2333,3,10101,Remaufens,Remaufens
+13207,2336,3,10101,Semsales,Semsales
+14482,2337,3,10101,Le Flon,Le Flon
+14483,2338,3,10101,La Verrerie,La Verrerie
+14484,2335,3,10101,Saint-Martin (FR),Saint-Martin (FR)
+10102,1006,2,10,Bezirk Sense,Sense
+10378,2303,3,10102,St. Silvester,St. Silvester
+10380,2304,3,10102,St. Ursen,St. Ursen
+10559,2307,3,10102,Tentlingen,Tentlingen
+10848,2308,3,10102,Ueberstorf,Ueberstorf
+11473,2292,3,10102,Brünisried,Brünisried
+12024,2294,3,10102,Giffers,Giffers
+12204,2293,3,10102,Düdingen,Düdingen
+12260,2296,3,10102,Heitenried,Heitenried
+13041,2305,3,10102,Schmitten (FR),Schmitten (FR)
+13175,2301,3,10102,Rechthalten,Rechthalten
+13193,2295,3,10102,Bösingen,Bösingen
+13218,2300,3,10102,Plasselb,Plasselb
+13232,2309,3,10102,Wünnewil-Flamatt,Wünnewil-Flamatt
+15694,2299,3,10102,Plaffeien,Plaffeien
+16595,2306,3,10102,Tafers,Tafers
+10103,1005,2,10,Bezirk See / District du Lac,See / Lac
+11522,2257,3,10103,Cressier (FR),Cressier (FR)
+11534,2250,3,10103,Courgevaux,Courgevaux
+11969,2258,3,10103,Fräschels,Fräschels
+12078,2261,3,10103,Greng,Greng
+12361,2274,3,10103,Muntelier,Muntelier
+12437,2271,3,10103,Meyriez,Meyriez
+12689,2265,3,10103,Kerzers,Kerzers
+12700,2266,3,10103,Kleinbösingen,Kleinbösingen
+14096,2272,3,10103,Misery-Courtion,Misery-Courtion
+14529,2276,3,10103,Ried bei Kerzers,Ried bei Kerzers
+15679,2284,3,10103,Mont-Vully,Mont-Vully
+15693,2254,3,10103,Courtepin,Courtepin
+16614,2275,3,10103,Murten,Murten
+16671,2262,3,10103,Gurmels,Gurmels
+10104,1004,2,10,District de la Sarine,La Sarine
+10162,2228,3,10104,Villars-sur-Glâne,Villars-sur-Glâne
+10165,2230,3,10104,Villarsel-sur-Marly,Villarsel-sur-Marly
+10889,2226,3,10104,Treyvaux,Treyvaux
+11502,2177,3,10104,Chénens,Chénens
+11540,2186,3,10104,Cottens (FR),Cottens (FR)
+11657,2173,3,10104,Autigny,Autigny
+11954,2196,3,10104,Fribourg,Fribourg
+11978,2194,3,10104,Ferpicloz,Ferpicloz
+12060,2197,3,10104,Givisiez,Givisiez
+12111,2198,3,10104,Granges-Paccot,Granges-Paccot
+12521,2211,3,10104,Neyruz (FR),Neyruz (FR)
+12744,2208,3,10104,Matran,Matran
+13141,2216,3,10104,Pierrafortscha,Pierrafortscha
+13249,2206,3,10104,Marly,Marly
+14136,2234,3,10104,La Brillaz,La Brillaz
+14141,2233,3,10104,Hauterive (FR),Hauterive (FR)
+14143,2174,3,10104,Avry,Avry
+14369,2220,3,10104,Le Mouret,Le Mouret
+14481,2235,3,10104,La Sonnaz,La Sonnaz
+15676,2175,3,10104,Belfaux,Belfaux
+15677,2236,3,10104,Gibloux,Gibloux
+15692,2183,3,10104,Corminboeuf,Corminboeuf
+16133,2237,3,10104,Prez,Prez
+16594,2238,3,10104,Bois-d'Amont,Bois-d'Amont
+16662,2239,3,10104,Grolley-Ponthaux,Grolley-Ponthaux
+10105,1003,2,10,District de la Gruyère,La Gruyère
+10373,2160,3,10105,Vuadens,Vuadens
+10416,2153,3,10105,Sorens,Sorens
+10906,2155,3,10105,Vaulruz,Vaulruz
+11424,2128,3,10105,Châtel-sur-Montsalvens,Châtel-sur-Montsalvens
+11533,2130,3,10105,Crésuz,Crésuz
+11871,2124,3,10105,Broc,Broc
+11958,2135,3,10105,Gruyères,Gruyères
+12106,2134,3,10105,Grandvillard,Grandvillard
+12135,2131,3,10105,Echarlens,Echarlens
+12247,2137,3,10105,Hauteville,Hauteville
+12369,2143,3,10105,Morlon,Morlon
+12574,2149,3,10105,La Roche,La Roche
+12618,2145,3,10105,Le Pâquier (FR),Le Pâquier (FR)
+12668,2138,3,10105,Jaun,Jaun
+12909,2148,3,10105,Riaz,Riaz
+13080,2147,3,10105,Pont-la-Ville,Pont-la-Ville
+14135,2140,3,10105,Marsens,Marsens
+14138,2152,3,10105,Sâles,Sâles
+14362,2121,3,10105,Haut-Intyamon,Haut-Intyamon
+14368,2122,3,10105,Pont-en-Ogoz,Pont-en-Ogoz
+14479,2162,3,10105,Bas-Intyamon,Bas-Intyamon
+14528,2125,3,10105,Bulle,Bulle
+14530,2123,3,10105,Botterens,Botterens
+15481,2129,3,10105,Corbières,Corbières
+15640,2163,3,10105,Val-de-Charmey,Val-de-Charmey
+10106,1002,2,10,District de la Glâne,La Glâne
+11420,2068,3,10106,Châtonnaye,Châtonnaye
+12113,2079,3,10106,Grangettes,Grangettes
+12611,2067,3,10106,Le Châtelard,Le Châtelard
+12734,2086,3,10106,Massonnens,Massonnens
+13663,2096,3,10106,Romont (FR),Romont (FR)
+14103,2063,3,10106,Billens-Hennens,Billens-Hennens
+14137,2114,3,10106,Villorsonnens,Villorsonnens
+14476,2087,3,10106,Mézières (FR),Mézières (FR)
+14477,2099,3,10106,Siviriez,Siviriez
+14478,2115,3,10106,Torny,Torny
+14480,2113,3,10106,Vuisternens-devant-Romont,Vuisternens-dev-Romont
+16132,2117,3,10106,Villaz,Villaz
+16660,2097,3,10106,Rue,Rue
+16661,2102,3,10106,Ursy,Ursy
+10107,1001,2,10,District de la Broye,La Broye
+10944,2045,3,10107,Vallon,Vallon
+11419,2008,3,10107,Châtillon (FR),Châtillon (FR)
+12055,2022,3,10107,Gletterens,Gletterens
+12549,2035,3,10107,Nuvilly,Nuvilly
+12991,2043,3,10107,Sévaz,Sévaz
+13105,2038,3,10107,Prévondavaux,Prévondavaux
+13702,2041,3,10107,Saint-Aubin (FR),Saint-Aubin (FR)
+14474,2050,3,10107,Les Montets,Les Montets
+14475,2029,3,10107,Montagny (FR),Montagny (FR)
+14510,2011,3,10107,Cugy (FR),Cugy (FR)
+14511,2051,3,10107,Delley-Portalban,Delley-Portalban
+14526,2025,3,10107,Lully (FR),Lully (FR)
+15675,2053,3,10107,Belmont-Broye,Belmont-Broye
+15689,2054,3,10107,Estavayer,Estavayer
+15690,2055,3,10107,Cheyres-Châbles,Cheyres-Châbles
+16593,2044,3,10107,Surpierre,Surpierre
+16670,2056,3,10107,Fétigny-Ménières,Fétigny-Ménières
+11,11,1,,Solothurn,SO
+10084,1105,2,11,Bezirk Gösgen,Gösgen
+10348,2501,3,10084,Winznau,Winznau
+10349,2502,3,10084,Wisen (SO),Wisen (SO)
+10894,2500,3,10084,Trimbach,Trimbach
+11985,2491,3,10084,Hauenstein-Ifenthal,Hauenstein-Ifenthal
+12462,2497,3,10084,Obergösgen,Obergösgen
+12559,2495,3,10084,Niedergösgen,Niedergösgen
+12691,2492,3,10084,Kienberg,Kienberg
+12808,2493,3,10084,Lostorf,Lostorf
+14531,2503,3,10084,Erlinsbach (SO),Erlinsbach (SO)
+16597,2499,3,10084,Stüsslingen,Stüsslingen
+10094,1110,2,11,Bezirk Thierstein,Thierstein
+10324,2622,3,10094,Zullwil,Zullwil
+11511,2614,3,10094,Büsserach,Büsserach
+11690,2611,3,10094,Bärschwil,Bärschwil
+11822,2613,3,10094,Breitenbach,Breitenbach
+11876,2612,3,10094,Beinwil (SO),Beinwil (SO)
+11988,2616,3,10094,Fehren,Fehren
+12009,2617,3,10094,Grindel,Grindel
+12154,2618,3,10094,Himmelried,Himmelried
+12274,2615,3,10094,Erschwil,Erschwil
+12385,2620,3,10094,Meltingen,Meltingen
+12546,2621,3,10094,Nunningen,Nunningen
+12692,2619,3,10094,Kleinlützel,Kleinlützel
+10095,1109,2,11,Bezirk Solothurn,Solothurn
+10384,2601,3,10095,Solothurn,Solothurn
+10097,1107,2,11,Bezirk Lebern,Lebern
+11702,2541,3,10097,Balm bei Günsberg,Balm bei Günsberg
+11878,2542,3,10097,Bellach,Bellach
+11908,2543,3,10097,Bettlach,Bettlach
+11923,2547,3,10097,Günsberg,Günsberg
+11937,2545,3,10097,Flumenthal,Flumenthal
+11986,2544,3,10097,Feldbrunnen-St. Niklaus,Feldbrunnen-St. Niklaus
+12076,2546,3,10097,Grenchen,Grenchen
+12215,2548,3,10097,Hubersdorf,Hubersdorf
+12502,2553,3,10097,Oberdorf (SO),Oberdorf (SO)
+12626,2550,3,10097,Langendorf,Langendorf
+12650,2549,3,10097,Kammersrohr,Kammersrohr
+12803,2551,3,10097,Lommiswil,Lommiswil
+12879,2555,3,10097,Rüttenen,Rüttenen
+13003,2556,3,10097,Selzach,Selzach
+15482,2554,3,10097,Riedholz,Riedholz
+10099,1104,2,11,Bezirk Dorneck,Dorneck
+10352,2481,3,10099,Witterswil,Witterswil
+11510,2472,3,10099,Büren (SO),Büren (SO)
+11696,2471,3,10099,Bättwil,Bättwil
+12103,2474,3,10099,Gempen,Gempen
+12134,2475,3,10099,Hochwald,Hochwald
+12219,2473,3,10099,Dornach,Dornach
+12545,2478,3,10099,Nuglar-St. Pantaleon,Nuglar-St. Pantaleon
+12940,2479,3,10099,Rodersdorf,Rodersdorf
+12990,2480,3,10099,Seewen,Seewen
+13684,2476,3,10099,Hofstetten-Flüh,Hofstetten-Flüh
+14469,2477,3,10099,Metzerlen-Mariastein,Metzerlen-Mariastein
+10100,1103,2,11,Bezirk Bucheggberg,Bucheggberg
+10868,2463,3,10100,Unterramsern,Unterramsern
+11911,2445,3,10100,Biezwil,Biezwil
+13039,2461,3,10100,Schnottwil,Schnottwil
+13187,2455,3,10100,Lüterkofen-Ichertswil,Lüterkofen-Ichertswil
+15380,2457,3,10100,Messen,Messen
+15602,2464,3,10100,Lüsslingen-Nennigkofen,Lüsslingen-Nennigkofen
+16653,2465,3,10100,Buchegg,Buchegg
+10111,1108,2,11,Bezirk Olten,Olten
+10469,2585,3,10111,Walterswil (SO),Walterswil (SO)
+10472,2586,3,10111,Wangen bei Olten,Wangen bei Olten
+10578,2584,3,10111,Starrkirch-Wil,Starrkirch-Wil
+11580,2572,3,10111,Däniken,Däniken
+11789,2571,3,10111,Boningen,Boningen
+11936,2578,3,10111,Gunzgen,Gunzgen
+12003,2579,3,10111,Hägendorf,Hägendorf
+12092,2575,3,10111,Fulenbach,Fulenbach
+12199,2573,3,10111,Dulliken,Dulliken
+12309,2574,3,10111,Eppenberg-Wöschnau,Eppenberg-Wöschnau
+12486,2581,3,10111,Olten,Olten
+12651,2580,3,10111,Kappel (SO),Kappel (SO)
+12905,2582,3,10111,Rickenbach (SO),Rickenbach (SO)
+12971,2583,3,10111,Schönenwerd,Schönenwerd
+13230,2576,3,10111,Gretzenbach,Gretzenbach
+10230,1101,2,11,Bezirk Gäu,Gäu
+13703,2401,3,10230,Egerkingen,Egerkingen
+13704,2402,3,10230,Härkingen,Härkingen
+13705,2403,3,10230,Kestenholz,Kestenholz
+13707,2405,3,10230,Niederbuchsiten,Niederbuchsiten
+13709,2407,3,10230,Oensingen,Oensingen
+13710,2408,3,10230,Wolfwil,Wolfwil
+16667,2406,3,10230,Oberbuchsiten,Oberbuchsiten
+16668,2404,3,10230,Neuendorf,Neuendorf
+10231,1102,2,11,Bezirk Thal,Thal
+13711,2421,3,10231,Aedermannsdorf,Aedermannsdorf
+13712,2422,3,10231,Balsthal,Balsthal
+13714,2424,3,10231,Herbetswil,Herbetswil
+13715,2425,3,10231,Holderbank (SO),Holderbank (SO)
+13716,2426,3,10231,Laupersdorf,Laupersdorf
+13717,2427,3,10231,Matzendorf,Matzendorf
+13718,2428,3,10231,Mümliswil-Ramiswil,Mümliswil-Ramiswil
+16596,2430,3,10231,Welschenrohr-Gänsbrunnen,Welschenrohr-Gänsbrunnen
+10232,1106,2,11,Bezirk Wasseramt,Wasseramt
+13722,2513,3,10232,Biberist,Biberist
+13723,2514,3,10232,Bolken,Bolken
+13725,2516,3,10232,Deitingen,Deitingen
+13726,2517,3,10232,Derendingen,Derendingen
+13727,2518,3,10232,Etziken,Etziken
+13728,2519,3,10232,Gerlafingen,Gerlafingen
+13732,2523,3,10232,Horriwil,Horriwil
+13733,2524,3,10232,Hüniken,Hüniken
+13736,2527,3,10232,Luterbach,Luterbach
+13737,2528,3,10232,Obergerlafingen,Obergerlafingen
+13739,2530,3,10232,Recherswil,Recherswil
+13741,2532,3,10232,Subingen,Subingen
+13743,2534,3,10232,Zuchwil,Zuchwil
+13752,2526,3,10232,Lohn-Ammannsegg,Lohn-Ammannsegg
+15508,2511,3,10232,Aeschi (SO),Aeschi (SO)
+15603,2535,3,10232,Drei Höfe,Drei Höfe
+16672,2525,3,10232,Kriegstetten,Kriegstetten
+12,12,1,,Basel-Stadt,BS
+10093,1200,2,12,Kanton Basel-Stadt,Kt. Basel-Stadt
+11693,2701,3,10093,Basel,Basel
+11907,2702,3,10093,Bettingen,Bettingen
+12895,2703,3,10093,Riehen,Riehen
+13,13,1,,Basel-Landschaft,BL
+10092,1301,2,13,Bezirk Arlesheim,Arlesheim
+13824,2761,3,10092,Aesch (BL),Aesch (BL)
+13825,2762,3,10092,Allschwil,Allschwil
+13826,2763,3,10092,Arlesheim,Arlesheim
+13827,2764,3,10092,Biel-Benken,Biel-Benken
+13828,2765,3,10092,Binningen,Binningen
+13829,2766,3,10092,Birsfelden,Birsfelden
+13830,2767,3,10092,Bottmingen,Bottmingen
+13831,2768,3,10092,Ettingen,Ettingen
+13832,2769,3,10092,Münchenstein,Münchenstein
+13833,2770,3,10092,Muttenz,Muttenz
+13834,2771,3,10092,Oberwil (BL),Oberwil (BL)
+13835,2772,3,10092,Pfeffingen,Pfeffingen
+13836,2773,3,10092,Reinach (BL),Reinach (BL)
+13837,2774,3,10092,Schönenbuch,Schönenbuch
+13838,2775,3,10092,Therwil,Therwil
+10236,1302,2,13,Bezirk Laufen,Laufen
+13839,2781,3,10236,Blauen,Blauen
+13840,2782,3,10236,Brislach,Brislach
+13841,2783,3,10236,Burg im Leimental,Burg im Leimental
+13842,2784,3,10236,Dittingen,Dittingen
+13843,2785,3,10236,Duggingen,Duggingen
+13844,2786,3,10236,Grellingen,Grellingen
+13845,2787,3,10236,Laufen,Laufen
+13846,2788,3,10236,Liesberg,Liesberg
+13847,2789,3,10236,Nenzlingen,Nenzlingen
+13848,2790,3,10236,Roggenburg,Roggenburg
+13849,2791,3,10236,Röschenz,Röschenz
+13850,2792,3,10236,Wahlen,Wahlen
+13851,2793,3,10236,Zwingen,Zwingen
+10237,1303,2,13,Bezirk Liestal,Liestal
+13766,2821,3,10237,Arisdorf,Arisdorf
+13767,2822,3,10237,Augst,Augst
+13768,2823,3,10237,Bubendorf,Bubendorf
+13769,2824,3,10237,Frenkendorf,Frenkendorf
+13770,2825,3,10237,Füllinsdorf,Füllinsdorf
+13771,2826,3,10237,Giebenach,Giebenach
+13772,2827,3,10237,Hersberg,Hersberg
+13773,2828,3,10237,Lausen,Lausen
+13774,2829,3,10237,Liestal,Liestal
+13775,2830,3,10237,Lupsingen,Lupsingen
+13776,2831,3,10237,Pratteln,Pratteln
+13777,2832,3,10237,Ramlinsburg,Ramlinsburg
+13778,2833,3,10237,Seltisberg,Seltisberg
+13779,2834,3,10237,Ziefen,Ziefen
+10238,1304,2,13,Bezirk Sissach,Sissach
+13780,2841,3,10238,Anwil,Anwil
+13781,2842,3,10238,Böckten,Böckten
+13782,2843,3,10238,Buckten,Buckten
+13783,2844,3,10238,Buus,Buus
+13784,2845,3,10238,Diepflingen,Diepflingen
+13785,2846,3,10238,Gelterkinden,Gelterkinden
+13786,2847,3,10238,Häfelfingen,Häfelfingen
+13787,2848,3,10238,Hemmiken,Hemmiken
+13788,2849,3,10238,Itingen,Itingen
+13789,2850,3,10238,Känerkinden,Känerkinden
+13790,2851,3,10238,Kilchberg (BL),Kilchberg (BL)
+13791,2852,3,10238,Läufelfingen,Läufelfingen
+13792,2853,3,10238,Maisprach,Maisprach
+13793,2854,3,10238,Nusshof,Nusshof
+13794,2855,3,10238,Oltingen,Oltingen
+13795,2856,3,10238,Ormalingen,Ormalingen
+13796,2857,3,10238,Rickenbach (BL),Rickenbach (BL)
+13797,2858,3,10238,Rothenfluh,Rothenfluh
+13798,2859,3,10238,Rümlingen,Rümlingen
+13799,2860,3,10238,Rünenberg,Rünenberg
+13800,2861,3,10238,Sissach,Sissach
+13801,2862,3,10238,Tecknau,Tecknau
+13802,2863,3,10238,Tenniken,Tenniken
+13803,2864,3,10238,Thürnen,Thürnen
+13804,2865,3,10238,Wenslingen,Wenslingen
+13805,2866,3,10238,Wintersingen,Wintersingen
+13806,2867,3,10238,Wittinsburg,Wittinsburg
+13807,2868,3,10238,Zeglingen,Zeglingen
+13808,2869,3,10238,Zunzgen,Zunzgen
+10240,1305,2,13,Bezirk Waldenburg,Waldenburg
+13809,2881,3,10240,Arboldswil,Arboldswil
+13810,2882,3,10240,Bennwil,Bennwil
+13811,2883,3,10240,Bretzwil,Bretzwil
+13812,2884,3,10240,Diegten,Diegten
+13813,2885,3,10240,Eptingen,Eptingen
+13814,2886,3,10240,Hölstein,Hölstein
+13815,2887,3,10240,Lampenberg,Lampenberg
+13816,2888,3,10240,Langenbruck,Langenbruck
+13817,2889,3,10240,Lauwil,Lauwil
+13818,2890,3,10240,Liedertswil,Liedertswil
+13819,2891,3,10240,Niederdorf,Niederdorf
+13820,2892,3,10240,Oberdorf (BL),Oberdorf (BL)
+13821,2893,3,10240,Reigoldswil,Reigoldswil
+13822,2894,3,10240,Titterten,Titterten
+13823,2895,3,10240,Waldenburg,Waldenburg
+14,14,1,,Schaffhausen,SH
+10086,1406,2,14,Bezirk Unterklettgau,Unterklettgau
+10882,2973,3,10086,Trasadingen,Trasadingen
+12020,2971,3,10086,Hallau,Hallau
+12471,2972,3,10086,Oberhallau,Oberhallau
+14515,2974,3,10086,Wilchingen,Wilchingen
+10087,1405,2,14,Bezirk Stein,Stein
+10592,2964,3,10087,Stein am Rhein,Stein am Rhein
+11479,2961,3,10087,Buch (SH),Buch (SH)
+12233,2962,3,10087,Hemishofen,Hemishofen
+13170,2963,3,10087,Ramsen,Ramsen
+10088,1404,2,14,Bezirk Schleitheim,Schleitheim
+11873,2951,3,10088,Beggingen,Beggingen
+12989,2953,3,10088,Siblingen,Siblingen
+13045,2952,3,10088,Schleitheim,Schleitheim
+10089,1403,2,14,Bezirk Schaffhausen,Schaffhausen
+11474,2933,3,10089,Buchberg,Buchberg
+11688,2931,3,10089,Bargen (SH),Bargen (SH)
+12395,2936,3,10089,Merishausen,Merishausen
+12525,2937,3,10089,Neuhausen am Rheinfall,Neuhausen am Rheinfall
+12846,2938,3,10089,Rüdlingen,Rüdlingen
+14949,2939,3,10089,Schaffhausen,Schaffhausen
+15604,2932,3,10089,Beringen,Beringen
+10090,1402,2,14,Bezirk Reiat,Reiat
+10586,2919,3,10090,Stetten (SH),Stetten (SH)
+11486,2914,3,10090,Büttenhardt,Büttenhardt
+12184,2915,3,10090,Dörflingen,Dörflingen
+12800,2917,3,10090,Lohn (SH),Lohn (SH)
+14948,2920,3,10090,Thayngen,Thayngen
+10091,1401,2,14,Bezirk Oberklettgau,Oberklettgau
+12071,2901,3,10091,Gächlingen,Gächlingen
+12519,2904,3,10091,Neunkirch,Neunkirch
+12801,2903,3,10091,Löhningen,Löhningen
+15,15,1,,Appenzell Ausserrhoden,AR
+10054,1501,2,15,Bezirk Hinterland,Hinterland
+10461,3007,3,10054,Waldstatt,Waldstatt
+10583,3005,3,10054,Stein (AR),Stein (AR)
+10946,3006,3,10054,Urnäsch,Urnäsch
+12175,3002,3,10054,Hundwil,Hundwil
+12304,3001,3,10054,Herisau,Herisau
+12957,3004,3,10054,Schwellbrunn,Schwellbrunn
+12972,3003,3,10054,Schönengrund,Schönengrund
+10057,1503,2,15,Bezirk Vorderland,Vorderland
+10358,3038,3,10057,Wolfhalden,Wolfhalden
+10458,3036,3,10057,Wald (AR),Wald (AR)
+10470,3037,3,10057,Walzenhausen,Walzenhausen
+11956,3031,3,10057,Grub (AR),Grub (AR)
+12253,3032,3,10057,Heiden,Heiden
+12705,3033,3,10057,Lutzenberg,Lutzenberg
+12915,3035,3,10057,Reute (AR),Reute (AR)
+13169,3034,3,10057,Rehetobel,Rehetobel
+10098,1502,2,15,Bezirk Mittelland,Mittelland
+10157,3023,3,10098,Speicher,Speicher
+10561,3024,3,10098,Teufen (AR),Teufen (AR)
+10895,3025,3,10098,Trogen,Trogen
+11451,3021,3,10098,Bühler,Bühler
+12077,3022,3,10098,Gais,Gais
+16,16,1,,Appenzell Innerrhoden,AI
+10252,1600,2,16,Kanton Appenzell Innerrhoden,Kt. Appenzell i.Rh.
+14097,3101,3,10252,Appenzell,Appenzell
+14098,3102,3,10252,Gonten,Gonten
+14100,3104,3,10252,Schlatt-Haslen,Schlatt-Haslen
+14102,3111,3,10252,Oberegg,Oberegg
+16620,3112,3,10252,Schwende-Rüte,Schwende-Rüte
+17,17,1,,St. Gallen,SG
+10264,1727,2,17,Wahlkreis Toggenburg,Toggenburg
+14435,3352,3,10264,Ebnat-Kappel,Ebnat-Kappel
+14443,3374,3,10264,Lichtensteig,Lichtensteig
+14448,3392,3,10264,Kirchberg (SG),Kirchberg (SG)
+14449,3393,3,10264,Lütisburg,Lütisburg
+14450,3394,3,10264,Mosnang,Mosnang
+15381,3359,3,10264,Wildhaus-Alt St. Johann,Wildhaus-Alt St. Johann
+15607,3360,3,10264,Nesslau,Nesslau
+15608,3379,3,10264,Wattwil,Wattwil
+15609,3395,3,10264,Bütschwil-Ganterschwil,Bütschwil-Ganterschwil
+16623,3396,3,10264,Neckertal,Neckertal
+10265,1722,2,17,Wahlkreis Rorschach,Rorschach
+14382,3211,3,10265,Berg (SG),Berg (SG)
+14384,3213,3,10265,Goldach,Goldach
+14385,3214,3,10265,Mörschwil,Mörschwil
+14386,3215,3,10265,Rorschach,Rorschach
+14387,3216,3,10265,Rorschacherberg,Rorschacherberg
+14388,3217,3,10265,Steinach,Steinach
+14389,3218,3,10265,Tübach,Tübach
+14390,3219,3,10265,Untereggen,Untereggen
+14397,3237,3,10265,Thal,Thal
+10266,1721,2,17,Wahlkreis St. Gallen,St. Gallen
+14378,3201,3,10266,Häggenschwil,Häggenschwil
+14379,3202,3,10266,Muolen,Muolen
+14380,3203,3,10266,St. Gallen,St. Gallen
+14381,3204,3,10266,Wittenbach,Wittenbach
+14383,3212,3,10266,Eggersriet,Eggersriet
+14464,3441,3,10266,Andwil (SG),Andwil (SG)
+14465,3442,3,10266,Gaiserwald,Gaiserwald
+14466,3443,3,10266,Gossau (SG),Gossau (SG)
+14467,3444,3,10266,Waldkirch,Waldkirch
+10267,1724,2,17,Wahlkreis Werdenberg,Werdenberg
+14405,3271,3,10267,Buchs (SG),Buchs (SG)
+14406,3272,3,10267,Gams,Gams
+14407,3273,3,10267,Grabs,Grabs
+14408,3274,3,10267,Sennwald,Sennwald
+14409,3275,3,10267,Sevelen,Sevelen
+14410,3276,3,10267,Wartau,Wartau
+10268,1728,2,17,Wahlkreis Wil,Wil
+14451,3401,3,10268,Degersheim,Degersheim
+14452,3402,3,10268,Flawil,Flawil
+14454,3405,3,10268,Jonschwil,Jonschwil
+14456,3407,3,10268,Oberuzwil,Oberuzwil
+14457,3408,3,10268,Uzwil,Uzwil
+14459,3422,3,10268,Niederbüren,Niederbüren
+14460,3423,3,10268,Niederhelfenschwil,Niederhelfenschwil
+14461,3424,3,10268,Oberbüren,Oberbüren
+14463,3426,3,10268,Zuzwil (SG),Zuzwil (SG)
+15610,3427,3,10268,Wil (SG),Wil (SG)
+10269,1725,2,17,Wahlkreis Sarganserland,Sarganserland
+14411,3291,3,10269,Bad Ragaz,Bad Ragaz
+14412,3292,3,10269,Flums,Flums
+14413,3293,3,10269,Mels,Mels
+14414,3294,3,10269,Pfäfers,Pfäfers
+14415,3295,3,10269,Quarten,Quarten
+14416,3296,3,10269,Sargans,Sargans
+14417,3297,3,10269,Vilters-Wangs,Vilters-Wangs
+14418,3298,3,10269,Walenstadt,Walenstadt
+10270,1726,2,17,Wahlkreis See-Gaster,See-Gaster
+14419,3311,3,10270,Amden,Amden
+14420,3312,3,10270,Benken (SG),Benken (SG)
+14421,3313,3,10270,Kaltbrunn,Kaltbrunn
+14423,3315,3,10270,Schänis,Schänis
+14424,3316,3,10270,Weesen,Weesen
+14432,3338,3,10270,Schmerikon,Schmerikon
+14433,3339,3,10270,Uznach,Uznach
+14925,3340,3,10270,Rapperswil-Jona,Rapperswil-Jona
+15605,3341,3,10270,Gommiswald,Gommiswald
+15606,3342,3,10270,Eschenbach (SG),Eschenbach (SG)
+10271,1723,2,17,Wahlkreis Rheintal,Rheintal
+14391,3231,3,10271,Au (SG),Au (SG)
+14392,3232,3,10271,Balgach,Balgach
+14393,3233,3,10271,Berneck,Berneck
+14394,3234,3,10271,Diepoldsau,Diepoldsau
+14395,3235,3,10271,Rheineck,Rheineck
+14396,3236,3,10271,St. Margrethen,St. Margrethen
+14398,3238,3,10271,Widnau,Widnau
+14399,3251,3,10271,Altstätten,Altstätten
+14400,3252,3,10271,Eichberg,Eichberg
+14401,3253,3,10271,Marbach (SG),Marbach (SG)
+14402,3254,3,10271,Oberriet (SG),Oberriet (SG)
+14403,3255,3,10271,Rebstein,Rebstein
+14404,3256,3,10271,Rüthi (SG),Rüthi (SG)
+18,18,1,,Graubünden / Grigioni / Grischun,GR
+10307,1841,2,18,Region Albula,Albula
+15962,3506,3,10307,Vaz/Obervaz,Vaz/Obervaz
+15963,3513,3,10307,Lantsch/Lenz,Lantsch/Lenz
+15964,3514,3,10307,Schmitten (GR),Schmitten (GR)
+16062,3542,3,10307,Albula/Alvra,Albula/Alvra
+16068,3543,3,10307,Surses,Surses
+16085,3544,3,10307,Bergün Filisur,Bergün Filisur
+10308,1842,2,18,Region Bernina,Bernina
+15967,3551,3,10308,Brusio,Brusio
+15968,3561,3,10308,Poschiavo,Poschiavo
+10310,1844,2,18,Region Imboden,Imboden
+15993,3721,3,10310,Bonaduz,Bonaduz
+15994,3722,3,10310,Domat/Ems,Domat/Ems
+15995,3723,3,10310,Rhäzüns,Rhäzüns
+15996,3731,3,10310,Felsberg,Felsberg
+15997,3732,3,10310,Flims,Flims
+15998,3733,3,10310,Tamins,Tamins
+15999,3734,3,10310,Trin,Trin
+10311,1845,2,18,Region Landquart,Landquart
+16030,3946,3,10311,Untervaz,Untervaz
+16031,3947,3,10311,Zizers,Zizers
+16032,3951,3,10311,Fläsch,Fläsch
+16033,3952,3,10311,Jenins,Jenins
+16034,3953,3,10311,Maienfeld,Maienfeld
+16035,3954,3,10311,Malans,Malans
+16046,3945,3,10311,Trimmis,Trimmis
+16055,3955,3,10311,Landquart,Landquart
+10312,1846,2,18,Region Maloja,Maloja
+16001,3781,3,10312,Bever,Bever
+16002,3782,3,10312,Celerina/Schlarigna,Celerina/Schlarigna
+16003,3783,3,10312,Madulain,Madulain
+16004,3784,3,10312,Pontresina,Pontresina
+16006,3786,3,10312,Samedan,Samedan
+16007,3787,3,10312,St. Moritz,St. Moritz
+16008,3788,3,10312,S-chanf,S-chanf
+16009,3789,3,10312,Sils im Engadin/Segl,Sils im Engadin/Segl
+16010,3790,3,10312,Silvaplana,Silvaplana
+16011,3791,3,10312,Zuoz,Zuoz
+16052,3792,3,10312,Bregaglia,Bregaglia
+16586,3785,3,10312,La Punt Chamues-ch,La Punt Chamues-ch
+10313,1847,2,18,Region Moesa,Moesa
+15695,3832,3,10313,Grono,Grono
+16012,3804,3,10313,Buseno,Buseno
+16013,3805,3,10313,Castaneda,Castaneda
+16014,3808,3,10313,Rossa,Rossa
+16015,3810,3,10313,Santa Maria in Calanca,Santa Maria in Calanca
+16016,3821,3,10313,Lostallo,Lostallo
+16017,3822,3,10313,Mesocco,Mesocco
+16018,3823,3,10313,Soazza,Soazza
+16019,3831,3,10313,Cama,Cama
+16020,3834,3,10313,Roveredo (GR),Roveredo (GR)
+16021,3835,3,10313,San Vittore,San Vittore
+16067,3837,3,10313,Calanca,Calanca
+10314,1848,2,18,Region Plessur,Plessur
+16053,3911,3,10314,Churwalden,Churwalden
+16060,3921,3,10314,Arosa,Arosa
+16658,3901,3,10314,Chur,Chur
+10315,1849,2,18,Region Prättigau / Davos,Prättigau / Davos
+16022,3861,3,10315,Fideris,Fideris
+16023,3862,3,10315,Furna,Furna
+16024,3863,3,10315,Jenaz,Jenaz
+16025,3881,3,10315,Conters im Prättigau,Conters im Prättigau
+16026,3882,3,10315,Küblis,Küblis
+16036,3962,3,10315,Schiers,Schiers
+16037,3972,3,10315,Seewis im Prättigau,Seewis im Prättigau
+16047,3851,3,10315,Davos,Davos
+16054,3961,3,10315,Grüsch,Grüsch
+16071,3891,3,10315,Luzein,Luzein
+16610,3871,3,10315,Klosters,Klosters
+10316,1850,2,18,Region Surselva,Surselva
+15969,3572,3,10316,Falera,Falera
+15970,3575,3,10316,Laax,Laax
+15971,3581,3,10316,Sagogn,Sagogn
+15972,3582,3,10316,Schluein,Schluein
+16039,3982,3,10316,Disentis/Mustér,Disentis/Mustér
+16040,3983,3,10316,Medel (Lucmagn),Medel (Lucmagn)
+16041,3985,3,10316,Sumvitg,Sumvitg
+16042,3986,3,10316,Tujetsch,Tujetsch
+16056,3987,3,10316,Trun,Trun
+16057,3672,3,10316,Safiental,Safiental
+16058,3618,3,10316,Lumnezia,Lumnezia
+16061,3619,3,10316,Ilanz/Glion,Ilanz/Glion
+16063,3603,3,10316,Vals,Vals
+16069,3988,3,10316,Obersaxen Mundaun,Obersaxen Mundaun
+16086,3981,3,10316,Breil/Brigels,Breil/Brigels
+10317,1851,2,18,Region Viamala,Viamala
+15975,3633,3,10317,Fürstenau,Fürstenau
+15976,3637,3,10317,Rothenbrunnen,Rothenbrunnen
+15977,3638,3,10317,Scharans,Scharans
+15978,3640,3,10317,Sils im Domleschg,Sils im Domleschg
+15979,3662,3,10317,Flerden,Flerden
+15980,3663,3,10317,Masein,Masein
+15982,3669,3,10317,Tschappina,Tschappina
+15983,3670,3,10317,Urmein,Urmein
+15984,3681,3,10317,Avers,Avers
+15987,3695,3,10317,Sufers,Sufers
+15991,3711,3,10317,Rongellen,Rongellen
+15992,3712,3,10317,Zillis-Reischen,Zillis-Reischen
+16045,3713,3,10317,Ferrera,Ferrera
+16048,3701,3,10317,Andeer,Andeer
+16051,3661,3,10317,Cazis,Cazis
+16064,3673,3,10317,Domleschg,Domleschg
+16084,3668,3,10317,Thusis,Thusis
+16125,3714,3,10317,Rheinwald,Rheinwald
+16598,3715,3,10317,Muntogna da Schons,Muntogna da Schons
+10318,1843,2,18,Region Engiadina Bassa / Val Müstair,Engiadina B./Val Müstair
+16000,3752,3,10318,Samnaun,Samnaun
+16049,3847,3,10318,Val Müstair,Val Müstair
+16059,3764,3,10318,Valsot,Valsot
+16065,3762,3,10318,Scuol,Scuol
+16066,3746,3,10318,Zernez,Zernez
+19,19,1,,Aargau,AG
+10016,1911,2,19,Bezirk Zurzach,Zurzach
+10541,4320,3,10016,Tegerfelden,Tegerfelden
+11840,4303,3,10016,Böttstein,Böttstein
+11999,4306,3,10016,Fisibach,Fisibach
+12091,4307,3,10016,Full-Reuenthal,Full-Reuenthal
+12210,4304,3,10016,Döttingen,Döttingen
+12404,4314,3,10016,Mellikon,Mellikon
+12672,4309,3,10016,Klingnau,Klingnau
+12685,4310,3,10016,Koblenz,Koblenz
+12694,4311,3,10016,Leibstadt,Leibstadt
+12775,4313,3,10016,Leuggern,Leuggern
+12786,4312,3,10016,Lengnau (AG),Lengnau (AG)
+12987,4319,3,10016,Siglistorf,Siglistorf
+13040,4318,3,10016,Schneisingen,Schneisingen
+15646,4305,3,10016,Endingen,Endingen
+16616,4324,3,10016,Zurzach,Zurzach
+10017,1910,2,19,Bezirk Zofingen,Zofingen
+10338,4288,3,10017,Wiliberg,Wiliberg
+10370,4287,3,10017,Vordemwald,Vordemwald
+10590,4285,3,10017,Strengelbach,Strengelbach
+10707,4284,3,10017,Staffelbach,Staffelbach
+10850,4286,3,10017,Uerkheim,Uerkheim
+11636,4274,3,10017,Brittnau,Brittnau
+11738,4271,3,10017,Aarburg,Aarburg
+11845,4273,3,10017,Bottenwil,Bottenwil
+12328,4277,3,10017,Moosleerau,Moosleerau
+12335,4279,3,10017,Murgenthal,Murgenthal
+12494,4280,3,10017,Oftringen,Oftringen
+12677,4276,3,10017,Kölliken,Kölliken
+12696,4275,3,10017,Kirchleerau,Kirchleerau
+12852,4282,3,10017,Rothrist,Rothrist
+12873,4283,3,10017,Safenwil,Safenwil
+14361,4289,3,10017,Zofingen,Zofingen
+16126,4281,3,10017,Reitnau,Reitnau
+10018,1909,2,19,Bezirk Rheinfelden,Rheinfelden
+10310,4263,3,10018,Zeiningen,Zeiningen
+10329,4264,3,10018,Zuzgen,Zuzgen
+10446,4262,3,10018,Wegenstetten,Wegenstetten
+10462,4261,3,10018,Wallbach,Wallbach
+10582,4260,3,10018,Stein (AG),Stein (AG)
+12228,4251,3,10018,Hellikon,Hellikon
+12355,4255,3,10018,Mumpf,Mumpf
+12429,4254,3,10018,Möhlin,Möhlin
+12468,4256,3,10018,Obermumpf,Obermumpf
+12508,4257,3,10018,Olsberg,Olsberg
+12643,4252,3,10018,Kaiseraugst,Kaiseraugst
+12711,4253,3,10018,Magden,Magden
+12911,4258,3,10018,Rheinfelden,Rheinfelden
+12967,4259,3,10018,Schupfart,Schupfart
+10019,1908,2,19,Bezirk Muri,Muri
+10468,4240,3,10019,Waltenschwil,Waltenschwil
+11464,4229,3,10019,Bünzen,Bünzen
+11490,4230,3,10019,Buttwil,Buttwil
+11564,4231,3,10019,Dietwil,Dietwil
+11659,4223,3,10019,Auw,Auw
+11741,4221,3,10019,Abtwil,Abtwil
+11764,4222,3,10019,Aristau,Aristau
+11800,4228,3,10019,Boswil,Boswil
+11875,4224,3,10019,Beinwil (Freiamt),Beinwil (Freiamt)
+11888,4226,3,10019,Besenbüren,Besenbüren
+11910,4227,3,10019,Bettwil,Bettwil
+12104,4232,3,10019,Geltwil,Geltwil
+12358,4235,3,10019,Mühlau,Mühlau
+12438,4236,3,10019,Muri (AG),Muri (AG)
+12446,4237,3,10019,Oberrüti,Oberrüti
+12638,4233,3,10019,Kallern,Kallern
+12851,4238,3,10019,Rottenschwil,Rottenschwil
+12983,4239,3,10019,Sins,Sins
+15503,4234,3,10019,Merenschwand,Merenschwand
+10020,1907,2,19,Bezirk Lenzburg,Lenzburg
+10579,4210,3,10020,Staufen,Staufen
+11472,4193,3,10020,Brunegg,Brunegg
+11566,4194,3,10020,Dintikon,Dintikon
+11783,4191,3,10020,Ammerswil,Ammerswil
+11790,4192,3,10020,Boniswil,Boniswil
+11996,4197,3,10020,Hallwil,Hallwil
+12139,4199,3,10020,Holderbank (AG),Holderbank (AG)
+12167,4195,3,10020,Egliswil,Egliswil
+12179,4200,3,10020,Hunzenschwil,Hunzenschwil
+12235,4198,3,10020,Hendschiken,Hendschiken
+12252,4196,3,10020,Fahrwangen,Fahrwangen
+12367,4203,3,10020,Möriken-Wildegg,Möriken-Wildegg
+12411,4202,3,10020,Meisterschwanden,Meisterschwanden
+12561,4204,3,10020,Niederlenz,Niederlenz
+12782,4201,3,10020,Lenzburg,Lenzburg
+12833,4206,3,10020,Rupperswil,Rupperswil
+12949,4208,3,10020,Seengen,Seengen
+12996,4209,3,10020,Seon,Seon
+13056,4207,3,10020,Schafisheim,Schafisheim
+13113,4205,3,10020,Othmarsingen,Othmarsingen
+10021,1906,2,19,Bezirk Laufenburg,Laufenburg
+10309,4183,3,10021,Zeihen,Zeihen
+10353,4181,3,10021,Wittnau,Wittnau
+10359,4182,3,10021,Wölflinswil,Wölflinswil
+11953,4163,3,10021,Frick,Frick
+12065,4165,3,10021,Gipf-Oberfrick,Gipf-Oberfrick
+12114,4164,3,10021,Gansingen,Gansingen
+12170,4161,3,10021,Eiken,Eiken
+12357,4172,3,10021,Münchwilen (AG),Münchwilen (AG)
+12472,4173,3,10021,Oberhof,Oberhof
+12509,4175,3,10021,Oeschgen,Oeschgen
+12964,4176,3,10021,Schwaderloch,Schwaderloch
+12980,4177,3,10021,Sisseln,Sisseln
+15388,4184,3,10021,Mettauertal,Mettauertal
+15389,4169,3,10021,Kaisten,Kaisten
+15390,4170,3,10021,Laufenburg,Laufenburg
+16615,4185,3,10021,Böztal,Böztal
+16626,4186,3,10021,Herznach-Ueken,Herznach-Ueken
+10022,1905,2,19,Bezirk Kulm,Kulm
+10301,4147,3,10022,Zetzwil,Zetzwil
+10562,4145,3,10022,Teufenthal (AG),Teufenthal (AG)
+10866,4146,3,10022,Unterkulm,Unterkulm
+11886,4131,3,10022,Beinwil am See,Beinwil am See
+11913,4132,3,10022,Birrwil,Birrwil
+12047,4135,3,10022,Gontenschwil,Gontenschwil
+12122,4134,3,10022,Dürrenäsch,Dürrenäsch
+12140,4136,3,10022,Holziken,Holziken
+12454,4140,3,10022,Oberkulm,Oberkulm
+12778,4138,3,10022,Leutwil,Leutwil
+12783,4137,3,10022,Leimbach (AG),Leimbach (AG)
+13005,4144,3,10022,Schöftland,Schöftland
+13042,4143,3,10022,Schmiedrued,Schmiedrued
+13043,4142,3,10022,Schlossrued,Schlossrued
+13174,4141,3,10022,Reinach (AG),Reinach (AG)
+16625,4139,3,10022,Menziken,Menziken
+10023,1904,2,19,Bezirk Brugg,Brugg
+10360,4123,3,10023,Windisch,Windisch
+10760,4117,3,10023,Thalheim (AG),Thalheim (AG)
+10911,4120,3,10023,Veltheim (AG),Veltheim (AG)
+11681,4091,3,10023,Auenstein,Auenstein
+11837,4093,3,10023,Birrhard,Birrhard
+11901,4092,3,10023,Birr,Birr
+12000,4099,3,10023,Habsburg,Habsburg
+12321,4106,3,10023,Mönthal,Mönthal
+12354,4107,3,10023,Mülligen,Mülligen
+12753,4105,3,10023,Mandach,Mandach
+12838,4112,3,10023,Rüfenach,Rüfenach
+12890,4111,3,10023,Riniken,Riniken
+13161,4110,3,10023,Remigen,Remigen
+14375,4100,3,10023,Hausen (AG),Hausen (AG)
+14535,4121,3,10023,Villigen,Villigen
+15615,4124,3,10023,Bözberg,Bözberg
+15645,4125,3,10023,Schinznach,Schinznach
+16087,4104,3,10023,Lupfig,Lupfig
+16673,4095,3,10023,Brugg,Brugg
+10024,1903,2,19,Bezirk Bremgarten,Bremgarten
+10278,4081,3,10024,Widen,Widen
+10322,4083,3,10024,Zufikon,Zufikon
+10354,4082,3,10024,Wohlen (AG),Wohlen (AG)
+10550,4077,3,10024,Tägerig,Tägerig
+10853,4078,3,10024,Uezwil,Uezwil
+10867,4079,3,10024,Unterlunkhofen,Unterlunkhofen
+11488,4064,3,10024,Büttikon,Büttikon
+11857,4062,3,10024,Berikon,Berikon
+12004,4068,3,10024,Hägglingen,Hägglingen
+12006,4067,3,10024,Fischbach-Göslikon,Fischbach-Göslikon
+12157,4066,3,10024,Eggenwil,Eggenwil
+12217,4065,3,10024,Dottikon,Dottikon
+12452,4073,3,10024,Oberlunkhofen,Oberlunkhofen
+12569,4072,3,10024,Niederwil (AG),Niederwil (AG)
+12644,4071,3,10024,Jonen,Jonen
+12830,4075,3,10024,Rudolfstetten-Friedlisberg,Rudolfstetten-Friedlisb.
+13010,4076,3,10024,Sarmenstorf,Sarmenstorf
+13668,4061,3,10024,Arni (AG),Arni (AG)
+13669,4084,3,10024,Islisberg,Islisberg
+13681,4074,3,10024,Oberwil-Lieli,Oberwil-Lieli
+15386,4080,3,10024,Villmergen,Villmergen
+15644,4063,3,10024,Bremgarten (AG),Bremgarten (AG)
+10025,1902,2,19,Bezirk Baden,Baden
+10275,4045,3,10025,Wettingen,Wettingen
+10303,4048,3,10025,Würenlos,Würenlos
+10344,4047,3,10025,Würenlingen,Würenlingen
+10356,4046,3,10025,Wohlenschwil,Wohlenschwil
+10366,4040,3,10025,Spreitenbach,Spreitenbach
+10595,4041,3,10025,Stetten (AG),Stetten (AG)
+10871,4044,3,10025,Untersiggenthal,Untersiggenthal
+11856,4023,3,10025,Bergdietikon,Bergdietikon
+11881,4022,3,10025,Bellikon,Bellikon
+11899,4024,3,10025,Birmenstorf (AG),Birmenstorf (AG)
+11946,4028,3,10025,Freienwil,Freienwil
+11998,4027,3,10025,Fislisbach,Fislisbach
+12110,4029,3,10025,Gebenstorf,Gebenstorf
+12277,4026,3,10025,Ennetbaden,Ennetbaden
+12384,4033,3,10025,Mellingen,Mellingen
+12453,4037,3,10025,Oberrohrdorf,Oberrohrdorf
+12456,4038,3,10025,Obersiggenthal,Obersiggenthal
+12514,4034,3,10025,Neuenhof,Neuenhof
+12565,4035,3,10025,Niederrohrdorf,Niederrohrdorf
+12652,4031,3,10025,Künten,Künten
+12693,4030,3,10025,Killwangen,Killwangen
+12712,4032,3,10025,Mägenwil,Mägenwil
+13164,4039,3,10025,Remetschwil,Remetschwil
+14534,4049,3,10025,Ehrendingen,Ehrendingen
+16655,4021,3,10025,Baden,Baden
+10026,1901,2,19,Bezirk Aarau,Aarau
+10585,4012,3,10026,Suhr,Suhr
+10888,4013,3,10026,Unterentfelden,Unterentfelden
+11454,4003,3,10026,Buchs (AG),Buchs (AG)
+11556,4004,3,10026,Densbüren,Densbüren
+11916,4002,3,10026,Biberstein,Biberstein
+12115,4006,3,10026,Gränichen,Gränichen
+12158,4007,3,10026,Hirschthal,Hirschthal
+12380,4009,3,10026,Muhen,Muhen
+12465,4010,3,10026,Oberentfelden,Oberentfelden
+12594,4008,3,10026,Küttigen,Küttigen
+14533,4005,3,10026,Erlinsbach (AG),Erlinsbach (AG)
+15385,4001,3,10026,Aarau,Aarau
+20,20,1,,Thurgau,TG
+10293,2011,2,20,Bezirk Arbon,Arbon
+15397,4451,3,10293,Uttwil,Uttwil
+15402,4411,3,10293,Egnach,Egnach
+15403,4406,3,10293,Dozwil,Dozwil
+15404,4421,3,10293,Horn,Horn
+15406,4416,3,10293,Hefenhofen,Hefenhofen
+15409,4426,3,10293,Kesswil,Kesswil
+15411,4436,3,10293,Romanshorn,Romanshorn
+15412,4431,3,10293,Roggwil (TG),Roggwil (TG)
+15413,4441,3,10293,Salmsach,Salmsach
+15417,4446,3,10293,Sommeri,Sommeri
+15451,4461,3,10293,Amriswil,Amriswil
+15456,4401,3,10293,Arbon,Arbon
+10294,2012,2,20,Bezirk Frauenfeld,Frauenfeld
+15395,4864,3,10294,Steckborn,Steckborn
+15396,4606,3,10294,Stettfurt,Stettfurt
+15399,4801,3,10294,Berlingen,Berlingen
+15405,4806,3,10294,Eschenz,Eschenz
+15410,4591,3,10294,Matzingen,Matzingen
+15416,4831,3,10294,Müllheim,Müllheim
+15423,4561,3,10294,Felben-Wellhausen,Felben-Wellhausen
+15424,4826,3,10294,Mammern,Mammern
+15429,4611,3,10294,Thundorf,Thundorf
+15430,4621,3,10294,Warth-Weiningen,Warth-Weiningen
+15431,4616,3,10294,Uesslingen-Buch,Uesslingen-Buch
+15440,4871,3,10294,Wagenhausen,Wagenhausen
+15447,4601,3,10294,Neunforn,Neunforn
+15455,4821,3,10294,Hüttwilen,Hüttwilen
+15457,4571,3,10294,Gachnang,Gachnang
+15458,4566,3,10294,Frauenfeld,Frauenfeld
+15464,4811,3,10294,Herdern,Herdern
+15465,4841,3,10294,Pfyn,Pfyn
+15467,4546,3,10294,Schlatt (TG),Schlatt (TG)
+15468,4536,3,10294,Basadingen-Schlattingen,Basadingen-Schlattingen
+15469,4590,3,10294,Hüttlingen,Hüttlingen
+15472,4816,3,10294,Homburg,Homburg
+15473,4545,3,10294,Diessenhofen,Diessenhofen
+10295,2013,2,20,Bezirk Kreuzlingen,Kreuzlingen
+15394,4696,3,10295,Tägerwilen,Tägerwilen
+15398,4641,3,10295,Altnau,Altnau
+15400,4656,3,10295,Güttingen,Güttingen
+15401,4651,3,10295,Gottlieben,Gottlieben
+15408,4671,3,10295,Kreuzlingen,Kreuzlingen
+15414,4846,3,10295,Raperswilen,Raperswilen
+15421,4646,3,10295,Ermatingen,Ermatingen
+15422,4851,3,10295,Salenstein,Salenstein
+15425,4643,3,10295,Bottighofen,Bottighofen
+15426,4691,3,10295,Münsterlingen,Münsterlingen
+15432,4701,3,10295,Wäldi,Wäldi
+15445,4666,3,10295,Kemmental,Kemmental
+15459,4681,3,10295,Langrickenbach,Langrickenbach
+15460,4683,3,10295,Lengwil,Lengwil
+10296,2014,2,20,Bezirk Münchwilen,Münchwilen
+15407,4746,3,10296,Münchwilen (TG),Münchwilen (TG)
+15419,4726,3,10296,Fischingen,Fischingen
+15434,4716,3,10296,Bettwiesen,Bettwiesen
+15435,4741,3,10296,Lommis,Lommis
+15441,4781,3,10296,Wängi,Wängi
+15442,4551,3,10296,Aadorf,Aadorf
+15443,4721,3,10296,Bichelsee-Balterswil,Bichelsee-Balterswil
+15453,4761,3,10296,Sirnach,Sirnach
+15454,4724,3,10296,Eschlikon,Eschlikon
+15462,4786,3,10296,Wilen (TG),Wilen (TG)
+15463,4751,3,10296,Rickenbach (TG),Rickenbach (TG)
+15470,4723,3,10296,Braunau,Braunau
+15471,4776,3,10296,Tobel-Tägerschen,Tobel-Tägerschen
+10297,2015,2,20,Bezirk Weinfelden,Weinfelden
+15415,4756,3,10297,Schönholzerswilen,Schönholzerswilen
+15418,4791,3,10297,Wuppenau,Wuppenau
+15420,4941,3,10297,Märstetten,Märstetten
+15427,4476,3,10297,Erlen,Erlen
+15428,4911,3,10297,Bürglen (TG),Bürglen (TG)
+15433,4711,3,10297,Affeltrangen,Affeltrangen
+15436,4881,3,10297,Amlikon-Bissegg,Amlikon-Bissegg
+15437,4946,3,10297,Weinfelden,Weinfelden
+15438,4901,3,10297,Birwinken,Birwinken
+15439,4951,3,10297,Wigoltingen,Wigoltingen
+15444,4921,3,10297,Bussnang,Bussnang
+15446,4486,3,10297,Hauptwil-Gottshaus,Hauptwil-Gottshaus
+15448,4501,3,10297,Kradolf-Schönenberg,Kradolf-Schönenberg
+15449,4471,3,10297,Bischofszell,Bischofszell
+15450,4506,3,10297,Sulgen,Sulgen
+15452,4511,3,10297,Zihlschlacht-Sitterdorf,Zihlschlacht-Sitterdorf
+15461,4891,3,10297,Berg (TG),Berg (TG)
+15466,4495,3,10297,Hohentannen,Hohentannen
+21,21,1,,Ticino,TI
+10002,2106,2,21,Distretto di Mendrisio,Mendrisio
+10381,5266,3,10002,Stabio,Stabio
+10930,5268,3,10002,Vacallo,Vacallo
+11594,5251,3,10002,Coldrerio,Coldrerio
+11707,5242,3,10002,Balerna,Balerna
+12329,5257,3,10002,Morbio Inferiore,Morbio Inferiore
+12544,5260,3,10002,Novazzano,Novazzano
+12904,5263,3,10002,Riva San Vitale,Riva San Vitale
+13251,5250,3,10002,Chiasso,Chiasso
+14499,5249,3,10002,Castel San Pietro,Castel San Pietro
+14974,5269,3,10002,Breggia,Breggia
+15630,5254,3,10002,Mendrisio,Mendrisio
+10003,2105,2,21,Distretto di Lugano,Lugano
+10415,5225,3,10003,Sorengo,Sorengo
+10755,5233,3,10003,Vico Morcote,Vico Morcote
+10880,5227,3,10003,Torricella-Taverne,Torricella-Taverne
+10916,5230,3,10003,Vernate,Vernate
+10943,5231,3,10003,Vezia,Vezia
+11404,5167,3,10003,Canobbio,Canobbio
+11413,5171,3,10003,Caslano,Caslano
+11475,5160,3,10003,Brusino Arsizio,Brusino Arsizio
+11484,5162,3,10003,Cadempino,Cadempino
+11492,5161,3,10003,Cademario,Cademario
+11570,5180,3,10003,Cureglia,Cureglia
+11616,5176,3,10003,Comano,Comano
+11703,5144,3,10003,Arogno,Arogno
+11722,5141,3,10003,Agno,Agno
+11757,5143,3,10003,Aranno,Aranno
+11806,5154,3,10003,Bissone,Bissone
+11902,5148,3,10003,Bedano,Bedano
+12042,5186,3,10003,Grancia,Grancia
+12118,5187,3,10003,Gravesano,Gravesano
+12331,5203,3,10003,Morcote,Morcote
+12388,5198,3,10003,Melide,Melide
+12442,5199,3,10003,Mezzovico-Vira,Mezzovico-Vira
+12488,5208,3,10003,Origlio,Origlio
+12531,5205,3,10003,Muzzano,Muzzano
+12539,5206,3,10003,Neggio,Neggio
+12623,5189,3,10003,Lamone,Lamone
+12714,5193,3,10003,Magliaso,Magliaso
+12749,5196,3,10003,Massagno,Massagno
+12765,5194,3,10003,Manno,Manno
+13059,5221,3,10003,Savosa,Savosa
+13073,5214,3,10003,Porza,Porza
+13093,5216,3,10003,Pura,Pura
+13116,5210,3,10003,Paradiso,Paradiso
+13138,5212,3,10003,Ponte Capriasca,Ponte Capriasca
+14519,5237,3,10003,Alto Malcantone,Alto Malcantone
+14938,5226,3,10003,Capriasca,Capriasca
+14939,5151,3,10003,Bioggio,Bioggio
+15392,5238,3,10003,Monteceneri,Monteceneri
+15512,5236,3,10003,Collina d'Oro,Collina d'Oro
+15628,5192,3,10003,Lugano,Lugano
+16611,5239,3,10003,Tresa,Tresa
+16619,5240,3,10003,Val Mara,Val Mara
+16666,5395,3,10003,Lema,Lema
+10004,2104,2,21,Distretto di Locarno,Locarno
+10558,5131,3,10004,Tenero-Contra,Tenero-Contra
+11673,5091,3,10004,Ascona,Ascona
+11832,5096,3,10004,Brione sopra Minusio,Brione sopra Minusio
+11833,5097,3,10004,Brissago,Brissago
+12051,5108,3,10004,Gordola,Gordola
+12393,5117,3,10004,Mergoscia,Mergoscia
+12436,5118,3,10004,Minusio,Minusio
+12463,5120,3,10004,Muralto,Muralto
+12807,5115,3,10004,Losone,Losone
+12828,5113,3,10004,Locarno,Locarno
+12922,5125,3,10004,Ronco sopra Ascona,Ronco sopra Ascona
+13135,5121,3,10004,Orselina,Orselina
+14973,5397,3,10004,Centovalli,Centovalli
+15391,5398,3,10004,Gambarogno,Gambarogno
+15627,5396,3,10004,Terre di Pedemonte,Terre di Pedemonte
+15686,5136,3,10004,Onsernone,Onsernone
+16587,5138,3,10004,Cugnasco-Gerra,Cugnasco-Gerra
+16588,5112,3,10004,Lavertezzo,Lavertezzo
+16589,5399,3,10004,Verzasca,Verzasca
+10005,2103,2,21,Distretto di Leventina,Leventina
+11579,5071,3,10005,Dalpe,Dalpe
+11719,5061,3,10005,Airolo,Airolo
+11872,5063,3,10005,Bedretto,Bedretto
+13084,5077,3,10005,Pollegio,Pollegio
+13153,5076,3,10005,Personico,Personico
+15685,5072,3,10005,Faido,Faido
+16664,5073,3,10005,Giornico,Giornico
+16665,5079,3,10005,Quinto,Quinto
+10006,2102,2,21,Distretto di Blenio,Blenio
+14492,5048,3,10006,Acquarossa,Acquarossa
+14918,5049,3,10006,Blenio,Blenio
+15509,5050,3,10006,Serravalle,Serravalle
+10007,2101,2,21,Distretto di Bellinzona,Bellinzona
+11768,5001,3,10007,Arbedo-Castione,Arbedo-Castione
+12665,5009,3,10007,Isone,Isone
+12725,5010,3,10007,Lumino,Lumino
+13012,5017,3,10007,Sant'Antonino,Sant'Antonino
+14518,5003,3,10007,Cadenazzo,Cadenazzo
+16078,5002,3,10007,Bellinzona,Bellinzona
+10040,2107,2,21,Distretto di Riviera,Riviera
+11904,5281,3,10040,Biasca,Biasca
+16079,5287,3,10040,Riviera,Riviera
+10042,2108,2,21,Distretto di Vallemaggia,Vallemaggia
+11388,5309,3,10042,Cerentino,Cerentino
+11402,5307,3,10042,Campo (Vallemaggia),Campo (Vallemaggia)
+11798,5304,3,10042,Bosco/Gurin,Bosco/Gurin
+12814,5315,3,10042,Linescio,Linescio
+14495,5317,3,10042,Maggia,Maggia
+14497,5323,3,10042,Lavizzara,Lavizzara
+14919,5310,3,10042,Cevio,Cevio
+14940,5324,3,10042,Avegno Gordevio,Avegno Gordevio
+22,22,1,,Vaud,VD
+10273,2221,2,22,District d'Aigle,Aigle
+14540,5401,3,10273,Aigle,Aigle
+14541,5402,3,10273,Bex,Bex
+14603,5413,3,10273,Roche (VD),Roche (VD)
+14616,5412,3,10273,Rennaz,Rennaz
+14620,5408,3,10273,Noville,Noville
+14625,5407,3,10273,Leysin,Leysin
+14645,5406,3,10273,Lavey-Morcles,Lavey-Morcles
+14663,5409,3,10273,Ollon,Ollon
+14669,5411,3,10273,Ormont-Dessus,Ormont-Dessus
+14670,5410,3,10273,Ormont-Dessous,Ormont-Dessous
+14747,5405,3,10273,Gryon,Gryon
+14793,5404,3,10273,Corbeyrier,Corbeyrier
+14808,5403,3,10273,Chessel,Chessel
+14911,5415,3,10273,Yvorne,Yvorne
+14914,5414,3,10273,Villeneuve (VD),Villeneuve (VD)
+10274,2222,2,22,District de la Broye-Vully,Broye-Vully
+14542,5830,3,10274,Villarzel,Villarzel
+14546,5456,3,10274,Cudrefin,Cudrefin
+14560,5822,3,10274,Payerne,Payerne
+14571,5683,3,10274,Prévonloup,Prévonloup
+14607,5798,3,10274,Ropraz,Ropraz
+14611,5684,3,10274,Rossenges,Rossenges
+14623,5674,3,10274,Lovatens,Lovatens
+14682,5821,3,10274,Missy,Missy
+14685,5678,3,10274,Moudon,Moudon
+14698,5673,3,10274,Hermenches,Hermenches
+14707,5819,3,10274,Henniez,Henniez
+14715,5671,3,10274,Dompierre (VD),Dompierre (VD)
+14729,5817,3,10274,Grandcour,Grandcour
+14749,5458,3,10274,Faoug,Faoug
+14792,5785,3,10274,Corcelles-le-Jorat,Corcelles-le-Jorat
+14805,5816,3,10274,Corcelles-près-Payerne,Corcelles-près-Payerne
+14807,5813,3,10274,Chevroux,Chevroux
+14821,5669,3,10274,Curtilles,Curtilles
+14841,5663,3,10274,Bussy-sur-Moudon,Bussy-sur-Moudon
+14852,5812,3,10274,Champtauroz,Champtauroz
+14856,5665,3,10274,Chavannes-sur-Moudon,Chavannes-sur-Moudon
+14877,5827,3,10274,Trey,Trey
+14881,5828,3,10274,Treytorrens (Payerne),Treytorrens (Payerne)
+14888,5690,3,10274,Villars-le-Comte,Villars-le-Comte
+14898,5688,3,10274,Syens,Syens
+14902,5803,3,10274,Vulliens,Vulliens
+14909,5692,3,10274,Vucherens,Vucherens
+15487,5451,3,10274,Avenches,Avenches
+15488,5464,3,10274,Vully-les-Lacs,Vully-les-Lacs
+15496,5831,3,10274,Valbroye,Valbroye
+16073,5675,3,10274,Lucens,Lucens
+10275,2223,2,22,District du Gros-de-Vaud,Gros-de-Vaud
+14547,5487,3,10275,Lussery-Villars,Lussery-Villars
+14552,5512,3,10275,Bercher,Bercher
+14555,5495,3,10275,Penthalaz,Penthalaz
+14556,5496,3,10275,Penthaz,Penthaz
+14557,5531,3,10275,Penthéréaz,Penthéréaz
+14562,5529,3,10275,Oulens-sous-Echallens,Oulens-sous-Echallens
+14565,5530,3,10275,Pailly,Pailly
+14577,5533,3,10275,Poliez-Pittet,Poliez-Pittet
+14612,5535,3,10275,Saint-Barthélemy (VD),Saint-Barthélemy (VD)
+14619,5534,3,10275,Rueyres,Rueyres
+14665,5680,3,10275,Ogens,Ogens
+14666,5923,3,10275,Oppens,Oppens
+14676,5489,3,10275,Mex (VD),Mex (VD)
+14687,5527,3,10275,Morrens (VD),Morrens (VD)
+14702,5521,3,10275,Etagnières,Etagnières
+14708,5520,3,10275,Essertines-sur-Yverdon,Essertines-sur-Yverdon
+14717,5518,3,10275,Echallens,Echallens
+14744,5522,3,10275,Fey,Fey
+14748,5523,3,10275,Froideville,Froideville
+14755,5471,3,10275,Bettens,Bettens
+14765,5473,3,10275,Boussens,Boussens
+14766,5472,3,10275,Bournens,Bournens
+14767,5661,3,10275,Boulens,Boulens
+14771,5514,3,10275,Bottens,Bottens
+14772,5515,3,10275,Bretigny-sur-Morrens,Bretigny-sur-Morrens
+14819,5480,3,10275,Daillens,Daillens
+14825,5516,3,10275,Cugy (VD),Cugy (VD)
+14887,5537,3,10275,Villars-le-Terroir,Villars-le-Terroir
+14900,5501,3,10275,Sullens,Sullens
+14908,5503,3,10275,Vufflens-la-Ville,Vufflens-la-Ville
+14910,5539,3,10275,Vuarrens,Vuarrens
+15489,5540,3,10275,Montilliez,Montilliez
+15490,5541,3,10275,Goumoëns,Goumoëns
+15491,5804,3,10275,Jorat-Menthue,Jorat-Menthue
+15616,5693,3,10275,Montanaire,Montanaire
+16613,5511,3,10275,Assens,Assens
+10276,2224,2,22,District du Jura-Nord vaudois,Jura-Nord vaudois
+14544,5928,3,10276,Rovray,Rovray
+14549,5761,3,10276,Romainmôtier-Envy,Romainmôtier-Envy
+14553,5760,3,10276,Rances,Rances
+14563,5925,3,10276,Orzens,Orzens
+14569,5759,3,10276,Premier,Premier
+14572,5566,3,10276,Provence,Provence
+14579,5926,3,10276,Pomy,Pomy
+14591,5568,3,10276,Sainte-Croix,Sainte-Croix
+14595,5762,3,10276,Sergey,Sergey
+14617,5564,3,10276,Novalles,Novalles
+14621,5755,3,10276,Lignerolle,Lignerolle
+14627,5750,3,10276,Les Clées,Les Clées
+14633,5562,3,10276,Mauborget,Mauborget
+14634,5919,3,10276,Mathod,Mathod
+14643,5754,3,10276,Juriens,Juriens
+14646,5872,3,10276,Le Chenit,Le Chenit
+14648,5873,3,10276,Le Lieu,Le Lieu
+14653,5741,3,10276,L'Abergement,L'Abergement
+14654,5871,3,10276,L'Abbaye,L'Abbaye
+14655,5758,3,10276,La Praz,La Praz
+14661,5563,3,10276,Mutrux,Mutrux
+14671,5924,3,10276,Orges,Orges
+14672,5565,3,10276,Onnens (VD),Onnens (VD)
+14673,5757,3,10276,Orbe,Orbe
+14678,5921,3,10276,Molondin,Molondin
+14689,5756,3,10276,Montcherand,Montcherand
+14691,5922,3,10276,Montagny-près-Yverdon,Montagny-près-Yverdon
+14699,5914,3,10276,Ependes (VD),Ependes (VD)
+14725,5561,3,10276,Grandson,Grandson
+14732,5560,3,10276,Grandevent,Grandevent
+14741,5559,3,10276,Giez,Giez
+14742,5556,3,10276,Fiez,Fiez
+14751,5557,3,10276,Fontaines-sur-Grandson,Fontaines-sur-Grandson
+14756,5903,3,10276,Bioley-Magnoux,Bioley-Magnoux
+14759,5902,3,10276,Belmont-sur-Yverdon,Belmont-sur-Yverdon
+14769,5748,3,10276,Bretonnières,Bretonnières
+14773,5747,3,10276,Bofflens,Bofflens
+14777,5551,3,10276,Bonvillars,Bonvillars
+14778,5743,3,10276,Arnex-sur-Orbe,Arnex-sur-Orbe
+14783,5742,3,10276,Agiez,Agiez
+14785,5744,3,10276,Ballaigues,Ballaigues
+14786,5746,3,10276,Bavois,Bavois
+14787,5745,3,10276,Baulmes,Baulmes
+14798,5554,3,10276,Concise,Concise
+14804,5555,3,10276,Corcelles-près-Concise,Corcelles-près-Concise
+14811,5909,3,10276,Cheseaux-Noréaz,Cheseaux-Noréaz
+14820,5912,3,10276,Démoret,Démoret
+14829,5911,3,10276,Cuarny,Cuarny
+14831,5752,3,10276,Croy,Croy
+14836,5910,3,10276,Cronay,Cronay
+14843,5552,3,10276,Bullet,Bullet
+14848,5553,3,10276,Champagne,Champagne
+14857,5907,3,10276,Chavannes-le-Chêne,Chavannes-le-Chêne
+14862,5908,3,10276,Chêne-Pâquier,Chêne-Pâquier
+14864,5904,3,10276,Chamblon,Chamblon
+14866,5764,3,10276,Vallorbe,Vallorbe
+14868,5763,3,10276,Valeyres-sous-Rances,Valeyres-sous-Rances
+14869,5933,3,10276,Valeyres-sous-Montagny,Valeyres-sous-Montagny
+14870,5932,3,10276,Ursins,Ursins
+14871,5934,3,10276,Valeyres-sous-Ursins,Valeyres-sous-Ursins
+14873,5765,3,10276,Vaulion,Vaulion
+14878,5931,3,10276,Treycovagnes,Treycovagnes
+14883,5935,3,10276,Villars-Epeney,Villars-Epeney
+14896,5929,3,10276,Suchy,Suchy
+14899,5930,3,10276,Suscévaz,Suscévaz
+14903,5766,3,10276,Vuiteboeuf,Vuiteboeuf
+14906,5937,3,10276,Vugelles-La Mothe,Vugelles-La Mothe
+14912,5939,3,10276,Yvonand,Yvonand
+15492,5571,3,10276,Tévenon,Tévenon
+15497,5938,3,10276,Yverdon-les-Bains,Yverdon-les-Bains
+15506,5905,3,10276,Champvent,Champvent
+15507,5913,3,10276,Donneloye,Donneloye
+16074,5749,3,10276,Chavornay,Chavornay
+10277,2225,2,22,District de Lausanne,Lausanne
+14605,5592,3,10277,Romanel-sur-Lausanne,Romanel-sur-Lausanne
+14644,5585,3,10277,Jouxtens-Mézery,Jouxtens-Mézery
+14647,5587,3,10277,Le Mont-sur-Lausanne,Le Mont-sur-Lausanne
+14649,5586,3,10277,Lausanne,Lausanne
+14701,5584,3,10277,Epalinges,Epalinges
+14810,5582,3,10277,Cheseaux-sur-Lausanne,Cheseaux-sur-Lausanne
+10278,2226,2,22,District de Lavaux-Oron,Lavaux-Oron
+14545,5790,3,10278,Maracon,Maracon
+14568,5588,3,10278,Paudex,Paudex
+14573,5607,3,10278,Puidoux,Puidoux
+14574,5590,3,10278,Pully,Pully
+14584,5611,3,10278,Savigny,Savigny
+14588,5610,3,10278,Saint-Saphorin (Lavaux),Saint-Saphorin (Lavaux)
+14602,5609,3,10278,Rivaz,Rivaz
+14640,5606,3,10278,Lutry,Lutry
+14697,5792,3,10278,Montpreveyres,Montpreveyres
+14753,5604,3,10278,Forel (Lavaux),Forel (Lavaux)
+14760,5581,3,10278,Belmont-sur-Lausanne,Belmont-sur-Lausanne
+14806,5601,3,10278,Chexbres,Chexbres
+15493,5613,3,10278,Bourg-en-Lavaux,Bourg-en-Lavaux
+15505,5799,3,10278,Servion,Servion
+15687,5806,3,10278,Jorat-Mézières,Jorat-Mézières
+16617,5805,3,10278,Oron,Oron
+10279,2227,2,22,District de Morges,Morges
+14570,5643,3,10279,Préverenges,Préverenges
+14578,5497,3,10279,Pompaples,Pompaples
+14583,5437,3,10279,Saubraz,Saubraz
+14586,5436,3,10279,Saint-Oyens,Saint-Oyens
+14587,5646,3,10279,Saint-Prex,Saint-Prex
+14594,5499,3,10279,Senarclens,Senarclens
+14601,5435,3,10279,Saint-Livres,Saint-Livres
+14606,5645,3,10279,Romanel-sur-Morges,Romanel-sur-Morges
+14622,5638,3,10279,Lonay,Lonay
+14636,5639,3,10279,Lully (VD),Lully (VD)
+14637,5640,3,10279,Lussy-sur-Morges,Lussy-sur-Morges
+14650,5637,3,10279,Lavigny,Lavigny
+14651,5474,3,10279,La Chaux (Cossonay),La Chaux (Cossonay)
+14652,5486,3,10279,L'Isle,L'Isle
+14657,5498,3,10279,La Sarraz,La Sarraz
+14668,5493,3,10279,Orny,Orny
+14679,5431,3,10279,Mollens (VD),Mollens (VD)
+14681,5490,3,10279,Moiry,Moiry
+14683,5488,3,10279,Mauraz,Mauraz
+14686,5491,3,10279,Mont-la-Ville,Mont-la-Ville
+14690,5642,3,10279,Morges,Morges
+14695,5492,3,10279,Montricher,Montricher
+14703,5636,3,10279,Etoy,Etoy
+14716,5482,3,10279,Eclépens,Eclépens
+14718,5633,3,10279,Echandens,Echandens
+14730,5428,3,10279,Gimel,Gimel
+14734,5484,3,10279,Gollion,Gollion
+14736,5485,3,10279,Grancy,Grancy
+14743,5427,3,10279,Féchy,Féchy
+14746,5483,3,10279,Ferreyres,Ferreyres
+14757,5425,3,10279,Bière,Bière
+14763,5424,3,10279,Berolle,Berolle
+14764,5426,3,10279,Bougy-Villars,Bougy-Villars
+14770,5622,3,10279,Bremblens,Bremblens
+14781,5621,3,10279,Aclens,Aclens
+14782,5851,3,10279,Allaman,Allaman
+14784,5423,3,10279,Ballens,Ballens
+14814,5476,3,10279,Chevilly,Chevilly
+14815,5628,3,10279,Chigny,Chigny
+14816,5629,3,10279,Clarmont,Clarmont
+14822,5632,3,10279,Denges,Denges
+14824,5631,3,10279,Denens,Denens
+14828,5477,3,10279,Cossonay,Cossonay
+14830,5479,3,10279,Cuarnens,Cuarnens
+14844,5623,3,10279,Buchillon,Buchillon
+14853,5475,3,10279,Chavannes-le-Veyron,Chavannes-le-Veyron
+14854,5481,3,10279,Dizy,Dizy
+14874,5650,3,10279,Vaux-sur-Morges,Vaux-sur-Morges
+14880,5649,3,10279,Tolochenaz,Tolochenaz
+14882,5652,3,10279,Villars-sous-Yens,Villars-sous-Yens
+14901,5654,3,10279,Vullierens,Vullierens
+14907,5653,3,10279,Vufflens-le-Château,Vufflens-le-Château
+14913,5655,3,10279,Yens,Yens
+15494,5634,3,10279,Echichens,Echichens
+16600,5422,3,10279,Aubonne,Aubonne
+16612,5656,3,10279,Hautemorges,Hautemorges
+10280,2228,2,22,District de Nyon,Nyon
+14558,5860,3,10280,Perroy,Perroy
+14582,5725,3,10280,Prangins,Prangins
+14598,5728,3,10280,Signy-Avenex,Signy-Avenex
+14604,5861,3,10280,Rolle,Rolle
+14613,5727,3,10280,Saint-Cergue,Saint-Cergue
+14615,5434,3,10280,Saint-George,Saint-George
+14624,5429,3,10280,Longirod,Longirod
+14631,5430,3,10280,Marchissy,Marchissy
+14638,5858,3,10280,Luins,Luins
+14639,5731,3,10280,Le Vaud,Le Vaud
+14658,5726,3,10280,La Rippe,La Rippe
+14659,5724,3,10280,Nyon,Nyon
+14680,5723,3,10280,Mies,Mies
+14694,5859,3,10280,Mont-sur-Rolle,Mont-sur-Rolle
+14704,5856,3,10280,Essertines-sur-Rolle,Essertines-sur-Rolle
+14706,5716,3,10280,Eysins,Eysins
+14711,5715,3,10280,Duillier,Duillier
+14712,5855,3,10280,Dully,Dully
+14726,5718,3,10280,Genolier,Genolier
+14728,5722,3,10280,Grens,Grens
+14731,5719,3,10280,Gingins,Gingins
+14733,5721,3,10280,Gland,Gland
+14735,5720,3,10280,Givrins,Givrins
+14739,5857,3,10280,Gilly,Gilly
+14750,5717,3,10280,Founex,Founex
+14761,5704,3,10280,Begnins,Begnins
+14775,5706,3,10280,Borex,Borex
+14776,5705,3,10280,Bogis-Bossey,Bogis-Bossey
+14779,5701,3,10280,Arnex-sur-Nyon,Arnex-sur-Nyon
+14788,5703,3,10280,Bassins,Bassins
+14794,5712,3,10280,Coppet,Coppet
+14799,5711,3,10280,Commugny,Commugny
+14809,5709,3,10280,Chéserex,Chéserex
+14817,5710,3,10280,Coinsins,Coinsins
+14835,5714,3,10280,Crassier,Crassier
+14837,5852,3,10280,Bursinel,Bursinel
+14840,5853,3,10280,Bursins,Bursins
+14842,5854,3,10280,Burtigny,Burtigny
+14858,5708,3,10280,Chavannes-des-Bois,Chavannes-des-Bois
+14859,5707,3,10280,Chavannes-de-Bogis,Chavannes-de-Bogis
+14879,5730,3,10280,Trélex,Trélex
+14892,5732,3,10280,Vich,Vich
+14894,5862,3,10280,Tartegnin,Tartegnin
+14897,5729,3,10280,Tannay,Tannay
+14916,5863,3,10280,Vinzel,Vinzel
+15652,5702,3,10280,Arzier-Le Muids,Arzier-Le Muids
+16609,5713,3,10280,Crans (VD),Crans (VD)
+10281,2229,2,22,District de l'Ouest lausannois,Ouest lausannois
+14575,5589,3,10281,Prilly,Prilly
+14580,5591,3,10281,Renens (VD),Renens (VD)
+14590,5648,3,10281,Saint-Sulpice (VD),Saint-Sulpice (VD)
+14721,5635,3,10281,Ecublens (VD),Ecublens (VD)
+14832,5583,3,10281,Crissier,Crissier
+14860,5627,3,10281,Chavannes-près-Renens,Chavannes-près-Renens
+14885,5651,3,10281,Villars-Sainte-Croix,Villars-Sainte-Croix
+15651,5624,3,10281,Bussigny,Bussigny
+10282,2230,2,22,District de la Riviera-Pays-d'Enhaut,Riviera-Pays-d'Enhaut
+14550,5886,3,10282,Montreux,Montreux
+14609,5842,3,10282,Rossinière,Rossinière
+14618,5843,3,10282,Rougemont,Rougemont
+14642,5885,3,10282,Jongny,Jongny
+14656,5889,3,10282,La Tour-de-Peilz,La Tour-de-Peilz
+14802,5883,3,10282,Corseaux,Corseaux
+14833,5884,3,10282,Corsier-sur-Vevey,Corsier-sur-Vevey
+14845,5841,3,10282,Château-d'Oex,Château-d'Oex
+14846,5882,3,10282,Chardonne,Chardonne
+14872,5890,3,10282,Vevey,Vevey
+14876,5891,3,10282,Veytaux,Veytaux
+16618,5892,3,10282,Blonay - Saint-Légier,Blonay - Saint-Légier
+23,23,1,,Valais / Wallis,VS
+10013,2308,2,23,District de Monthey,Monthey
+10078,6158,3,10013,Vionnaz,Vionnaz
+10372,6159,3,10013,Vouvry,Vouvry
+10897,6156,3,10013,Troistorrents,Troistorrents
+10933,6157,3,10013,Val-d'Illiez,Val-d'Illiez
+11415,6151,3,10013,Champéry,Champéry
+11596,6152,3,10013,Collombey-Muraz,Collombey-Muraz
+12323,6153,3,10013,Monthey,Monthey
+12863,6155,3,10013,Saint-Gingolph,Saint-Gingolph
+13075,6154,3,10013,Port-Valais,Port-Valais
+10029,2307,2,23,District de Martigny,Martigny
+10891,6142,3,10029,Trient,Trient
+11850,6131,3,10029,Bovernier,Bovernier
+12089,6133,3,10029,Fully,Fully
+12663,6134,3,10029,Isérables,Isérables
+12756,6137,3,10029,Martigny-Combe,Martigny-Combe
+12767,6135,3,10029,Leytron,Leytron
+12871,6140,3,10029,Saillon,Saillon
+12917,6139,3,10029,Riddes,Riddes
+13058,6141,3,10029,Saxon,Saxon
+16602,6136,3,10029,Martigny,Martigny
+10030,2306,2,23,Bezirk Leuk,Leuk
+10938,6116,3,10030,Varen,Varen
+11720,6101,3,10030,Agarn,Agarn
+11730,6102,3,10030,Albinen,Albinen
+12307,6104,3,10030,Ergisch,Ergisch
+12464,6112,3,10030,Oberems,Oberems
+12656,6109,3,10030,Inden,Inden
+12777,6111,3,10030,Leukerbad,Leukerbad
+13035,6113,3,10030,Salgesch,Salgesch
+14133,6117,3,10030,Guttet-Feschel,Guttet-Feschel
+14959,6118,3,10030,Gampel-Bratsch,Gampel-Bratsch
+15618,6110,3,10030,Leuk,Leuk
+15619,6119,3,10030,Turtmann-Unterems,Turtmann-Unterems
+10031,2305,2,23,District d'Hérens,Hérens
+10925,6089,3,10031,Vex,Vex
+11666,6082,3,10031,Ayent,Ayent
+12255,6083,3,10031,Evolène,Evolène
+12298,6084,3,10031,Hérémence,Hérémence
+13032,6087,3,10031,Saint-Martin (VS),Saint-Martin (VS)
+15485,6090,3,10031,Mont-Noble,Mont-Noble
+10032,2304,2,23,Bezirk Goms,Goms
+11883,6052,3,10032,Bellwald,Bellwald
+11892,6054,3,10032,Binn,Binn
+12017,6058,3,10032,Fieschertal,Fieschertal
+12018,6057,3,10032,Fiesch,Fiesch
+12609,6061,3,10032,Lax,Lax
+14504,6056,3,10032,Ernen,Ernen
+14958,6076,3,10032,Obergoms,Obergoms
+16075,6077,3,10032,Goms,Goms
+10033,2303,2,23,District d'Entremont,Entremont
+11846,6032,3,10033,Bourg-Saint-Pierre,Bourg-Saint-Pierre
+12790,6033,3,10033,Liddes,Liddes
+13002,6035,3,10033,Sembrancher,Sembrancher
+13134,6034,3,10033,Orsières,Orsières
+16601,6037,3,10033,Val de Bagnes,Val de Bagnes
+10034,2302,2,23,District de Conthey,Conthey
+10923,6025,3,10034,Vétroz,Vétroz
+11418,6022,3,10034,Chamoson,Chamoson
+11635,6023,3,10034,Conthey,Conthey
+11763,6021,3,10034,Ardon,Ardon
+12518,6024,3,10034,Nendaz,Nendaz
+10035,2301,2,23,Bezirk Brig,Brig
+10159,6011,3,10035,Zwischbergen,Zwischbergen
+10560,6010,3,10035,Termen,Termen
+12132,6004,3,10035,Eggerberg,Eggerberg
+12984,6009,3,10035,Simplon,Simplon
+13228,6002,3,10035,Brig-Glis,Brig-Glis
+13759,6008,3,10035,Ried-Brig,Ried-Brig
+15617,6007,3,10035,Naters,Naters
+10125,2309,2,23,Bezirk Raron,Raron
+10337,6202,3,10125,Wiler (Lötschen),Wiler (Lötschen)
+10860,6201,3,10125,Unterbäch,Unterbäch
+11485,6193,3,10125,Bürchen,Bürchen
+11675,6191,3,10125,Ausserberg,Ausserberg
+11807,6172,3,10125,Bister,Bister
+11808,6173,3,10125,Bitsch,Bitsch
+11818,6192,3,10125,Blatten,Blatten
+11995,6195,3,10125,Ferden,Ferden
+12079,6177,3,10125,Grengiols,Grengiols
+12151,6194,3,10125,Eischoll,Eischoll
+12511,6198,3,10125,Niedergesteln,Niedergesteln
+12686,6197,3,10125,Kippel,Kippel
+13162,6199,3,10125,Raron,Raron
+14468,6181,3,10125,Riederalp,Riederalp
+14960,6203,3,10125,Mörel-Filet,Mörel-Filet
+14961,6204,3,10125,Steg-Hohtenn,Steg-Hohtenn
+15649,6205,3,10125,Bettmeralp,Bettmeralp
+10177,2310,2,23,District de Saint-Maurice,Saint-Maurice
+10917,6219,3,10177,Vernayaz,Vernayaz
+10919,6220,3,10177,Vérossaz,Vérossaz
+11598,6211,3,10177,Collonges,Collonges
+12010,6214,3,10177,Finhaut,Finhaut
+12207,6212,3,10177,Dorénaz,Dorénaz
+12256,6213,3,10177,Evionnaz,Evionnaz
+12741,6215,3,10177,Massongex,Massongex
+13016,6218,3,10177,Salvan,Salvan
+15620,6217,3,10177,Saint-Maurice,Saint-Maurice
+10178,2311,2,23,District de Sierre,Sierre
+11396,6232,3,10178,Chalais,Chalais
+11610,6235,3,10178,Chippis,Chippis
+12044,6238,3,10178,Grône,Grône
+12187,6239,3,10178,Icogne,Icogne
+12797,6240,3,10178,Lens,Lens
+12857,6246,3,10178,Saint-Léonard,Saint-Léonard
+13227,6248,3,10178,Sierre,Sierre
+14962,6252,3,10178,Anniviers,Anniviers
+16077,6253,3,10178,Crans-Montana,Crans-Montana
+16603,6254,3,10178,Noble-Contrée,Noble-Contrée
+10179,2312,2,23,District de Sion,Sion
+10907,6267,3,10179,Veysonnaz,Veysonnaz
+11758,6261,3,10179,Arbaz,Arbaz
+12094,6263,3,10179,Grimisuat,Grimisuat
+13061,6265,3,10179,Savièse,Savièse
+16076,6266,3,10179,Sion,Sion
+10180,2313,2,23,Bezirk Visp,Visp
+10315,6300,3,10180,Zermatt,Zermatt
+10330,6299,3,10180,Zeneggen,Zeneggen
+10375,6292,3,10180,St. Niklaus,St. Niklaus
+10419,6298,3,10180,Visperterminen,Visperterminen
+10555,6295,3,10180,Täsch,Täsch
+10573,6293,3,10180,Stalden (VS),Stalden (VS)
+10574,6294,3,10180,Staldenried,Staldenried
+10877,6296,3,10180,Törbel,Törbel
+11714,6281,3,10180,Baltschieder,Baltschieder
+12040,6285,3,10180,Grächen,Grächen
+12150,6282,3,10180,Eisten,Eisten
+12293,6283,3,10180,Embd,Embd
+12598,6286,3,10180,Lalden,Lalden
+13180,6287,3,10180,Randa,Randa
+13226,6297,3,10180,Visp,Visp
+14927,6288,3,10180,Saas-Almagell,Saas-Almagell
+14928,6289,3,10180,Saas-Balen,Saas-Balen
+14929,6290,3,10180,Saas-Fee,Saas-Fee
+14930,6291,3,10180,Saas-Grund,Saas-Grund
+24,24,1,,Neuchâtel,NE
+10320,2400,2,24,Canton de Neuchâtel,Cant. de Neuchâtel
+16089,6404,3,10320,Boudry,Boudry
+16091,6408,3,10320,Cortaillod,Cortaillod
+16093,6413,3,10320,Rochefort,Rochefort
+16094,6416,3,10320,Milvignes,Milvignes
+16095,6421,3,10320,La Chaux-de-Fonds,La Chaux-de-Fonds
+16096,6422,3,10320,Les Planchettes,Les Planchettes
+16097,6423,3,10320,La Sagne,La Sagne
+16099,6432,3,10320,La Brévine,La Brévine
+16100,6433,3,10320,Brot-Plamboz,Brot-Plamboz
+16101,6434,3,10320,Le Cerneux-Péquignot,Le Cerneux-Péquignot
+16102,6435,3,10320,La Chaux-du-Milieu,La Chaux-du-Milieu
+16104,6437,3,10320,Les Ponts-de-Martel,Les Ponts-de-Martel
+16105,6451,3,10320,Cornaux,Cornaux
+16106,6452,3,10320,Cressier (NE),Cressier (NE)
+16109,6455,3,10320,Le Landeron,Le Landeron
+16110,6456,3,10320,Lignières,Lignières
+16115,6487,3,10320,Val-de-Ruz,Val-de-Ruz
+16116,6504,3,10320,La Côte-aux-Fées,La Côte-aux-Fées
+16117,6511,3,10320,Les Verrières,Les Verrières
+16118,6512,3,10320,Val-de-Travers,Val-de-Travers
+16121,6417,3,10320,La Grande Béroche,La Grande Béroche
+16604,6458,3,10320,Neuchâtel,Neuchâtel
+16605,6436,3,10320,Le Locle,Le Locle
+16663,6513,3,10320,Laténa,Laténa
+25,25,1,,Genève,GE
+10187,2500,2,25,Canton de Genève,Cant. de Genève
+10414,6639,3,10187,Soral,Soral
+10569,6640,3,10187,Thônex,Thônex
+10896,6641,3,10187,Troinex,Troinex
+10902,6645,3,10187,Veyrier,Veyrier
+10918,6643,3,10187,Vernier,Vernier
+10921,6644,3,10187,Versoix,Versoix
+10942,6642,3,10187,Vandoeuvres,Vandoeuvres
+11387,6610,3,10187,Céligny,Céligny
+11400,6608,3,10187,Carouge (GE),Carouge (GE)
+11411,6609,3,10187,Cartigny,Cartigny
+11431,6612,3,10187,Chêne-Bougeries,Chêne-Bougeries
+11439,6611,3,10187,Chancy,Chancy
+11535,6613,3,10187,Chêne-Bourg,Chêne-Bourg
+11569,6619,3,10187,Corsier (GE),Corsier (GE)
+11582,6620,3,10187,Dardagny,Dardagny
+11586,6614,3,10187,Choulex,Choulex
+11595,6615,3,10187,Collex-Bossy,Collex-Bossy
+11597,6616,3,10187,Collonge-Bellerive,Collonge-Bellerive
+11599,6617,3,10187,Cologny,Cologny
+11651,6618,3,10187,Confignon,Confignon
+11664,6603,3,10187,Avully,Avully
+11665,6604,3,10187,Avusy,Avusy
+11692,6605,3,10187,Bardonnex,Bardonnex
+11726,6601,3,10187,Aire-la-Ville,Aire-la-Ville
+11776,6602,3,10187,Anières,Anières
+11853,6607,3,10187,Bernex,Bernex
+11880,6606,3,10187,Bellevue,Bellevue
+11959,6624,3,10187,Gy,Gy
+12097,6622,3,10187,Genthod,Genthod
+12099,6621,3,10187,Genève,Genève
+12296,6625,3,10187,Hermance,Hermance
+12409,6629,3,10187,Meinier,Meinier
+12430,6630,3,10187,Meyrin,Meyrin
+12484,6631,3,10187,Onex,Onex
+12575,6627,3,10187,Laconnex,Laconnex
+12606,6623,3,10187,Le Grand-Saconnex,Le Grand-Saconnex
+12624,6628,3,10187,Lancy,Lancy
+12642,6626,3,10187,Jussy,Jussy
+12872,6637,3,10187,Russin,Russin
+13051,6638,3,10187,Satigny,Satigny
+13094,6636,3,10187,Puplinge,Puplinge
+13107,6635,3,10187,Presinge,Presinge
+13110,6634,3,10187,Pregny-Chambésy,Pregny-Chambésy
+13114,6633,3,10187,Plan-les-Ouates,Plan-les-Ouates
+13155,6632,3,10187,Perly-Certoux,Perly-Certoux
+26,26,1,,Jura,JU
+10224,2601,2,26,District de Delémont,Delémont
+13273,6702,3,10224,Boécourt,Boécourt
+13274,6703,3,10224,Bourrignon,Bourrignon
+13275,6704,3,10224,Châtillon (JU),Châtillon (JU)
+13277,6706,3,10224,Courchapoix,Courchapoix
+13280,6709,3,10224,Courroux,Courroux
+13281,6710,3,10224,Courtételle,Courtételle
+13282,6711,3,10224,Delémont,Delémont
+13283,6712,3,10224,Develier,Develier
+13284,6713,3,10224,Ederswiler,Ederswiler
+13286,6715,3,10224,Mervelier,Mervelier
+13289,6718,3,10224,Movelier,Movelier
+13290,6719,3,10224,Pleigne,Pleigne
+13292,6721,3,10224,Rossemaison,Rossemaison
+13293,6722,3,10224,Saulcy,Saulcy
+13295,6724,3,10224,Soyhières,Soyhières
+13680,6716,3,10224,Mettembert,Mettembert
+15624,6729,3,10224,Haute-Sorne,Haute-Sorne
+16119,6730,3,10224,Val Terbi,Val Terbi
+16127,6708,3,10224,Courrendlin,Courrendlin
+10225,2602,2,26,District des Franches-Montagnes,Les Franches-Montagnes
+13299,6741,3,10225,Le Bémont (JU),Le Bémont (JU)
+13300,6742,3,10225,Les Bois,Les Bois
+13303,6745,3,10225,Les Enfers,Les Enfers
+13306,6748,3,10225,Les Genevez (JU),Les Genevez (JU)
+13308,6750,3,10225,Lajoux (JU),Lajoux (JU)
+13312,6754,3,10225,Le Noirmont,Le Noirmont
+13316,6758,3,10225,Saint-Brais,Saint-Brais
+13317,6759,3,10225,Soubey,Soubey
+14966,6757,3,10225,Saignelégier,Saignelégier
+14967,6751,3,10225,Montfaucon,Montfaucon
+14968,6753,3,10225,Muriaux,Muriaux
+16624,6743,3,10225,Les Breuleux,Les Breuleux
+10226,2603,2,26,District de Porrentruy,Porrentruy
+13318,6771,3,10226,Alle,Alle
+13321,6774,3,10226,Boncourt,Boncourt
+13325,6778,3,10226,Bure,Bure
+13328,6781,3,10226,Coeuve,Coeuve
+13329,6782,3,10226,Cornol,Cornol
+13330,6783,3,10226,Courchavon,Courchavon
+13331,6784,3,10226,Courgenay,Courgenay
+13332,6785,3,10226,Courtedoux,Courtedoux
+13336,6789,3,10226,Fahy,Fahy
+13339,6792,3,10226,Grandfontaine,Grandfontaine
+13347,6800,3,10226,Porrentruy,Porrentruy
+13353,6806,3,10226,Vendlincourt,Vendlincourt
+14965,6808,3,10226,Clos du Doubs,Clos du Doubs
+14969,6810,3,10226,La Baroche,La Baroche
+14970,6807,3,10226,Basse-Allaine,Basse-Allaine
+15626,6790,3,10226,Fontenais,Fontenais
+16120,6809,3,10226,Haute-Ajoie,Haute-Ajoie
+16627,6811,3,10226,Damphreux-Lugnez,Damphreux-Lugnez
+16654,6812,3,10226,Basse-Vendline,Basse-Vendline
+10321,2604,2,26,District de Moutier,Moutier
+16669,6831,3,10321,Moutier,Moutier
