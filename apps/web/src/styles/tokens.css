@@ -1,0 +1,44 @@
+/* Interface tokens. Map colours live in features/map/palette.ts. */
+:root {
+  --ink: #16252e;
+  --ink-soft: #475a66;
+  --surface: #ffffff;
+  --surface-sunken: #edf1f3;
+  --line: #cdd6dc;
+  --control-border: #788a96;
+  --link: #14608a;
+  --danger: #a81420;
+  --sign: #ffd500;
+  --sign-ink: #16252e;
+  --shadow: 0 1px 2px rgb(22 37 46 / 0.18), 0 6px 20px rgb(22 37 46 / 0.1);
+
+  --font: "Instrument Sans Variable", system-ui, sans-serif;
+  --text-s: 0.8125rem;
+  --text-m: 0.9375rem;
+  --text-l: 1.375rem;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+
+  --radius: 3px;
+  --panel-width: 296px;
+  --edge: 16px;
+  --ease: 160ms ease-out;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --ink: #eef4f7;
+  --ink-soft: #b4c3cd;
+  --surface: #14232e;
+  --surface-sunken: #1f3340;
+  --line: #34495a;
+  --control-border: #7d92a1;
+  --link: #8ccdf0;
+  --danger: #ff9a90;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 6px 20px rgb(0 0 0 / 0.35);
+  color-scheme: dark;
+}
