@@ -16,6 +16,7 @@ const base: MapStyleState = {
   opacity: defaultOpacities,
   selectedId: null,
   fallback: false,
+  journey: null,
 };
 const everything = Object.fromEntries(LAYER_IDS.map((id) => [id, true])) as Record<
   LayerId,

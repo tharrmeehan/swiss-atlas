@@ -14,6 +14,7 @@ import type {
   SourceSpecification,
   StyleSpecification,
 } from "maplibre-gl";
+import type { FeatureCollection } from "geojson";
 import { dataUrl } from "../../domain/load";
 import type { LayerId, Opacities } from "../layers/registry";
 import { DENSITY_BREAKS, palettes, type Palette, type Theme } from "./palette";
@@ -25,7 +26,12 @@ export type MapStyleState = {
   selectedId: string | null;
   /** Vector tiles are unavailable; draw the simplified cantons instead. */
   fallback: boolean;
+  /** The way and the stops of the selected journey. */
+  journey: FeatureCollection | null;
 };
+
+/** Vehicles are drawn below the first label, so that names stay readable. */
+export const FIRST_LABEL = "neighbour-label";
 
 const MEDIUM = ["Atlas Medium"];
 const SEMIBOLD = ["Atlas SemiBold"];
@@ -75,6 +81,7 @@ export function buildStyle(state: MapStyleState): StyleSpecification {
       ...borderLayers(state, colors),
       ...networkLayers(state, colors),
       ...selectionLayers(state, colors),
+      ...journeyLayers(state, colors),
       ...pointLayers(state, colors),
       ...labelLayers(state, colors),
     ],
@@ -107,6 +114,7 @@ function sources(state: MapStyleState): Record<string, SourceSpecification> {
       },
     },
   };
+  if (state.journey) result.journey = { type: "geojson", data: state.journey };
   if (state.fallback) {
     result.fallback = { type: "geojson", data: dataUrl("fallback.geojson"), promoteId: "id" };
   }
@@ -320,6 +328,9 @@ function borderLayers({ visible }: MapStyleState, colors: Palette): LayerSpecifi
   ];
 }
 
+/** Lines step back while vehicles move on them. */
+const networkOpacity = (vehicles: boolean) => (vehicles ? 0.55 : 1);
+
 const NARROW: ExpressionSpecification = ["!=", ["get", "gauge"], "1435 mm"];
 const IN_TUNNEL: ExpressionSpecification = ["case", ["get", "tunnel"], 0.35, 1];
 
@@ -370,7 +381,11 @@ function networkLayers({ visible }: MapStyleState, colors: Palette): LayerSpecif
       minzoom: 9.5,
       filter: ["!=", ["get", "network"], "rail"],
       layout: { ...visibility(visible.tram), "line-join": "round" },
-      paint: { "line-color": colors.tram, "line-width": byZoom(9.5, 0.7, 13, 2) },
+      paint: {
+        "line-color": colors.tram,
+        "line-opacity": networkOpacity(visible.trams),
+        "line-width": byZoom(9.5, 0.7, 13, 2),
+      },
     },
     {
       id: "rail-casing",
@@ -391,6 +406,7 @@ function networkLayers({ visible }: MapStyleState, colors: Palette): LayerSpecif
       layout: { ...visibility(visible.rail), "line-join": "round", "line-cap": "round" },
       paint: {
         "line-color": colors.rail,
+        "line-opacity": networkOpacity(visible.trains),
         "line-width": [
           "interpolate",
           ["exponential", 1.4],
@@ -455,6 +471,36 @@ function selectionLayers({ selectedId }: MapStyleState, colors: Palette): LayerS
     ...outline("lake", "landscape", "lake", isSelected(selectedId), [2, 3]),
     ...outline("road", "mobility", "road", route, [2, 6]),
     ...outline("rail", "mobility", "rail", isSelected(selectedId), [3, 6]),
+  ];
+}
+
+function journeyLayers({ journey }: MapStyleState, colors: Palette): LayerSpecification[] {
+  if (!journey) return [];
+  const line = (part: string, color: string, extra: number): LayerSpecification => ({
+    id: `journey-${part}`,
+    type: "line",
+    source: "journey",
+    // Tiles know only the basic type, also for the several lines of one journey.
+    filter: ["==", ["geometry-type"], "LineString"],
+    layout: { "line-join": "round", "line-cap": "round" },
+    paint: { "line-color": color, "line-width": byZoom(6, 2 + extra, 13, 5 + extra) },
+  });
+  return [
+    line("casing", colors.selectCasing, 2.5),
+    line("line", colors.select, 0),
+    {
+      id: "journey-stop",
+      type: "circle",
+      source: "journey",
+      minzoom: 8,
+      filter: ["==", ["geometry-type"], "Point"],
+      paint: {
+        "circle-color": colors.stationFill,
+        "circle-radius": byZoom(8, 2, 13, 4.5),
+        "circle-stroke-color": colors.selectCasing,
+        "circle-stroke-width": 1.5,
+      },
+    },
   ];
 }
 

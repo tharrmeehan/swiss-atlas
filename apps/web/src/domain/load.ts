@@ -11,7 +11,7 @@ export class DataError extends Error {
   override name = "DataError";
 }
 
-async function load<T extends z.ZodType>(
+export async function load<T extends z.ZodType>(
   file: string,
   schema: T,
   signal: AbortSignal,

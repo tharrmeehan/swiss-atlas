@@ -1,8 +1,11 @@
 import { useEffect, useRef } from "react";
 import type { Catalog, Dataset } from "../../domain/contracts";
+import type { Playback } from "../mobility/playback";
+import { Coverage } from "../mobility/ui/Coverage";
 import { formatCount, formatDate } from "../../domain/format";
 
 type Props = {
+  playback: Playback;
   open: boolean;
   catalog: Catalog | null;
   error: string | null;
@@ -10,7 +13,7 @@ type Props = {
   onClose: () => void;
 };
 
-export function SourcesDialog({ open, catalog, error, onRetry, onClose }: Props) {
+export function SourcesDialog({ playback, open, catalog, error, onRetry, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (open) dialog.current?.showModal();
@@ -38,10 +41,11 @@ export function SourcesDialog({ open, catalog, error, onRetry, onClose }: Props)
           </button>
         </header>
         <p>
-          Swiss Atlas is an independent project. It shows fixed snapshots of open data: no live
-          traffic, no timetables and no simulated movement. The rail network is geometry, not a
-          tested routing graph.
+          Swiss Atlas is an independent project. It shows fixed snapshots of open data. Vehicles
+          move as the official timetable plans them: their positions are calculated, not measured,
+          and there are no delays, cancellations or passenger numbers.
         </p>
+        {open && <Coverage playback={playback} />}
         {error !== null && (
           <div role="alert">
             <p>The source list could not be loaded.</p>

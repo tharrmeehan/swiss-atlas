@@ -22,6 +22,7 @@ export function MapView(props: Props) {
   const onSelect = useEffectEvent(props.onSelect);
   const onCamera = useEffectEvent(props.onCamera);
   const onSourceError = useEffectEvent(props.onSourceError);
+  const onFollowEnd = useEffectEvent(props.onFollowEnd);
   const onController = useEffectEvent(props.onController);
   const onUnsupported = useEffectEvent(props.onUnsupported);
   const initial = useEffectEvent(() => ({
@@ -47,6 +48,9 @@ export function MapView(props: Props) {
         },
         onSourceError: (tileset) => {
           onSourceError(tileset);
+        },
+        onFollowEnd: () => {
+          onFollowEnd();
         },
       });
     } catch (error) {

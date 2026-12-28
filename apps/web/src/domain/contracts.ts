@@ -106,6 +106,45 @@ export const stopSchema = z.object({
   municipality: z.string().optional(),
 });
 
+export const TRANSIT_MODES = ["rail", "tram", "bus", "ferry", "cableway"] as const;
+export type TransitMode = (typeof TRANSIT_MODES)[number];
+
+/** Scheduled trips per service day. Every trip falls into exactly one group. */
+const dailyTrips = z.object({
+  complete: z.array(z.number().int()),
+  partial: z.array(z.number().int()),
+  unmapped: z.array(z.number().int()),
+  onRequest: z.array(z.number().int()),
+});
+
+export const transitModeSchema = z.object({
+  mode: z.enum(TRANSIT_MODES),
+  path: z.string(),
+  trips: z.number().int(),
+  patterns: z.number().int(),
+  legs: z.number().int(),
+  stopPairs: z.number().int(),
+  stopPairsWithPath: z.number().int(),
+  headwayTripsExcluded: z.number().int(),
+  pathDatasetIds: z.array(z.string()),
+  pathMethod: z.string(),
+  daily: dailyTrips,
+});
+
+export const transitManifestSchema = z.object({
+  schemaVersion: z.literal("1.0"),
+  datasetId: z.string(),
+  feedVersion: z.string(),
+  timezone: z.string(),
+  firstDate: z.iso.date(),
+  lastDate: z.iso.date(),
+  latestMinute: z.number().int(),
+  modes: z.array(transitModeSchema),
+});
+
+export type TransitManifest = z.infer<typeof transitManifestSchema>;
+export type TransitModeInfo = z.infer<typeof transitModeSchema>;
+
 export type Classification = z.infer<typeof classificationSchema>;
 export type Entity = z.infer<typeof entitySchema>;
 export type EntityKind = Entity["kind"];
@@ -119,7 +158,9 @@ export type BBox = Entity["bbox"];
 export type Selection =
   | { kind: "entity"; id: string }
   | { kind: "rail_segment"; segment: RailSegment }
-  | { kind: "stop"; stop: Stop };
+  | { kind: "stop"; stop: Stop }
+  /** One trip on one service day. Rows are only valid together with the feed version. */
+  | { kind: "trip"; mode: TransitMode; trip: number; day: number };
 
 export function selectionId(selection: Selection): string {
   switch (selection.kind) {
@@ -129,5 +170,7 @@ export function selectionId(selection: Selection): string {
       return selection.segment.id;
     case "stop":
       return selection.stop.id;
+    case "trip":
+      return `trip:${selection.mode}/${selection.trip}/${selection.day}`;
   }
 }

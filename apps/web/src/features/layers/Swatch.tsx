@@ -11,9 +11,24 @@ export function Swatch({ id, colors }: { id: LayerId; colors: Palette }) {
   );
 }
 
+/** Drawn heading right, in the shapes `VehicleLayer` uses. */
+function vehicle(path: string, fill: string, colors: Palette) {
+  return <path d={path} fill={fill} stroke={colors.vehicleCasing} strokeWidth="1.2" />;
+}
+
 function symbol(id: LayerId, colors: Palette) {
   const curve = "M0 13C10 13 14 5 24 5h12";
   switch (id) {
+    case "trains":
+      return vehicle("M4 5.5h22q5 1 6 3.5-1 2.5-6 3.5H4z", colors.vehicles.rail, colors);
+    case "trams":
+      return vehicle("M10 6h16a3 3 0 0 1 0 6H10a3 3 0 0 1 0-6z", colors.vehicles.tram, colors);
+    case "buses":
+      return vehicle("M11 5h11l4 4-4 4H11z", colors.vehicles.bus, colors);
+    case "ferries":
+      return vehicle("M6 9l12-5 12 5-12 5z", colors.vehicles.ferry, colors);
+    case "cableways":
+      return vehicle("M12 13.5 18 3.5l6 10z", colors.vehicles.cableway, colors);
     case "cantons":
       return <path d={curve} fill="none" stroke={colors.border} strokeWidth="1.8" />;
     case "municipalities":

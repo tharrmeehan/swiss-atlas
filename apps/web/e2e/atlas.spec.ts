@@ -231,8 +231,8 @@ test("sources list licence and dates for every dataset", async ({ page }) => {
   await openAtlas(page);
   await page.getByRole("button", { name: "Data and sources" }).click();
   const dialog = page.getByRole("dialog", { name: "Data and sources" });
-  await expect(dialog.getByRole("article")).toHaveCount(9);
-  await expect(dialog.getByText("Licence")).toHaveCount(8);
+  await expect(dialog.getByRole("article")).toHaveCount(11);
+  await expect(dialog.getByText("Licence")).toHaveCount(10);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 });
@@ -245,7 +245,7 @@ for (const theme of ["Dark map", "Light map"] as const) {
     await expect(inspector(page)).toBeVisible();
     const closed = await new AxeBuilder({ page }).exclude(".map").analyze();
     expect(closed.violations).toEqual([]);
-    await page.getByRole("combobox").fill("Bern");
+    await page.getByRole("combobox", { name: "Search places" }).fill("Bern");
     const searching = await new AxeBuilder({ page }).include(".search").analyze();
     expect(searching.violations).toEqual([]);
   });

@@ -1,11 +1,16 @@
 import { useId } from "react";
 import type { AppState } from "../../app/state";
+import type { Playback } from "../mobility/playback";
+import { useView } from "../mobility/ui/useView";
+import type { TransitMode } from "../../domain/contracts";
+import { formatCount } from "../../domain/format";
 import { DENSITY_BREAKS, palettes, type Palette } from "../map/palette";
 import { layers, type LayerDefinition, type LayerId } from "./registry";
 import { Swatch } from "./Swatch";
 
 type Props = {
   state: AppState;
+  playback: Playback;
   zoom: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -14,10 +19,10 @@ type Props = {
   onReset: () => void;
 };
 
-const GROUPS = ["Geography", "Mobility", "Environment"] as const;
+const GROUPS = ["Services", "Geography", "Networks", "Environment"] as const;
 
 /** Legend and layer switches in one: every row shows the symbol exactly as the map draws it. */
-export function LayerPanel({ state, zoom, open, onOpenChange, ...actions }: Props) {
+export function LayerPanel({ state, playback, zoom, open, onOpenChange, ...actions }: Props) {
   const colors = palettes[state.theme];
   return (
     <section className="layers" aria-label="Map layers" data-open={open}>
@@ -45,6 +50,7 @@ export function LayerPanel({ state, zoom, open, onOpenChange, ...actions }: Prop
                 <LayerRow
                   key={layer.id}
                   layer={layer}
+                  playback={playback}
                   state={state}
                   zoom={zoom}
                   colors={colors}
@@ -64,6 +70,7 @@ export function LayerPanel({ state, zoom, open, onOpenChange, ...actions }: Prop
 
 type RowProps = {
   layer: LayerDefinition;
+  playback: Playback;
   state: AppState;
   zoom: number;
   colors: Palette;
@@ -71,17 +78,23 @@ type RowProps = {
   onOpacity: (id: LayerId, value: number) => void;
 };
 
-function LayerRow({ layer, state, zoom, colors, onToggle, onOpacity }: RowProps) {
+function LayerRow({ layer, playback, state, zoom, colors, onToggle, onOpacity }: RowProps) {
   const id = useId();
   const on = state.visible[layer.id];
-  const failed = state.failed.includes(layer.tileset);
+  const mode = typeof layer.source === "object" ? layer.source.timetable : null;
+  const service = useServiceStatus(playback, mode);
+  const failed = mode
+    ? service === FAILED
+    : typeof layer.source === "string" && state.failed.includes(layer.source);
   const status = failed
-    ? "Could not be loaded"
-    : on && zoom < layer.fromZoom
-      ? "Zoom in to see this layer"
-      : on
-        ? layer.note
-        : undefined;
+    ? FAILED
+    : mode
+      ? service
+      : on && zoom < layer.fromZoom
+        ? "Zoom in to see this layer"
+        : on
+          ? layer.note
+          : undefined;
   const opacity = state.opacity[layer.id];
   return (
     <div className="layer-row" data-on={on}>
@@ -105,6 +118,17 @@ function LayerRow({ layer, state, zoom, colors, onToggle, onOpacity }: RowProps)
         </span>
         <Swatch id={layer.id} colors={colors} />
       </label>
+      {failed && mode && (
+        <button
+          type="button"
+          className="text-button layer-retry"
+          onClick={() => {
+            playback.retry();
+          }}
+        >
+          Load {layer.label.toLowerCase()} again
+        </button>
+      )}
       {on && layer.id === "density" && <DensityScale colors={colors} />}
       {on && opacity !== undefined && (
         <label className="layer-opacity">
@@ -124,6 +148,24 @@ function LayerRow({ layer, state, zoom, colors, onToggle, onOpacity }: RowProps)
       )}
     </div>
   );
+}
+
+const FAILED = "Could not be loaded";
+
+/** Trips running at the simulated time. Counts stay correct when the layer is switched off. */
+function useServiceStatus(playback: Playback, mode: TransitMode | null): string | undefined {
+  return useView(playback, ({ modes, totals }) => {
+    if (mode === null) return undefined;
+    if (modes[mode] === "failed") return FAILED;
+    if (modes[mode] === "loading") return "Loading timetable…";
+    if (modes[mode] === "absent") return "Not in the timetable";
+    const total = totals[mode];
+    if (!total) return undefined;
+    const running = total.moving + total.standing + total.unmapped;
+    return total.unmapped > 0
+      ? `${formatCount(running)} running, ${formatCount(total.unmapped)} of them not drawn`
+      : `${formatCount(running)} running`;
+  });
 }
 
 function DensityScale({ colors }: { colors: Palette }) {

@@ -1,5 +1,12 @@
+import type { TransitMode } from "../../domain/contracts";
+
 /** The layers a visitor can control. Map styling and the legend both read this list. */
 export const LAYER_IDS = [
+  "trains",
+  "trams",
+  "buses",
+  "ferries",
+  "cableways",
   "cantons",
   "municipalities",
   "density",
@@ -20,8 +27,9 @@ export type Tileset = "geography" | "landscape" | "mobility" | "relief";
 export type LayerDefinition = {
   id: LayerId;
   label: string;
-  group: "Geography" | "Mobility" | "Environment";
-  tileset: Tileset;
+  group: "Services" | "Geography" | "Networks" | "Environment";
+  /** Where the layer comes from: map tiles, or the timetable of one mode. */
+  source: Tileset | { timetable: TransitMode };
   defaultVisible: boolean;
   /** First zoom level that shows this layer. */
   fromZoom: number;
@@ -30,12 +38,26 @@ export type LayerDefinition = {
   note?: string;
 };
 
+const service = (id: LayerId, label: string, timetable: TransitMode): LayerDefinition => ({
+  id,
+  label,
+  group: "Services",
+  source: { timetable },
+  defaultVisible: true,
+  fromZoom: 0,
+});
+
 export const layers: readonly LayerDefinition[] = [
+  service("trains", "Trains", "rail"),
+  service("trams", "Trams and metro", "tram"),
+  service("buses", "Buses", "bus"),
+  service("ferries", "Boats", "ferry"),
+  service("cableways", "Cableways and funiculars", "cableway"),
   {
     id: "cantons",
     label: "Cantons",
     group: "Geography",
-    tileset: "geography",
+    source: "geography",
     defaultVisible: true,
     fromZoom: 0,
   },
@@ -43,7 +65,7 @@ export const layers: readonly LayerDefinition[] = [
     id: "municipalities",
     label: "Communes",
     group: "Geography",
-    tileset: "geography",
+    source: "geography",
     defaultVisible: true,
     fromZoom: 8.5,
   },
@@ -51,7 +73,7 @@ export const layers: readonly LayerDefinition[] = [
     id: "density",
     label: "Population density",
     group: "Geography",
-    tileset: "geography",
+    source: "geography",
     defaultVisible: false,
     fromZoom: 0,
     opacity: 0.85,
@@ -61,39 +83,39 @@ export const layers: readonly LayerDefinition[] = [
     id: "names",
     label: "Place names",
     group: "Geography",
-    tileset: "landscape",
+    source: "landscape",
     defaultVisible: true,
     fromZoom: 0,
   },
   {
     id: "rail",
     label: "Railways",
-    group: "Mobility",
-    tileset: "mobility",
+    group: "Networks",
+    source: "mobility",
     defaultVisible: true,
     fromZoom: 0,
   },
   {
     id: "stations",
     label: "Railway stations",
-    group: "Mobility",
-    tileset: "mobility",
+    group: "Networks",
+    source: "mobility",
     defaultVisible: true,
     fromZoom: 0,
   },
   {
     id: "tram",
-    label: "Tram and metro",
-    group: "Mobility",
-    tileset: "mobility",
+    label: "Tram and metro lines",
+    group: "Networks",
+    source: "mobility",
     defaultVisible: true,
     fromZoom: 9.5,
   },
   {
     id: "stops",
     label: "Other transport stops",
-    group: "Mobility",
-    tileset: "mobility",
+    group: "Networks",
+    source: "mobility",
     defaultVisible: false,
     fromZoom: 11,
     note: "Tram, bus, boat, cableway",
@@ -101,8 +123,8 @@ export const layers: readonly LayerDefinition[] = [
   {
     id: "roads",
     label: "Major roads",
-    group: "Mobility",
-    tileset: "mobility",
+    group: "Networks",
+    source: "mobility",
     defaultVisible: true,
     fromZoom: 0,
   },
@@ -110,7 +132,7 @@ export const layers: readonly LayerDefinition[] = [
     id: "water",
     label: "Lakes and rivers",
     group: "Environment",
-    tileset: "landscape",
+    source: "landscape",
     defaultVisible: true,
     fromZoom: 0,
   },
@@ -118,7 +140,7 @@ export const layers: readonly LayerDefinition[] = [
     id: "landcover",
     label: "Land cover",
     group: "Environment",
-    tileset: "landscape",
+    source: "landscape",
     defaultVisible: true,
     fromZoom: 0,
     opacity: 1,
@@ -127,13 +149,18 @@ export const layers: readonly LayerDefinition[] = [
     id: "relief",
     label: "Terrain relief",
     group: "Environment",
-    tileset: "relief",
+    source: "relief",
     defaultVisible: false,
     fromZoom: 0,
     opacity: 0.45,
     note: "Loads images from swisstopo",
   },
 ];
+
+/** Which layer switches the vehicles of which mode. */
+export const SERVICE_LAYERS: readonly (readonly [LayerId, TransitMode])[] = layers.flatMap(
+  ({ id, source }) => (typeof source === "object" ? [[id, source.timetable] as const] : []),
+);
 
 export const defaultVisibility = Object.fromEntries(
   layers.map((layer) => [layer.id, layer.defaultVisible]),

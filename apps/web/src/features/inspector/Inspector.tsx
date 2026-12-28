@@ -9,10 +9,14 @@ import type {
   Stop,
 } from "../../domain/contracts";
 import { describe, displayName } from "../../domain/describe";
+import type { Playback, TripRef } from "../mobility/playback";
+import { StationBoard } from "../mobility/ui/StationBoard";
 import { capitalise, formatCount, formatDate, formatMeasure } from "../../domain/format";
 
 type Props = {
-  selection: Selection;
+  selection: PlaceSelection;
+  playback: Playback;
+  onSelectTrip: (trip: TripRef) => void;
   atlas: Atlas | null;
   catalog: Catalog | null;
   onSelect: (entity: Entity) => void;
@@ -20,6 +24,9 @@ type Props = {
   onClose: () => void;
   headingRef: Ref<HTMLHeadingElement>;
 };
+
+/** Trips have a view of their own, `TripDetails`. */
+export type PlaceSelection = Exclude<Selection, { kind: "trip" }>;
 
 type Fact = { label: string; value: ReactNode; note?: string | undefined };
 
@@ -36,19 +43,100 @@ type Content = {
 const RELATED_LIMIT = 6;
 
 export function Inspector(props: Props) {
-  const { selection, atlas, catalog, onSelect, onLocate, onClose, headingRef } = props;
+  const { selection, playback, atlas, catalog, headingRef } = props;
+  const { onSelect, onSelectTrip, onLocate, onClose } = props;
   const entity = selection.kind === "entity" ? atlas?.get(selection.id) : undefined;
   const content = describeSelection(selection, entity, atlas, catalog, onSelect);
   if (!content) return null;
   const dataset = catalog?.datasets.find((candidate) => candidate.id === content.datasetId);
   const related = content.related?.entities.slice(0, RELATED_LIMIT) ?? [];
 
+  const stopNumber = numberOfStop(selection, entity);
+
   return (
-    <section className="inspector" aria-label="Selected place">
+    <InspectorPanel
+      label="Selected place"
+      title={content.title}
+      headingRef={headingRef}
+      onClose={onClose}
+    >
+      <p className="subtitle">{content.subtitle}</p>
+      {stopNumber !== null && (
+        <StationBoard
+          key={stopNumber}
+          playback={playback}
+          number={stopNumber}
+          onSelect={onSelectTrip}
+        />
+      )}
+      <dl className="facts">
+        {content.facts.map((fact) => (
+          <div key={fact.label}>
+            <dt>{fact.label}</dt>
+            <dd>
+              {fact.value}
+              {fact.note !== undefined && <span className="fact-note">{fact.note}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {content.remark !== undefined && <p className="remark">{content.remark}</p>}
+      {content.related && related.length > 0 && (
+        <div className="related">
+          <h3>{content.related.title}</h3>
+          <ul>
+            {related.map((item) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelect(item);
+                  }}
+                >
+                  <span>{displayName(item)}</span>
+                  <span className="related-value">{content.related?.value(item)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {entity && (
+        <button
+          type="button"
+          className="text-button"
+          onClick={() => {
+            onLocate(entity);
+          }}
+        >
+          Centre on map
+        </button>
+      )}
+      {dataset && (
+        <p className="source">
+          {CLASSIFICATION[content.classification]} <a href={dataset.sourceUrl}>{dataset.title}</a>,{" "}
+          {dataset.publisher}. As of {formatDate(dataset.referenceDate)}.
+        </p>
+      )}
+    </InspectorPanel>
+  );
+}
+
+type PanelProps = {
+  label: string;
+  title: string;
+  headingRef: Ref<HTMLHeadingElement>;
+  onClose: () => void;
+  children: ReactNode;
+};
+
+export function InspectorPanel({ label, title, headingRef, onClose, children }: PanelProps) {
+  return (
+    <section className="inspector" aria-label={label}>
       <header>
         {/* Shaped like a Swiss hiking sign, matching the yellow highlight on the map. */}
         <h2 className="signpost" ref={headingRef} tabIndex={-1}>
-          <span>{content.title}</span>
+          <span>{title}</span>
         </h2>
         <button type="button" className="icon-button" onClick={onClose}>
           <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -57,60 +145,15 @@ export function Inspector(props: Props) {
           <span className="visually-hidden">Close details</span>
         </button>
       </header>
-      <div className="inspector-body">
-        <p className="subtitle">{content.subtitle}</p>
-        <dl className="facts">
-          {content.facts.map((fact) => (
-            <div key={fact.label}>
-              <dt>{fact.label}</dt>
-              <dd>
-                {fact.value}
-                {fact.note !== undefined && <span className="fact-note">{fact.note}</span>}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        {content.remark !== undefined && <p className="remark">{content.remark}</p>}
-        {content.related && related.length > 0 && (
-          <div className="related">
-            <h3>{content.related.title}</h3>
-            <ul>
-              {related.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSelect(item);
-                    }}
-                  >
-                    <span>{displayName(item)}</span>
-                    <span className="related-value">{content.related?.value(item)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {entity && (
-          <button
-            type="button"
-            className="text-button"
-            onClick={() => {
-              onLocate(entity);
-            }}
-          >
-            Centre on map
-          </button>
-        )}
-        {dataset && (
-          <p className="source">
-            {CLASSIFICATION[content.classification]} <a href={dataset.sourceUrl}>{dataset.title}</a>
-            , {dataset.publisher}. As of {formatDate(dataset.referenceDate)}.
-          </p>
-        )}
-      </div>
+      <div className="inspector-body">{children}</div>
     </section>
   );
+}
+
+/** Timetable and federal stops file share the national stop number. */
+function numberOfStop(selection: PlaceSelection, entity: Entity | undefined): number | null {
+  if (selection.kind === "stop") return Number(selection.stop.id.slice("stop:".length));
+  return entity?.kind === "station" ? Number(entity.officialCode) : null;
 }
 
 const CLASSIFICATION: Record<Classification, string> = {
@@ -121,7 +164,7 @@ const CLASSIFICATION: Record<Classification, string> = {
 };
 
 function describeSelection(
-  selection: Selection,
+  selection: PlaceSelection,
   entity: Entity | undefined,
   atlas: Atlas | null,
   catalog: Catalog | null,
@@ -311,7 +354,8 @@ function describeRail(segment: RailSegment): Content {
       { label: "Gauge", value: segment.gauge },
       { label: "Power supply", value: capitalise(segment.electrification) },
     ],
-    remark: "This is the route of the line. It shows neither timetables nor train positions.",
+    remark:
+      "This is the line itself: neither timetables nor train positions. Select a train to see its journey.",
     datasetId: "bav.schienennetz",
     classification: "official",
   };

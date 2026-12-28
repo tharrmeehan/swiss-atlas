@@ -14,6 +14,16 @@ export default tseslint.config(
     },
   },
   {
+    // These files walk typed arrays by row. The compiler types every read as possibly missing, and
+    // checking each one would cost time in the frame loop without a case it could catch.
+    files: [
+      "src/features/mobility/{data,engine,rendering}/**/*.ts",
+      "src/features/mobility/playback.ts",
+      "tests/mobility/**/*.ts",
+    ],
+    rules: { "@typescript-eslint/no-non-null-assertion": "off" },
+  },
+  {
     files: ["scripts/**/*.mjs"],
     ...tseslint.configs.disableTypeChecked,
     languageOptions: {

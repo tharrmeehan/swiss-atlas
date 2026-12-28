@@ -12,9 +12,14 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { Protocol } from "pmtiles";
 import type { Camera } from "../../app/url";
 import type { BBox, Entity, Selection } from "../../domain/contracts";
-import type { Tileset } from "../layers/registry";
+import { SERVICE_LAYERS, type Tileset } from "../layers/registry";
+import { mercator, ORIGIN } from "../mobility/data/timetable";
+import type { Place } from "../mobility/engine/evaluate";
+import type { SelectedVehicle, ShownSnapshot, TripRef, VehicleStage } from "../mobility/playback";
+import { degrees } from "../mobility/rendering/route";
+import { VehicleLayer } from "../mobility/rendering/VehicleLayer";
 import { toSelection } from "./pick";
-import { buildStyle, PICK_ORDER, type MapStyleState } from "./style";
+import { buildStyle, FIRST_LABEL, PICK_ORDER, type MapStyleState } from "./style";
 
 export const SWITZERLAND: BBox = [5.956, 45.818, 10.492, 47.808];
 
@@ -24,6 +29,10 @@ const MAX_ZOOM = 15;
  * a generous tolerance would make it nearly impossible to click a canton.
  */
 const pickRadius = (zoom: number) => (zoom < 9 ? 1 : 5);
+/** Vehicles are small and move, so they get a little more. */
+const vehicleReach = (zoom: number) => (zoom < 9 ? 5 : 12);
+const TILE_PIXELS = 512;
+const EARTH_M = 40_075_017;
 const TILESETS: readonly Tileset[] = ["geography", "landscape", "mobility", "relief"];
 
 export type MapEvents = {
@@ -31,7 +40,15 @@ export type MapEvents = {
   onSelect: (selection: Selection | null) => void;
   onCamera: (camera: Camera) => void;
   onSourceError: (tileset: Tileset) => void;
+  /** The visitor moved the map while it followed a vehicle. */
+  onFollowEnd: () => void;
 };
+
+export type VehiclePicker = (
+  x: number,
+  y: number,
+  reach: number,
+) => (TripRef & { standing: boolean }) | null;
 
 /** Space taken by panels, so that places are centred in the visible part of the map. */
 export type Padding = { top: number; right: number; bottom: number; left: number };
@@ -40,12 +57,15 @@ const archives = new Protocol();
 setWorkerUrl(new URL(workerUrl, document.baseURI).href);
 addProtocol("pmtiles", archives.tile);
 
-export class MapController {
+export class MapController implements VehicleStage {
   readonly #map: MapLibre;
   #style: MapStyleState;
   #styleLoaded = false;
   #hovered: { source: string; sourceLayer: string; id: string } | null = null;
   #hoverFrame = 0;
+  readonly #vehicles: VehicleLayer;
+  #pickVehicle: VehiclePicker = () => null;
+  #followOffset: [number, number] = [0, 0];
 
   /** Throws when the browser cannot create a WebGL context. */
   constructor(
@@ -56,6 +76,7 @@ export class MapController {
     events: MapEvents,
   ) {
     this.#style = style;
+    this.#vehicles = new VehicleLayer(style.theme);
     this.#map = new MapLibre({
       container,
       style: buildStyle(style),
@@ -85,8 +106,20 @@ export class MapController {
     this.#map.on("mouseout", () => {
       this.#setHover(undefined);
     });
-    this.#map.on("moveend", () => {
-      events.onCamera(this.camera());
+    let before = this.camera();
+    this.#map.on("movestart", (event) => {
+      if (!("following" in event)) before = this.camera();
+    });
+    this.#map.on("moveend", (event) => {
+      if ("following" in event) return;
+      const after = this.camera();
+      // Zooming and turning keep the vehicle in view. Moving away, also by keyboard, means goodbye.
+      const [from, to] = [this.#map.project(before.center), this.#map.project(after.center)];
+      if (after.zoom === before.zoom && from.dist(to) > 2) events.onFollowEnd();
+      events.onCamera(after);
+    });
+    this.#map.on("dragstart", () => {
+      events.onFollowEnd();
     });
     this.#map.on("error", (event) => {
       const { sourceId } = event as { sourceId?: string };
@@ -103,7 +136,38 @@ export class MapController {
 
   update(style: MapStyleState): void {
     this.#style = style;
+    this.#vehicles.setTheme(style.theme);
     if (this.#styleLoaded) this.#applyStyle();
+  }
+
+  // --- vehicles -------------------------------------------------------------------------------
+
+  onPickVehicle(picker: VehiclePicker): void {
+    this.#pickVehicle = picker;
+  }
+
+  draw(snapshots: readonly ShownSnapshot[], selected: SelectedVehicle | null): void {
+    this.#vehicles.update(snapshots, selected);
+  }
+
+  metresPerPixel(): number {
+    const world = TILE_PIXELS * 2 ** this.#map.getZoom();
+    return (EARTH_M * Math.cos((this.#map.getCenter().lat * Math.PI) / 180)) / world;
+  }
+
+  /** Space to leave free around a followed vehicle. */
+  setFollowPadding(padding: Padding): void {
+    this.#followOffset = centreOffset(padding);
+  }
+
+  /** Keep a vehicle in the middle of the part of the map that panels leave free. */
+  follow(place: Place): void {
+    // Let a zoom finish first. Moving the camera now would cancel it.
+    if (this.#map.isMoving()) return;
+    this.#map.easeTo(
+      { center: degrees(place.x, place.y), offset: this.#followOffset, duration: 0 },
+      { following: true },
+    );
   }
 
   /** Drop failed tile sources and request them again. */
@@ -147,8 +211,12 @@ export class MapController {
       const zoom = Math.max(this.#map.getZoom(), 13);
       this.#map.flyTo({ center: entity.center, zoom, padding: 0, offset: centreOffset(padding) });
     } else {
-      this.#map.fitBounds(entity.bbox, { padding, maxZoom: 13.5 });
+      this.showArea(entity.bbox, padding);
     }
+  }
+
+  showArea(bounds: BBox, padding: Padding): void {
+    this.#map.fitBounds(bounds, { padding, maxZoom: 13.5 });
   }
 
   onRotate(listener: (bearing: number, pitch: number) => void): () => void {
@@ -162,6 +230,9 @@ export class MapController {
 
   #applyStyle(): void {
     this.#map.setStyle(buildStyle(this.#style), { diff: true });
+    // The vehicles are code, not data, so they cannot be part of the style. This is the one layer
+    // added by hand. It is missing after a fresh style and stays in place when a style is updated.
+    if (!this.#map.getLayer(this.#vehicles.id)) this.#map.addLayer(this.#vehicles, FIRST_LABEL);
   }
 
   #featuresAt(point: Point): MapGeoJSONFeature[] {
@@ -183,8 +254,26 @@ export class MapController {
     return [...thin, ...areas].sort((a, b) => rank(a) - rank(b));
   }
 
+  #vehicleAt(point: Point): ReturnType<VehiclePicker> {
+    const { visible } = this.#style;
+    if (!SERVICE_LAYERS.some(([layer]) => visible[layer])) return null;
+    const { lng, lat } = this.#map.unproject(point);
+    const { x, y } = mercator(lng, lat);
+    const zoom = this.#map.getZoom();
+    const reach = vehicleReach(zoom) / (TILE_PIXELS * 2 ** zoom);
+    return this.#pickVehicle(x - ORIGIN.x, y - ORIGIN.y, reach);
+  }
+
   #pick(point: Point): Selection | null {
-    for (const feature of this.#featuresAt(point)) {
+    const vehicle = this.#vehicleAt(point);
+    const features = this.#featuresAt(point);
+    // A vehicle standing at a station covers it. The station lists the vehicle, not the reverse.
+    const atStop = features.some(({ layer }) => layer.id === "station" || layer.id === "stop");
+    if (vehicle && !(vehicle.standing && atStop)) {
+      const { mode, trip, day } = vehicle;
+      return { kind: "trip", mode, trip, day };
+    }
+    for (const feature of features) {
       const selection = toSelection(feature.layer.id, feature.properties);
       if (selection) return selection;
     }
@@ -196,6 +285,11 @@ export class MapController {
     cancelAnimationFrame(this.#hoverFrame);
     this.#hoverFrame = requestAnimationFrame(() => {
       if (!this.#styleLoaded) return;
+      if (this.#vehicleAt(event.point)) {
+        this.#setHover(undefined);
+        this.#map.getCanvas().style.cursor = "pointer";
+        return;
+      }
       this.#setHover(
         this.#featuresAt(event.point).find(
           (feature) => toSelection(feature.layer.id, feature.properties) !== null,

@@ -27,3 +27,24 @@ export function grid(reach: number, step: number): [number, number][] {
   }
   return offsets.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
 }
+
+export const service = (page: Page) => page.getByRole("region", { name: "Selected service" });
+export const clock = (page: Page) => page.getByTestId("playback-time");
+
+/** Wait until every timetable has arrived. */
+export async function openPlayback(page: Page, hash = ""): Promise<void> {
+  await openAtlas(page, hash);
+  // The row is there but hidden while the layer panel of a phone is closed.
+  await expect(page.locator(".layer-row", { hasText: "Buses" })).toContainText("running");
+}
+
+/** Click vehicles near the middle of the map until one opens. */
+export async function selectVehicle(page: Page): Promise<void> {
+  const size = page.viewportSize() ?? { width: 1440, height: 900 };
+  for (const [dx, dy] of grid(240, 16)) {
+    await page.mouse.move(size.width / 2 + dx, size.height / 2 + dy);
+    await page.mouse.click(size.width / 2 + dx, size.height / 2 + dy);
+    if (await service(page).isVisible()) return;
+  }
+  throw new Error("no vehicle found");
+}

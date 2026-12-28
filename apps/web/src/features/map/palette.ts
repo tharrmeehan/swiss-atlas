@@ -1,3 +1,5 @@
+import type { TransitMode } from "../../domain/contracts";
+
 /**
  * Map colours, the single source for both map layers and legend swatches.
  *
@@ -35,6 +37,9 @@ export type Palette = {
   select: string;
   selectCasing: string;
   density: readonly [string, string, string, string, string, string];
+  /** Scheduled vehicles. Each mode also has a shape of its own. */
+  vehicles: Record<TransitMode, string>;
+  vehicleCasing: string;
 };
 
 export const palettes: Record<Theme, Palette> = {
@@ -66,6 +71,14 @@ export const palettes: Record<Theme, Palette> = {
     select: "#ffd500",
     selectCasing: "#16252e",
     density: ["#f2eef7", "#d9cfe8", "#b8a5d3", "#9279ba", "#6a4f9a", "#432c70"],
+    vehicles: {
+      rail: "#cf1f2e",
+      tram: "#8c1d5a",
+      bus: "#a85a00",
+      ferry: "#0a4a78",
+      cableway: "#4b3a9b",
+    },
+    vehicleCasing: "#ffffff",
   },
   dark: {
     abroad: "#0d1a24",
@@ -95,6 +108,14 @@ export const palettes: Record<Theme, Palette> = {
     select: "#ffd500",
     selectCasing: "#0d1a24",
     density: ["#232f45", "#37406a", "#53548c", "#7a6eae", "#a78fcd", "#d9bdeb"],
+    vehicles: {
+      rail: "#ff6a5c",
+      tram: "#f09cc4",
+      bus: "#f5b041",
+      ferry: "#9fdcff",
+      cableway: "#b9a6ff",
+    },
+    vehicleCasing: "#0a151e",
   },
 };
 

@@ -2,14 +2,17 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { AppState } from "../src/app/state";
-import type { Entity, Selection } from "../src/domain/contracts";
-import { Inspector } from "../src/features/inspector/Inspector";
+import type { Entity } from "../src/domain/contracts";
+import { Inspector, type PlaceSelection } from "../src/features/inspector/Inspector";
 import { LayerPanel } from "../src/features/layers/LayerPanel";
 import { defaultOpacities, defaultVisibility } from "../src/features/layers/registry";
 import { SearchBox } from "../src/features/search/SearchBox";
+import { Playback } from "../src/features/mobility/playback";
 import { atlas, catalog, entity } from "./published";
 
 const nothing = () => undefined;
+/** Never started, so every timetable stays in the loading state. */
+const playback = new Playback({ autoplay: false, reducedMotion: true });
 
 describe("SearchBox", () => {
   const setup = () => {
@@ -85,6 +88,7 @@ describe("LayerPanel", () => {
     render(
       <LayerPanel
         state={{ ...state, ...change }}
+        playback={playback}
         zoom={zoom}
         open
         onOpenChange={nothing}
@@ -122,10 +126,12 @@ describe("LayerPanel", () => {
 });
 
 describe("Inspector", () => {
-  const show = (selection: Selection, onSelect: (entity: Entity) => void = nothing) =>
+  const show = (selection: PlaceSelection, onSelect: (entity: Entity) => void = nothing) =>
     render(
       <Inspector
         selection={selection}
+        playback={playback}
+        onSelectTrip={nothing}
         atlas={atlas}
         catalog={catalog}
         onSelect={onSelect}

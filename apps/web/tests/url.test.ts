@@ -12,6 +12,20 @@ describe("shareable links", () => {
     expect(parseHash(formatHash(state))).toEqual(state);
   });
 
+  it("restores a trip and a moment", () => {
+    const trip = { edition: "20261219", mode: "rail" as const, trip: 4711, day: 31 };
+    const hash = formatHash({ trip, time: "2027-01-13T07:42" });
+    expect(hash).toBe("#sel=trip:20261219/rail/4711/31&t=2027-01-13T07:42");
+    expect(parseHash(hash)).toEqual({ trip, time: "2027-01-13T07:42" });
+  });
+
+  it.each(["#sel=trip:20261219/hyperloop/1/2", "#sel=trip:x", "#t=yesterday", "#t=2027-01-13"])(
+    "ignores the broken link %s",
+    (hash) => {
+      expect(parseHash(hash)).toEqual({});
+    },
+  );
+
   it("stays short when layers are at their defaults", () => {
     expect(formatHash({ selectedId: "canton:2", visible: defaultVisibility })).toBe(
       "#sel=canton:2",
