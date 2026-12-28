@@ -1,6 +1,6 @@
 # ADR 1: Static files only
 
-**Status:** accepted for 0.1.0
+**Status:** accepted for 0.1.0, still valid for 0.2.0. A year of timetable is static data too.
 
 ## Decision
 
@@ -28,6 +28,6 @@ Terrain relief is the exception. It is off by default and loads image tiles from
 | Cloudflare Pages | Not for plain assets on `pages.dev`, according to projects that worked around it | 25 MiB per file | Needs an extra function, or R2 for the archives |
 | Any object store or web server | Usually | Depends on the provider | Works |
 
-At about 2 MB for a first visit, 100 GB would cover roughly 50,000 first visits a month. On Vercel the request limit comes first: a first visit makes 27 requests without panning, so 1 million requests cover at most 37,000 visits. This was calculated, not tested; no deployment has been made. A custom domain that is already paid for adds no cost.
+Release 0.2.0 transfers about 7.4 MB on a first visit, of which 5.5 MB are timetables. 100 GB then cover roughly 13,000 first visits a month. Transfer is now the tighter limit: at 33 requests per first visit, 1 million requests would cover 30,000. Returning visitors have most files in their cache. This was calculated, not tested; no deployment has been made. A custom domain that is already paid for adds no cost.
 
 Sources: [Vercel Hobby plan](https://vercel.com/docs/plans/hobby), [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits), [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits), [PMTiles issue 584](https://github.com/protomaps/PMTiles/issues/584), [workaround on Cloudflare Pages](https://github.com/design-practices/maplibre-yaml/pull/233).

@@ -1,6 +1,6 @@
 # ADR 3: Extension points for simulation
 
-**Status:** direction only. Nothing described here is implemented in 0.1.0.
+**Status:** direction written for 0.1.0. Release 0.2.0 implements network, schedules, clock and rendering, see [ADR 4](adr-004-time.md), [ADR 5](adr-005-paths.md) and [ADR 6](adr-006-playback-data-and-rendering.md). `synthetic` actors are still future work.
 
 ## What exists
 

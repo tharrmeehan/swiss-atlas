@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.2.0: Public transport playback
+
+### Added
+
+- Trains, trams, metro, buses, boats, cableways and funiculars move by the official timetable, for every day from 13 December 2026 to 11 December 2027.
+- Playback with date, time slider, single steps and speeds from 1× to 300×. The curve above the slider shows how many trips run through the day.
+- Click a vehicle to see its line, operator, stops, planned times and route. The map can follow it.
+- Planned departures and arrivals at every station and stop, from the simulated time on. Each entry opens its journey.
+- Layer switches per mode, with the number of trips running at the moment.
+- Links that restore the moment and the selected journey.
+- A coverage table per day: scheduled, drawn, partly drawn, not drawn, on request.
+
+### Changed
+
+- The app opens with the playback running. It waits for you if your system asks for less motion.
+- Railway and tram lines are paler while vehicles are shown on them.
+- A first visit loads about 7.4 MB instead of 2 MB.
+- Rebuilding the data downloads 3.3 GB once instead of 240 MB.
+
+### Known limits
+
+- Positions are calculated from planned times. There are no live positions, delays or cancellations.
+- Vehicles take the shortest way along the network between two stops. An express may really use a parallel line.
+- Times are whole minutes, so vehicles can look too fast or too slow on short sections.
+- Most vehicles disappear at the border, because the networks end there.
+- Cableways that only publish an interval are left out.
+
 ## 0.1.0: Geospatial foundation
 
 ### Added
