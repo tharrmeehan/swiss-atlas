@@ -1,0 +1,164 @@
+{
+  "checks": [
+    {
+      "detail": "got 7.438632, 46.951083; off by 0.000000°",
+      "name": "LV95 origin maps to Bern",
+      "passed": true
+    },
+    {
+      "detail": "0 invalid of 2123",
+      "name": "source polygons are valid",
+      "passed": true
+    },
+    {
+      "detail": "2110 built, 2110 official, missing [], unexpected []",
+      "name": "communes match the official directory",
+      "passed": true
+    },
+    {
+      "detail": "0 duplicates",
+      "name": "commune numbers are unique",
+      "passed": true
+    },
+    {
+      "detail": "0 differ",
+      "name": "communes sit in their official canton",
+      "passed": true
+    },
+    {
+      "detail": "26 cantons with figures, 26 with geometry",
+      "name": "every canton has geometry",
+      "passed": true
+    },
+    {
+      "detail": "largest deviation 0.0095%, allowed 0.2%",
+      "name": "dissolved canton areas match official areas",
+      "passed": true
+    },
+    {
+      "detail": "largest difference 0 people",
+      "name": "commune populations add up to canton totals",
+      "passed": true
+    },
+    {
+      "detail": "0 duplicates",
+      "name": "stop numbers are unique",
+      "passed": true
+    },
+    {
+      "detail": "100.00% within 100 m, farthest 4 m",
+      "name": "stops lie in the commune they name",
+      "passed": true
+    },
+    {
+      "detail": "0 duplicates",
+      "name": "rail segment ids are unique",
+      "passed": true
+    },
+    {
+      "detail": "0 dangling references",
+      "name": "rail segments reference existing nodes",
+      "passed": true
+    },
+    {
+      "detail": "99.28% within 50 m, median 7.0 m, farthest 287 m",
+      "name": "railway stations lie on the rail network",
+      "passed": true
+    },
+    {
+      "detail": "0 duplicates",
+      "name": "entity ids are unique",
+      "passed": true
+    },
+    {
+      "detail": "0 orphans",
+      "name": "entity parents exist",
+      "passed": true
+    },
+    {
+      "detail": "(5.9559, 45.81796, 10.49217, 47.80845)",
+      "name": "bounds are plausible longitude/latitude",
+      "passed": true
+    }
+  ],
+  "counts": {
+    "alias": {
+      "labels_without_municipality": 1187,
+      "municipalities_without_label": 1
+    },
+    "canton": {
+      "output": 26,
+      "source": 26
+    },
+    "entity": {
+      "canton": 26,
+      "country": 1,
+      "municipality": 2110,
+      "road": 72,
+      "station": 1803,
+      "waterbody": 745
+    },
+    "lake": {
+      "dropped_outside_switzerland": 3072,
+      "named": 745,
+      "output": 885,
+      "source": 3957,
+      "wikidata_lakes_not_matched": 8,
+      "with_labels_in_other_languages": 23
+    },
+    "landcover": {
+      "dropped_outside_switzerland": 30170,
+      "output": 18443,
+      "repaired": 0,
+      "source": 48613
+    },
+    "municipality": {
+      "excluded_lake_and_shared_territories": 13,
+      "names_differing_from_directory": 0,
+      "output": 2110,
+      "repaired": 0,
+      "source": 2123
+    },
+    "place": {
+      "dropped_outside_switzerland": 11306,
+      "output": 4730,
+      "source": 16036
+    },
+    "rail": {
+      "length_km": 5867.8,
+      "line_ends_over_100_m_from_node": 15,
+      "names_removed_for_wrong_node_reference": 2,
+      "output": 3486,
+      "segments_by_network": {
+        "metro": 25,
+        "rail": 2680,
+        "tram": 781
+      },
+      "source": 3486,
+      "without_operator_name": 0
+    },
+    "river": {
+      "dropped_outside_switzerland": 18304,
+      "dropped_smallest_class": 2235,
+      "output": 7578,
+      "source": 28117
+    },
+    "road": {
+      "dropped_not_open": 138,
+      "dropped_outside_switzerland": 46934,
+      "length_km": 12391.8,
+      "merged_features": 307,
+      "source": 66298
+    },
+    "stop": {
+      "dropped_not_a_passenger_stop": 1689,
+      "dropped_outside_switzerland": 248,
+      "output": 27214,
+      "passenger_counts_without_stop": 13,
+      "rail_stations": 1803,
+      "rail_stations_with_passenger_count": 1165,
+      "source": 29151,
+      "without_municipality": 6
+    }
+  }
+}

@@ -1,0 +1,416 @@
+{
+  "schemaVersion": "1.0",
+  "profile": "switzerland",
+  "bounds": [
+    5.9559,
+    45.81796,
+    10.49217,
+    47.80845
+  ],
+  "populationDate": "2024-12-31",
+  "datasets": [
+    {
+      "id": "swisstopo.swissboundaries3d",
+      "title": "swissBOUNDARIES3D",
+      "publisher": "Federal Office of Topography swisstopo",
+      "sourceUrl": "https://www.swisstopo.admin.ch/en/landscape-model-swissboundaries3d",
+      "license": "Open Government Data (swisstopo): free use, source reference mandatory",
+      "licenseUrl": "https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices",
+      "attribution": "© swisstopo",
+      "classification": "official",
+      "version": "2026-01",
+      "referenceDate": "2026-01-01",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": "EPSG:2056",
+      "coverage": "Switzerland, Liechtenstein and the enclaves Büsingen and Campione d'Italia",
+      "limitations": [
+        "Population values are FSO permanent resident population at 31 December 2024, joined by swisstopo to the 1 January 2026 commune boundaries.",
+        "Lake areas that belong to a canton but to no commune are separate territories without population."
+      ],
+      "sha256": "68e922353c76fa5db3cef06a32f9711c0198faa6fbd2b5bcde9edc88b0f8999f"
+    },
+    {
+      "id": "bav.schienennetz",
+      "title": "Railway network (Schienennetz)",
+      "publisher": "Federal Office of Transport FOT",
+      "sourceUrl": "https://opendata.swiss/en/dataset/schienennetz",
+      "license": "opendata.swiss BY: open use, source must be provided",
+      "licenseUrl": "https://opendata.swiss/terms-of-use/#terms_by",
+      "attribution": "Federal Office of Transport FOT",
+      "classification": "official",
+      "version": "2026-10-25",
+      "referenceDate": "2026-10-25",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": "EPSG:2056",
+      "coverage": "Rail, tram and metro infrastructure under Swiss federal supervision, including short cross-border sections; most track in Liechtenstein is absent",
+      "limitations": [
+        "Segments are route centre-lines, not individual tracks.",
+        "Start and end nodes come from the source. The network has not been validated for routing.",
+        "Cableways and funiculars are not part of this dataset."
+      ],
+      "sha256": "2a53b9156c39cab65bfa19b6ce091215274e13076f88e8996cde5cbe52eec21b"
+    },
+    {
+      "id": "bav.haltestellen-oev",
+      "title": "Public transport stops (Haltestellen des öffentlichen Verkehrs)",
+      "publisher": "Federal Office of Transport FOT",
+      "sourceUrl": "https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/841d42ff-8177-4e07-a96b-e8e5455ae048",
+      "license": "opendata.swiss BY: open use, source must be provided",
+      "licenseUrl": "https://opendata.swiss/terms-of-use/#terms_by",
+      "attribution": "Federal Office of Transport FOT",
+      "classification": "official",
+      "version": "2026-12-27",
+      "referenceDate": "2026-12-27",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": "EPSG:2056",
+      "coverage": "Licensed public transport stops and operating points in Switzerland, with some points abroad",
+      "limitations": [
+        "The published file is replaced weekly; earlier editions are not kept by the publisher.",
+        "A stop is one representative point, not a platform or entrance."
+      ],
+      "sha256": "66fd9591f6202018af9e3c33b1a779299a13863406e4d696e60ba3eab14092aa"
+    },
+    {
+      "id": "swisstopo.swisstlmregio",
+      "title": "swissTLMRegio",
+      "publisher": "Federal Office of Topography swisstopo",
+      "sourceUrl": "https://www.swisstopo.admin.ch/en/landscape-model-swisstlmregio",
+      "license": "Open Government Data (swisstopo): free use, source reference mandatory",
+      "licenseUrl": "https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices",
+      "attribution": "© swisstopo",
+      "classification": "official",
+      "version": "2026",
+      "referenceDate": "2026-09-23",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": "EPSG:2056",
+      "coverage": "Switzerland and neighbouring regions; clipped to Switzerland here, except lakes that touch the border",
+      "limitations": [
+        "Generalised for about 1:200,000. Roads, lakes and land cover can sit tens of metres away from the more precise boundary and rail data at high zoom."
+      ],
+      "sha256": "e3920b54d747677618090addd071a5260208f4b00cd41ecc17d5e50dd2da7a12"
+    },
+    {
+      "id": "bfs.communes",
+      "title": "Official commune directory (snapshot of 1 January 2026)",
+      "publisher": "Federal Statistical Office FSO",
+      "sourceUrl": "https://www.bfs.admin.ch/bfs/de/home/grundlagen/agvch.html",
+      "license": "opendata.swiss OPEN BY (FSO): open use, source must be provided",
+      "licenseUrl": "https://statistik.admin.ch/de/nutzungsbedingungen",
+      "attribution": "Federal Statistical Office FSO",
+      "classification": "official",
+      "version": "2026-01-01",
+      "referenceDate": "2026-01-01",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": null,
+      "coverage": "All cantons, districts and communes of Switzerland",
+      "limitations": [
+        "Used for canton codes and to check that every commune in the boundary data exists in the official directory."
+      ],
+      "sha256": "355782403795e8a72a48d20f93f4f10dc5c9c762b474de30168110512b1a78ce"
+    },
+    {
+      "id": "sbb.passenger-frequency",
+      "title": "Passengers boarding and alighting at stations",
+      "publisher": "SBB CFF FFS",
+      "sourceUrl": "https://data.sbb.ch/explore/dataset/passagierfrequenz/",
+      "license": "SBB open data terms: free use, data.sbb.ch must be cited",
+      "licenseUrl": "https://data.sbb.ch/page/licence",
+      "attribution": "data.sbb.ch",
+      "classification": "official",
+      "version": "2026-11-17",
+      "referenceDate": "2025-12-31",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": null,
+      "coverage": "Stations for which SBB publishes average daily boardings and alightings",
+      "limitations": [
+        "Rounded annual averages. The latest published year is used and shown per station.",
+        "Many stations of other operators have no published value; they are shown without one.",
+        "SBB asks users to refresh the raw data regularly."
+      ],
+      "sha256": "c2678bba5ac67d43858cc89c4911e6c4666f7f10acb7dfbfaec14b98b80149ce"
+    },
+    {
+      "id": "wikidata.labels",
+      "title": "Commune and canton names in other languages",
+      "publisher": "Wikidata contributors",
+      "sourceUrl": "https://www.wikidata.org/wiki/Property:P771",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "Wikidata",
+      "classification": "community",
+      "version": "2026-12-28",
+      "referenceDate": "2026-12-28",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": null,
+      "coverage": "German, French, Italian, Romansh and English labels, joined by FSO commune number and ISO canton code",
+      "limitations": [
+        "Used only as search aliases and under \"Also called\". Displayed names come from the official boundary data.",
+        "Some labels name a locality or former commune within today's commune."
+      ],
+      "sha256": "8c46b221f8cca1f315f4a753bf4a70ca1182ab0a67cbca12a1c49a9119b9701a"
+    },
+    {
+      "id": "wikidata.lakes",
+      "title": "Lake names in other languages",
+      "publisher": "Wikidata contributors",
+      "sourceUrl": "https://www.wikidata.org/wiki/Q23397",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "Wikidata",
+      "classification": "community",
+      "version": "2026-12-28",
+      "referenceDate": "2026-12-28",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": null,
+      "coverage": "Lakes in Switzerland with a recorded area of at least 5 km², in German, French, Italian, Romansh and English",
+      "limitations": [
+        "Used only as search aliases and under \"Also called\".",
+        "A label is accepted only if its coordinate lies in the lake and the recorded area differs by less than 15 percent from the map."
+      ],
+      "sha256": "9c00f24ff3b9ccab8f737da92c62288348120d207ba44a02e1298b6441d6d893"
+    }
+  ],
+  "layers": [
+    {
+      "id": "country",
+      "tileset": "geography",
+      "geometry": "polygon",
+      "featureCount": 1,
+      "datasetIds": [
+        "swisstopo.swissboundaries3d"
+      ],
+      "minZoom": 5,
+      "maxZoom": 12,
+      "transformations": [
+        "Simplified as one coverage with a tolerance of 5 m, so neighbours keep the same border",
+        "Dissolved from communes, cantonal lake areas and shared communal land"
+      ]
+    },
+    {
+      "id": "canton",
+      "tileset": "geography",
+      "geometry": "polygon",
+      "featureCount": 26,
+      "datasetIds": [
+        "swisstopo.swissboundaries3d",
+        "bfs.communes"
+      ],
+      "minZoom": 5,
+      "maxZoom": 12,
+      "transformations": [
+        "Simplified as one coverage with a tolerance of 5 m, so neighbours keep the same border",
+        "Dissolved from communes, cantonal lake areas and shared communal land"
+      ]
+    },
+    {
+      "id": "canton_label",
+      "tileset": "geography",
+      "geometry": "point",
+      "featureCount": 26,
+      "datasetIds": [
+        "swisstopo.swissboundaries3d",
+        "bfs.communes"
+      ],
+      "minZoom": 5,
+      "maxZoom": 12,
+      "transformations": [
+        "Centre of the largest inner circle"
+      ]
+    },
+    {
+      "id": "municipality",
+      "tileset": "geography",
+      "geometry": "polygon",
+      "featureCount": 2110,
+      "datasetIds": [
+        "swisstopo.swissboundaries3d"
+      ],
+      "minZoom": 5,
+      "maxZoom": 12,
+      "transformations": [
+        "Simplified as one coverage with a tolerance of 5 m, so neighbours keep the same border",
+        "Density is population divided by area without lakes"
+      ]
+    },
+    {
+      "id": "border",
+      "tileset": "geography",
+      "geometry": "line",
+      "featureCount": 3,
+      "datasetIds": [
+        "swisstopo.swissboundaries3d"
+      ],
+      "minZoom": 5,
+      "maxZoom": 12,
+      "transformations": [
+        "Simplified as one coverage with a tolerance of 5 m, so neighbours keep the same border",
+        "Each border drawn once, at its highest level"
+      ]
+    },
+    {
+      "id": "landcover",
+      "tileset": "landscape",
+      "geometry": "polygon",
+      "featureCount": 18443,
+      "datasetIds": [
+        "swisstopo.swisstlmregio"
+      ],
+      "minZoom": 5,
+      "maxZoom": 12,
+      "transformations": [
+        "Clipped to Switzerland",
+        "Small patches appear only at higher zoom"
+      ]
+    },
+    {
+      "id": "lake",
+      "tileset": "landscape",
+      "geometry": "polygon",
+      "featureCount": 885,
+      "datasetIds": [
+        "swisstopo.swisstlmregio"
+      ],
+      "minZoom": 5,
+      "maxZoom": 12,
+      "transformations": [
+        "Lakes that touch Switzerland, kept whole across the border"
+      ]
+    },
+    {
+      "id": "lake_label",
+      "tileset": "landscape",
+      "geometry": "point",
+      "featureCount": 745,
+      "datasetIds": [
+        "swisstopo.swisstlmregio"
+      ],
+      "minZoom": 5,
+      "maxZoom": 12,
+      "transformations": [
+        "Centre of the largest inner circle"
+      ]
+    },
+    {
+      "id": "river",
+      "tileset": "landscape",
+      "geometry": "line",
+      "featureCount": 7578,
+      "datasetIds": [
+        "swisstopo.swisstlmregio"
+      ],
+      "minZoom": 5,
+      "maxZoom": 12,
+      "transformations": [
+        "Clipped to Switzerland",
+        "Underground sections and lake axes removed"
+      ]
+    },
+    {
+      "id": "place",
+      "tileset": "landscape",
+      "geometry": "point",
+      "featureCount": 4730,
+      "datasetIds": [
+        "swisstopo.swisstlmregio"
+      ],
+      "minZoom": 5,
+      "maxZoom": 12,
+      "transformations": [
+        "Points inside Switzerland"
+      ]
+    },
+    {
+      "id": "road",
+      "tileset": "mobility",
+      "geometry": "line",
+      "featureCount": 307,
+      "datasetIds": [
+        "swisstopo.swisstlmregio"
+      ],
+      "minZoom": 5,
+      "maxZoom": 12,
+      "transformations": [
+        "Merged by class, tunnel and route number",
+        "Clipped to Switzerland"
+      ]
+    },
+    {
+      "id": "rail",
+      "tileset": "mobility",
+      "geometry": "line",
+      "featureCount": 3486,
+      "datasetIds": [
+        "bav.schienennetz",
+        "bav.haltestellen-oev"
+      ],
+      "minZoom": 5,
+      "maxZoom": 12,
+      "transformations": [
+        "Operator names joined by operator number",
+        "Rail, tram or metro derived from the stops each operator serves"
+      ]
+    },
+    {
+      "id": "stop",
+      "tileset": "mobility",
+      "geometry": "point",
+      "featureCount": 25411,
+      "datasetIds": [
+        "bav.haltestellen-oev"
+      ],
+      "minZoom": 11,
+      "maxZoom": 12,
+      "transformations": [
+        "Licensed passenger stops in Switzerland that trains do not serve"
+      ]
+    },
+    {
+      "id": "station",
+      "tileset": "mobility",
+      "geometry": "point",
+      "featureCount": 1803,
+      "datasetIds": [
+        "bav.haltestellen-oev",
+        "sbb.passenger-frequency"
+      ],
+      "minZoom": 5,
+      "maxZoom": 12,
+      "transformations": [
+        "Passenger stops served by train, rack railway or metro",
+        "Ranked by passenger count"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "fallback.geojson",
+      "format": "geojson",
+      "sizeBytes": 178007,
+      "sha256": "289657fd2c0c36efc11d12c518f1617f98a469a0344ac0c47406234d8a47cab0"
+    },
+    {
+      "path": "geography.pmtiles",
+      "format": "pmtiles",
+      "sizeBytes": 6696263,
+      "sha256": "131098a677d95e2e4cbcd026dcef6d300752561f6652e6f0e5534a912e92b309"
+    },
+    {
+      "path": "index.json",
+      "format": "json",
+      "sizeBytes": 1688438,
+      "sha256": "59c26caa41ef7b09967c77324ddd8e995cb01d6a2e82f22c1b9d5821cda909e4"
+    },
+    {
+      "path": "landscape.pmtiles",
+      "format": "pmtiles",
+      "sizeBytes": 14083516,
+      "sha256": "fe70addfb20d72532ad51b6b7589ecaa9613167f7c9af33e4b4bba1fc352f683"
+    },
+    {
+      "path": "mobility.pmtiles",
+      "format": "pmtiles",
+      "sizeBytes": 4382075,
+      "sha256": "62bdc55f652972495cda441b3efc400898ab6bea0e917e9459d344a1eab55abf"
+    }
+  ]
+}
