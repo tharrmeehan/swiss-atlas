@@ -52,4 +52,8 @@ React, TypeScript, Vite and MapLibre GL JS in the browser. Python with GeoPandas
 
 © swisstopo; Federal Office of Transport FOT; Federal Statistical Office FSO; data.sbb.ch; Wikidata. All sources allow reuse and redistribution, most on the condition that they are named. If you publish a copy, keep the attribution line on the map.
 
-Swiss Atlas is an independent project and not affiliated with any of these organisations. The source code has no licence yet.
+Swiss Atlas is an independent project and not affiliated with any of these organisations.
+
+## Licence
+
+The code is available under the [MIT licence](LICENSE). It does not cover the map data in `apps/web/public/data`, `data/fixtures` and `data/snapshots`: those files stay under the [terms of their publishers](docs/data-sources.md). The typeface Instrument Sans is licensed under the SIL Open Font License.

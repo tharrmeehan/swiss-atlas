@@ -4,7 +4,7 @@
 
 ## Decisions
 
-**Vector tiles in PMTiles archives** for everything on the map, and one JSON index for search and facts. The sources add up to several hundred megabytes; a visitor downloads about 2 MB of tiles for the national view. Three archives separate geography, landscape and mobility, so one can fail without taking the others along.
+**Vector tiles in PMTiles archives** for everything on the map, and one JSON index for search and facts. The sources add up to several hundred megabytes; a visitor downloads about 1 MB of tiles for the national view. Three archives separate geography, landscape and mobility, so one can fail without taking the others along.
 
 **tippecanoe without any drop option.** It stops when a tile gets too large. Thinning features automatically would hide data without a trace.
 

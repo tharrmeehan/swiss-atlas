@@ -23,10 +23,11 @@ Terrain relief is the exception. It is off by default and loads image tiles from
 
 | Host | Range requests | Limits that matter | Verdict |
 |---|---|---|---|
-| GitHub Pages | Yes, also in Firefox after a fix reported in March 2026 | 1 GB per site, soft limit of 100 GB per month, no commercial services | Recommended |
+| Vercel, Hobby plan | Yes for a static file tested on a Vercel site; not yet tested with a PMTiles archive | 100 GB and 1 million requests per month | Chosen by the owner, not connected yet |
+| GitHub Pages | Yes, also in Firefox after a fix reported in March 2026 | 1 GB per site, soft limit of 100 GB per month, no commercial services | Works as an alternative |
 | Cloudflare Pages | Not for plain assets on `pages.dev`, according to projects that worked around it | 25 MiB per file | Needs an extra function, or R2 for the archives |
 | Any object store or web server | Usually | Depends on the provider | Works |
 
-At about 3 MB for a first visit, 100 GB would cover roughly 30,000 first visits a month. This was calculated, not tested; no deployment has been made. A custom domain that is already paid for adds no cost.
+At about 2 MB for a first visit, 100 GB would cover roughly 50,000 first visits a month. On Vercel the request limit comes first: a first visit makes 27 requests without panning, so 1 million requests cover at most 37,000 visits. This was calculated, not tested; no deployment has been made. A custom domain that is already paid for adds no cost.
 
-Sources: [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits), [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits), [PMTiles issue 584](https://github.com/protomaps/PMTiles/issues/584), [workaround on Cloudflare Pages](https://github.com/design-practices/maplibre-yaml/pull/233).
+Sources: [Vercel Hobby plan](https://vercel.com/docs/plans/hobby), [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits), [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits), [PMTiles issue 584](https://github.com/protomaps/PMTiles/issues/584), [workaround on Cloudflare Pages](https://github.com/design-practices/maplibre-yaml/pull/233).
