@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { grid, inspector, openAtlas, search, zoomInUrl } from "./helpers";
+import { grid, inspector, openAtlas, openPlayback, search, zoomInUrl } from "./helpers";
 
 test("opens on Switzerland without errors or third-party requests", async ({ page }) => {
   const problems: string[] = [];
@@ -63,8 +63,9 @@ test("search leads to a place, its parent, and a link that restores it", async (
 });
 
 test("clicking a station selects the station", async ({ page }) => {
-  // The link centres the map on Bern station.
-  await openAtlas(page, "#map=13.00/46.9488/7.4391");
+  // The link centres the map on Bern station. The clock stands still, because a bus that passes over
+  // the station takes the click. Signs of standing trains cover it and must not.
+  await openPlayback(page, "#map=13.00/46.9488/7.4391&t=2027-01-13T07:42");
   await page.mouse.click(720, 450);
   await expect(inspector(page).getByRole("heading", { name: "Bern", exact: true })).toBeVisible();
   await expect(inspector(page).getByText("Passengers per day")).toBeVisible();
@@ -231,8 +232,8 @@ test("sources list licence and dates for every dataset", async ({ page }) => {
   await openAtlas(page);
   await page.getByRole("button", { name: "Data and sources" }).click();
   const dialog = page.getByRole("dialog", { name: "Data and sources" });
-  await expect(dialog.getByRole("article")).toHaveCount(11);
-  await expect(dialog.getByText("Licence")).toHaveCount(10);
+  await expect(dialog.getByRole("article")).toHaveCount(29);
+  await expect(dialog.getByText("Licence", { exact: true })).toHaveCount(28);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 });

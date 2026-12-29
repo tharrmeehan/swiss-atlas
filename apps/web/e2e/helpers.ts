@@ -45,6 +45,10 @@ export async function selectVehicle(page: Page): Promise<void> {
     await page.mouse.move(size.width / 2 + dx, size.height / 2 + dy);
     await page.mouse.click(size.width / 2 + dx, size.height / 2 + dy);
     if (await service(page).isVisible()) return;
+    // A miss opens the commune instead. On a phone its sheet covers the middle of the map, and the
+    // next click would press one of its buttons.
+    const close = inspector(page).getByRole("button", { name: "Close details" });
+    if (size.width < 1000 && (await close.isVisible())) await close.click();
   }
   throw new Error("no vehicle found");
 }

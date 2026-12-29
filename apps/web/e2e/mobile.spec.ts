@@ -50,3 +50,64 @@ test("plays the timetable and shows a journey on a phone", async ({ page }) => {
     await expect(button).toBeInViewport({ ratio: 1 });
   }
 });
+
+test("shows the population on a phone, with the sheet below the map", async ({ page }) => {
+  await openAtlas(page, "#t=2027-01-13T07:42&population=present");
+  const handle = page.getByRole("button", { name: "Population" });
+  await handle.click();
+  await expect(page.getByTestId("model-day")).toBeInViewport();
+  await page.getByRole("radio", { name: "At work" }).check();
+  await expect(page).toHaveURL(/population=work/);
+  await handle.first().click();
+
+  await search(page, "Lausanne");
+  await expect(inspector(page).getByTestId("present-now")).toBeInViewport();
+  const sheet = await inspector(page).boundingBox();
+  expect(sheet?.height).toBeLessThan(844 / 2);
+  await expect(page.getByText("Modelled weekday · fictional residents")).toBeInViewport();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
+});
+
+test("follows a fictional walker on a phone", async ({ page }) => {
+  await openAtlas(page, "#t=2027-01-13T07:42&population=present");
+  await page.getByRole("button", { name: "Population" }).first().click();
+  await page.getByRole("button", { name: "Random walker" }).click();
+  const person = page.getByRole("region", { name: "Fictional resident" });
+  await expect(person.getByTestId("walk-now")).toHaveText(/^Walking/);
+  await person.getByRole("button", { name: "Follow" }).scrollIntoViewIfNeeded();
+  await person.getByRole("button", { name: "Follow" }).click();
+  await expect(person.getByRole("button", { name: "Follow" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const sheet = await person.boundingBox();
+  expect(sheet?.height).toBeLessThan(844 / 2);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
+});
+
+test("follows a driver on a phone and reads the use of a road", async ({ page }) => {
+  await openAtlas(page, "#map=13.00/47.4730/8.3050&t=2027-01-13T17:30&roads=free");
+  await page.getByRole("button", { name: "Roads" }).first().click();
+  await expect(page.getByTestId("cars-now")).toContainText(/Cars on the road[1-9]/);
+  await expect(page.getByRole("list", { name: /^Simulated cars per direction/ })).toBeVisible();
+  await page.getByRole("button", { name: "Follow a driver" }).click();
+  const car = page.getByRole("region", { name: "Simulated car" });
+  await expect(car.getByTestId("car-now")).toHaveText(/^(Driving|Waiting)/);
+  await expect(car.getByRole("button", { name: "Follow" })).toHaveAttribute("aria-pressed", "true");
+  const sheet = await car.boundingBox();
+  expect(sheet?.height).toBeLessThan(844 / 2);
+  await expect(page.getByText("Simulated cars · Free flow")).toBeInViewport();
+  await expect(page.getByRole("link", { name: "OpenStreetMap contributors" })).toBeInViewport();
+  await car.getByRole("button", { name: "View resident" }).click();
+  await expect(page.getByTestId("drive-now")).toHaveText(/^Driving/);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
+});

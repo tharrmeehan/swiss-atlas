@@ -322,6 +322,141 @@ a {
   min-width: 0;
 }
 
+.color-legend {
+  border-top: 1px solid var(--line);
+  margin-top: var(--space-1);
+  padding-top: var(--space-2);
+}
+
+.color-by {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.color-by label {
+  flex: none;
+}
+
+.color-by select,
+.catalog-filters input,
+.catalog-filters select {
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  color: inherit;
+  flex: 1;
+  font: inherit;
+  min-height: 32px;
+  min-width: 0;
+  padding: 0 var(--space-1);
+}
+
+.color-keys {
+  font-size: var(--text-s);
+  margin: var(--space-2) 0 var(--space-1);
+}
+
+.color-keys li {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+  line-height: 1.25;
+  min-height: 24px;
+}
+
+.color-key {
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 35%, transparent);
+  display: inline-block;
+  flex: none;
+  height: 12px;
+  width: 18px;
+}
+
+/* The sign of a line. The same shape as on the map, see rendering/signs.ts. */
+.line-badge {
+  border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  border-radius: var(--radius);
+  display: inline-block;
+  flex: none;
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.35;
+  max-width: 100%;
+  min-width: 26px;
+  overflow: hidden;
+  padding: 0 5px;
+  text-align: center;
+  text-overflow: ellipsis;
+  vertical-align: text-bottom;
+  white-space: nowrap;
+}
+
+.line-badge[data-missing="true"] {
+  border-style: dashed;
+  color: var(--ink);
+}
+
+.hex-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-3);
+}
+
+.hex-value {
+  align-items: center;
+  display: inline-flex;
+  gap: 5px;
+}
+
+.hex-value code {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.catalog-filters {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  margin: var(--space-3) 0;
+}
+
+.catalog-filters label {
+  display: grid;
+  font-size: var(--text-s);
+  gap: 2px;
+}
+
+.color-catalog .line-list {
+  list-style: none;
+  margin: var(--space-2) 0;
+  padding: 0;
+}
+
+.line-list > li {
+  align-items: baseline;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: 64px 1fr;
+  padding: 6px 0;
+}
+
+.line-list .line-badge {
+  justify-self: start;
+}
+
+.line-list dl {
+  display: grid;
+  gap: 2px var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+
+.line-list dd {
+  margin: 0;
+}
+
 .density-scale {
   display: flex;
   font-size: 0.75rem;
@@ -968,6 +1103,431 @@ a {
   text-align: left;
 }
 
+/* --- fictional population ------------------------------------------------------------------ */
+
+.views {
+  display: grid;
+  gap: 2px;
+  grid-template-columns: repeat(3, auto);
+  margin-bottom: var(--space-3);
+}
+
+.views button {
+  border-bottom: 3px solid var(--line);
+  font-weight: 600;
+  min-height: 34px;
+}
+
+.views button:hover {
+  background: var(--surface-sunken);
+}
+
+.views button[aria-pressed="true"] {
+  border-color: var(--ink);
+}
+
+.views button[aria-pressed="false"] {
+  color: var(--ink-soft);
+}
+
+.roads-actions {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+  margin-bottom: var(--space-3);
+}
+
+.run-numbers {
+  font-size: var(--text-s);
+  margin-bottom: var(--space-3);
+}
+
+.run-numbers > div {
+  align-items: baseline;
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+  padding: 2px 0;
+}
+
+.run-numbers dt {
+  color: var(--ink-soft);
+}
+
+.run-numbers dd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+}
+
+.use-scale {
+  padding: 2px 0 var(--space-2) 24px;
+}
+
+.use-scale ol {
+  display: flex;
+  font-size: 0.75rem;
+  gap: 2px;
+}
+
+.use-scale li {
+  color: var(--ink-soft);
+  flex: 1;
+}
+
+.use-scale svg {
+  display: block;
+  height: 10px;
+  width: 100%;
+}
+
+.population-panel > p,
+.population-panel > figure {
+  margin-bottom: var(--space-3);
+}
+
+.population-panel > p {
+  line-height: 1.35;
+}
+
+.model-day {
+  font-weight: 600;
+}
+
+.model-day .text-button {
+  display: block;
+  font-weight: 400;
+}
+
+.option {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  gap: var(--space-2);
+  min-height: 26px;
+}
+
+.option input {
+  accent-color: var(--ink);
+  flex: none;
+  height: 16px;
+  margin: 0;
+  width: 16px;
+}
+
+.measure-scale {
+  margin-top: var(--space-2);
+}
+
+.measure-scale .density-scale {
+  padding-left: 0;
+}
+
+.flow-choice {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.flow-choice select {
+  background: var(--surface-sunken);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  color: inherit;
+  flex: 1;
+  font: inherit;
+  height: 32px;
+  min-width: 0;
+  padding: 0 var(--space-2);
+}
+
+.flow-legend {
+  align-items: start;
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.flow-legend svg {
+  flex: none;
+  width: 60px;
+}
+
+.composition {
+  margin: 0;
+}
+
+.composition svg {
+  border-radius: 2px;
+  display: block;
+  height: 12px;
+  width: 100%;
+}
+
+.composition dl {
+  font-size: var(--text-s);
+  margin-top: var(--space-1);
+}
+
+.composition dl > div {
+  display: flex;
+  justify-content: space-between;
+  line-height: 1.5;
+}
+
+.composition dt {
+  align-items: center;
+  display: flex;
+  gap: 6px;
+}
+
+.composition dd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.composition-share {
+  color: var(--ink-soft);
+  display: inline-block;
+  font-weight: 400;
+  min-width: 5ch;
+  text-align: right;
+}
+
+.state-mark {
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--line);
+  display: inline-block;
+  flex: none;
+  height: 10px;
+  width: 10px;
+}
+
+.model-label {
+  display: block;
+}
+
+.activity.course path {
+  opacity: 0.85;
+}
+
+.modelled {
+  border-top: 1px solid var(--line);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+}
+
+.modelled h3,
+.plan h3 {
+  font-size: inherit;
+  font-weight: 650;
+}
+
+.modelled h4 {
+  font-size: inherit;
+  font-weight: 600;
+  margin: var(--space-2) 0 var(--space-1);
+}
+
+.modelled .facts {
+  margin: var(--space-2) 0;
+}
+
+.related li button:disabled {
+  opacity: 1;
+}
+
+.related li button:disabled > span:first-child {
+  color: inherit;
+}
+
+.related li button.example {
+  display: block;
+}
+
+.day-bar {
+  border-radius: 2px;
+  display: block;
+  height: 16px;
+  width: 100%;
+}
+
+.walk {
+  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+  margin: var(--space-3) 0;
+  padding: var(--space-3) 0;
+}
+
+.walk h3 {
+  font-size: inherit;
+  font-weight: 650;
+}
+
+.walk-status {
+  font-variant-numeric: tabular-nums;
+}
+
+.pieces li {
+  font-size: var(--text-s);
+}
+
+.pieces code {
+  color: var(--ink-soft);
+  display: block;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.button {
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  font-weight: 600;
+  min-height: 34px;
+  margin: var(--space-2) 0;
+  width: 100%;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--surface-sunken);
+}
+
+.walk-places button {
+  border-radius: var(--radius);
+  color: var(--link);
+  display: flex;
+  justify-content: space-between;
+  min-height: 28px;
+  text-align: left;
+  width: 100%;
+}
+
+.walk-places button:hover {
+  background: var(--surface-sunken);
+}
+
+.plan {
+  margin-bottom: var(--space-3);
+}
+
+.plan li button {
+  align-items: baseline;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: 42px 10px 1fr;
+  min-height: 32px;
+  padding: 5px 0;
+  text-align: left;
+  width: 100%;
+}
+
+.plan li button:disabled {
+  opacity: 1;
+}
+
+.plan li button:hover:not(:disabled) {
+  background: var(--surface-sunken);
+}
+
+.plan li[aria-current="step"] button {
+  box-shadow: inset 4px 0 0 var(--sign);
+  font-weight: 650;
+  padding-left: var(--space-2);
+}
+
+.plan time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.model-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: var(--space-3) 0;
+}
+
+.model-numbers dd {
+  font-size: var(--text-l);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.sources article > ul,
+.sources .model-steps {
+  list-style: disc;
+  padding: var(--space-1) 0 0 18px;
+}
+
+.sources .model-steps {
+  list-style: decimal;
+}
+
+.model-steps li {
+  margin-bottom: var(--space-1);
+}
+
+.coverage-table table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+}
+
+.coverage-table caption {
+  font-weight: 600;
+  padding: var(--space-3) 0 var(--space-1);
+  text-align: left;
+}
+
+.coverage-table th,
+.coverage-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0 4px var(--space-3);
+  text-align: right;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.coverage-table th:first-child {
+  font-weight: 400;
+  padding-left: 0;
+  text-align: left;
+  white-space: normal;
+}
+
+.profile {
+  margin: var(--space-4) 0 0;
+}
+
+.profile svg {
+  display: block;
+  margin-top: var(--space-2);
+  width: 100%;
+}
+
+.profile text {
+  fill: var(--ink-soft);
+  font-size: 11px;
+}
+
+.profile .grid {
+  stroke: var(--line);
+}
+
+.profile .survey {
+  fill: var(--control-border);
+  opacity: 0.55;
+}
+
+.profile .model {
+  fill: none;
+  stroke: var(--danger);
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
 /* --- sources ------------------------------------------------------------------------------- */
 
 .sources {
@@ -1200,7 +1760,10 @@ a {
   .related li button,
   .board li button,
   .trip-actions button,
-  .choice button {
+  .choice button,
+  .views button,
+  .option,
+  .plan li button {
     min-height: 44px;
   }
 

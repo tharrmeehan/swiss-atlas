@@ -14,16 +14,20 @@ import type { Camera } from "../../app/url";
 import type { BBox, Entity, Selection } from "../../domain/contracts";
 import { SERVICE_LAYERS, type Tileset } from "../layers/registry";
 import { mercator, ORIGIN } from "../mobility/data/timetable";
-import type { Place } from "../mobility/engine/evaluate";
+import type { Encoding } from "../mobility/encoding";
+import type { Place, Snapshot } from "../mobility/engine/evaluate";
+import type { CommuneStage } from "../population/model";
 import type { SelectedVehicle, ShownSnapshot, TripRef, VehicleStage } from "../mobility/playback";
 import { degrees } from "../mobility/rendering/route";
 import { VehicleLayer } from "../mobility/rendering/VehicleLayer";
+import type { RoadStage, UseClasses } from "../roads/model";
+import type { WalkerStage } from "../walking/model";
 import { toSelection } from "./pick";
-import { buildStyle, FIRST_LABEL, PICK_ORDER, type MapStyleState } from "./style";
+import { buildStyle, FIRST_LABEL, PICK_ORDER, STREET_LAYERS, type MapStyleState } from "./style";
 
 export const SWITZERLAND: BBox = [5.956, 45.818, 10.492, 47.808];
 
-const MAX_ZOOM = 15;
+const MAX_ZOOM = 17.5;
 /**
  * Click tolerance in pixels for lines and points. In the national view the network is so dense that
  * a generous tolerance would make it nearly impossible to click a canton.
@@ -33,7 +37,14 @@ const pickRadius = (zoom: number) => (zoom < 9 ? 1 : 5);
 const vehicleReach = (zoom: number) => (zoom < 9 ? 5 : 12);
 const TILE_PIXELS = 512;
 const EARTH_M = 40_075_017;
-const TILESETS: readonly Tileset[] = ["geography", "landscape", "mobility", "relief"];
+const TILESETS: readonly Tileset[] = [
+  "geography",
+  "landscape",
+  "mobility",
+  "streets",
+  "roads",
+  "relief",
+];
 
 export type MapEvents = {
   onReady: () => void;
@@ -50,6 +61,12 @@ export type VehiclePicker = (
   reach: number,
 ) => (TripRef & { standing: boolean }) | null;
 
+/** Number of the nearest fictional resident on foot. */
+export type WalkerPicker = (x: number, y: number, reach: number) => number | null;
+
+/** Number of the nearest simulated car. */
+export type CarPicker = (x: number, y: number, reach: number) => number | null;
+
 /** Space taken by panels, so that places are centred in the visible part of the map. */
 export type Padding = { top: number; right: number; bottom: number; left: number };
 
@@ -57,7 +74,7 @@ const archives = new Protocol();
 setWorkerUrl(new URL(workerUrl, document.baseURI).href);
 addProtocol("pmtiles", archives.tile);
 
-export class MapController implements VehicleStage {
+export class MapController implements VehicleStage, CommuneStage, WalkerStage, RoadStage {
   readonly #map: MapLibre;
   #style: MapStyleState;
   #styleLoaded = false;
@@ -65,6 +82,16 @@ export class MapController implements VehicleStage {
   #hoverFrame = 0;
   readonly #vehicles: VehicleLayer;
   #pickVehicle: VehiclePicker = () => null;
+  readonly #walkers: VehicleLayer;
+  #pickWalker: WalkerPicker = () => null;
+  readonly #cars: VehicleLayer;
+  #pickCar: CarPicker = () => null;
+  /** Use of the roads that the map should show, and what it has been told, as one number each. */
+  #uses: UseClasses | null = null;
+  readonly #paintedRoads = new Map<number, number>();
+  /** Colour class per commune that the map should show, and the ones it has been told. */
+  #classes: ReadonlyMap<string, number> | null = null;
+  readonly #painted = new Map<string, number>();
   #followOffset: [number, number] = [0, 0];
 
   /** Throws when the browser cannot create a WebGL context. */
@@ -76,7 +103,9 @@ export class MapController implements VehicleStage {
     events: MapEvents,
   ) {
     this.#style = style;
-    this.#vehicles = new VehicleLayer(style.theme);
+    this.#vehicles = new VehicleLayer("vehicles", style.theme);
+    this.#walkers = new VehicleLayer("walkers", style.theme);
+    this.#cars = new VehicleLayer("cars", style.theme);
     this.#map = new MapLibre({
       container,
       style: buildStyle(style),
@@ -92,7 +121,12 @@ export class MapController implements VehicleStage {
 
     this.#map.on("style.load", () => {
       this.#styleLoaded = true;
+      // A fresh style has forgotten the state of all features.
+      this.#painted.clear();
+      this.#paintedRoads.clear();
       this.#applyStyle();
+      this.#paintCommunes();
+      this.#paintUses();
     });
     this.#map.once("idle", () => {
       events.onReady();
@@ -137,7 +171,75 @@ export class MapController implements VehicleStage {
   update(style: MapStyleState): void {
     this.#style = style;
     this.#vehicles.setTheme(style.theme);
-    if (this.#styleLoaded) this.#applyStyle();
+    this.#walkers.setTheme(style.theme);
+    this.#cars.setTheme(style.theme);
+    if (!this.#styleLoaded) return;
+    this.#applyStyle();
+    // The source of the roads comes and goes with their view, and takes its states along.
+    if (style.roads === null) this.#paintedRoads.clear();
+    else this.#paintUses();
+  }
+
+  // --- fictional population -------------------------------------------------------------------
+
+  colourCommunes(classes: ReadonlyMap<string, number> | null): void {
+    this.#classes = classes;
+    if (this.#styleLoaded) this.#paintCommunes();
+  }
+
+  /** Most communes keep their class from one minute to the next, so only changes are sent. */
+  #paintCommunes(): void {
+    const wanted = this.#classes;
+    if (!this.#map.getSource("geography")) return;
+    const target = { source: "geography", sourceLayer: "municipality" };
+    if (!wanted) {
+      for (const id of this.#painted.keys()) {
+        this.#map.removeFeatureState({ ...target, id }, "population");
+      }
+      this.#painted.clear();
+      return;
+    }
+    for (const [id, value] of wanted) {
+      if (this.#painted.get(id) === value) continue;
+      this.#painted.set(id, value);
+      this.#map.setFeatureState({ ...target, id }, { population: value });
+    }
+  }
+
+  // --- simulated cars -------------------------------------------------------------------------
+
+  onPickCar(picker: CarPicker): void {
+    this.#pickCar = picker;
+  }
+
+  drawCars(snapshots: readonly Snapshot[], selected: Place | null): void {
+    this.#cars.update(
+      snapshots.map((snapshot) => ({ mode: "car", snapshot })),
+      selected && { mode: "car", place: selected },
+    );
+  }
+
+  paintRoads(classes: UseClasses | null): void {
+    this.#uses = classes;
+    if (this.#styleLoaded) this.#paintUses();
+  }
+
+  /** Most roads keep their class from one minute to the next, so only changes are sent. */
+  #paintUses(): void {
+    if (!this.#map.getSource("roads")) return;
+    const target = { source: "roads", sourceLayer: "car_road" };
+    const wanted = this.#uses;
+    for (const id of this.#paintedRoads.keys()) {
+      if (wanted?.has(id)) continue;
+      this.#paintedRoads.delete(id);
+      this.#map.setFeatureState({ ...target, id }, { forward: 0, backward: 0 });
+    }
+    for (const [id, [forward, backward]] of wanted ?? []) {
+      const code = forward * 8 + backward;
+      if (this.#paintedRoads.get(id) === code) continue;
+      this.#paintedRoads.set(id, code);
+      this.#map.setFeatureState({ ...target, id }, { forward, backward });
+    }
   }
 
   // --- vehicles -------------------------------------------------------------------------------
@@ -146,8 +248,34 @@ export class MapController implements VehicleStage {
     this.#pickVehicle = picker;
   }
 
+  /** What the colours of vehicles mean. Takes effect at once, also while the playback is paused. */
+  encode(encoding: Encoding): void {
+    this.#vehicles.setEncoding(encoding);
+  }
+
   draw(snapshots: readonly ShownSnapshot[], selected: SelectedVehicle | null): void {
     this.#vehicles.update(snapshots, selected);
+  }
+
+  onPickWalker(picker: WalkerPicker): void {
+    this.#pickWalker = picker;
+  }
+
+  drawWalkers(snapshots: readonly Snapshot[], selected: Place | null): void {
+    this.#walkers.update(
+      snapshots.map((snapshot) => ({ mode: "walker", snapshot })),
+      selected && { mode: "walker", place: selected },
+    );
+  }
+
+  zoom(): number {
+    return this.#map.getZoom();
+  }
+
+  /** The part of the country in view. */
+  bounds(): BBox {
+    const box = this.#map.getBounds();
+    return [box.getWest(), box.getSouth(), box.getEast(), box.getNorth()];
   }
 
   metresPerPixel(): number {
@@ -155,17 +283,30 @@ export class MapController implements VehicleStage {
     return (EARTH_M * Math.cos((this.#map.getCenter().lat * Math.PI) / 180)) / world;
   }
 
-  /** Space to leave free around a followed vehicle. */
+  /** Space to leave free around a followed vehicle or resident. */
   setFollowPadding(padding: Padding): void {
     this.#followOffset = centreOffset(padding);
   }
 
-  /** Keep a vehicle in the middle of the part of the map that panels leave free. */
+  /** Keep a moving point in the middle of the part of the map that panels leave free. */
   follow(place: Place): void {
     // Let a zoom finish first. Moving the camera now would cancel it.
     if (this.#map.isMoving()) return;
     this.#map.easeTo(
       { center: degrees(place.x, place.y), offset: this.#followOffset, duration: 0 },
+      { following: true },
+    );
+  }
+
+  /** Get close to a moving point before following it. */
+  approach(place: Place, zoom: number): void {
+    this.#map.easeTo(
+      {
+        center: degrees(place.x, place.y),
+        zoom: Math.max(zoom, this.#map.getZoom()),
+        offset: this.#followOffset,
+        duration: 700,
+      },
       { following: true },
     );
   }
@@ -215,8 +356,12 @@ export class MapController implements VehicleStage {
     }
   }
 
-  showArea(bounds: BBox, padding: Padding): void {
-    this.#map.fitBounds(bounds, { padding, maxZoom: 13.5 });
+  showPlace(center: [number, number], zoom: number, padding: Padding): void {
+    this.#map.flyTo({ center, zoom, padding: 0, offset: centreOffset(padding) });
+  }
+
+  showArea(bounds: BBox, padding: Padding, maxZoom = 13.5): void {
+    this.#map.fitBounds(bounds, { padding, maxZoom });
   }
 
   onRotate(listener: (bearing: number, pitch: number) => void): () => void {
@@ -230,13 +375,23 @@ export class MapController implements VehicleStage {
 
   #applyStyle(): void {
     this.#map.setStyle(buildStyle(this.#style), { diff: true });
-    // The vehicles are code, not data, so they cannot be part of the style. This is the one layer
-    // added by hand. It is missing after a fresh style and stays in place when a style is updated.
-    if (!this.#map.getLayer(this.#vehicles.id)) this.#map.addLayer(this.#vehicles, FIRST_LABEL);
+    // What moves is code, not data, so it cannot be part of the style. These layers are the only ones
+    // added by hand. They are missing after a fresh style and stay when a style is updated.
+    for (const layer of [this.#cars, this.#vehicles, this.#walkers]) {
+      if (!this.#map.getLayer(layer.id)) this.#map.addLayer(layer, FIRST_LABEL);
+    }
+    const { signs } = this.#vehicles;
+    if (!this.#map.getLayer(signs.id)) this.#map.addLayer(signs);
+    // An update puts the layers it adds on top of everything.
+    if (this.#map.getLayersOrder().at(-1) !== signs.id) this.#map.moveLayer(signs.id);
   }
 
   #featuresAt(point: Point): MapGeoJSONFeature[] {
-    const layers = PICK_ORDER.filter((id) => this.#map.getLayer(id) !== undefined);
+    // Over the population, a click asks about a commune. Streets would always be in the way.
+    const streets = this.#style.population === null;
+    const layers = PICK_ORDER.filter(
+      (id) => this.#map.getLayer(id) !== undefined && (streets || !STREET_LAYERS.has(id)),
+    );
     const radius = pickRadius(this.#map.getZoom());
     const box: [[number, number], [number, number]] = [
       [point.x - radius, point.y - radius],
@@ -254,17 +409,49 @@ export class MapController implements VehicleStage {
     return [...thin, ...areas].sort((a, b) => rank(a) - rank(b));
   }
 
+  /** The directions of a road lie a few pixels apart, so the usual tolerance would hit both. */
+  #roadAt({ x, y }: Point): MapGeoJSONFeature | undefined {
+    const layers = ["car-road-forward", "car-road-backward"];
+    for (let radius = 0; radius <= pickRadius(this.#map.getZoom()); radius++) {
+      const [feature] = this.#map.queryRenderedFeatures(
+        [
+          [x - radius, y - radius],
+          [x + radius, y + radius],
+        ],
+        { layers },
+      );
+      if (feature) return feature;
+    }
+    return undefined;
+  }
+
   #vehicleAt(point: Point): ReturnType<VehiclePicker> {
     const { visible } = this.#style;
     if (!SERVICE_LAYERS.some(([layer]) => visible[layer])) return null;
+    const signed = this.#vehicles.signAt(point.x, point.y);
+    // A sign is larger than its vehicle and often covers a station. It then gives way, like a
+    // vehicle that stands there. The vehicle itself can still be clicked.
+    if (signed) return { ...signed, standing: true };
+    return this.#pickVehicle(...this.#target(point));
+  }
+
+  #walkerAt(point: Point): number | null {
+    return this.#pickWalker(...this.#target(point));
+  }
+
+  /** A point on the screen in the units of moving things, with the distance a click may miss by. */
+  #target(point: Point): [x: number, y: number, reach: number] {
     const { lng, lat } = this.#map.unproject(point);
     const { x, y } = mercator(lng, lat);
     const zoom = this.#map.getZoom();
-    const reach = vehicleReach(zoom) / (TILE_PIXELS * 2 ** zoom);
-    return this.#pickVehicle(x - ORIGIN.x, y - ORIGIN.y, reach);
+    return [x - ORIGIN.x, y - ORIGIN.y, vehicleReach(zoom) / (TILE_PIXELS * 2 ** zoom)];
   }
 
   #pick(point: Point): Selection | null {
+    const person = this.#walkerAt(point);
+    if (person !== null) return { kind: "person", person };
+    const car = this.#pickCar(...this.#target(point));
+    if (car !== null) return { kind: "car", car };
     const vehicle = this.#vehicleAt(point);
     const features = this.#featuresAt(point);
     // A vehicle standing at a station covers it. The station lists the vehicle, not the reverse.
@@ -273,8 +460,9 @@ export class MapController implements VehicleStage {
       const { mode, trip, day } = vehicle;
       return { kind: "trip", mode, trip, day };
     }
-    for (const feature of features) {
-      const selection = toSelection(feature.layer.id, feature.properties);
+    for (const found of features) {
+      const feature = found.source === "roads" ? (this.#roadAt(point) ?? found) : found;
+      const selection = toSelection(feature.layer.id, feature.properties, feature.id);
       if (selection) return selection;
     }
     return null;
@@ -285,14 +473,18 @@ export class MapController implements VehicleStage {
     cancelAnimationFrame(this.#hoverFrame);
     this.#hoverFrame = requestAnimationFrame(() => {
       if (!this.#styleLoaded) return;
-      if (this.#vehicleAt(event.point)) {
+      if (
+        this.#walkerAt(event.point) !== null ||
+        this.#pickCar(...this.#target(event.point)) !== null ||
+        this.#vehicleAt(event.point)
+      ) {
         this.#setHover(undefined);
         this.#map.getCanvas().style.cursor = "pointer";
         return;
       }
       this.#setHover(
         this.#featuresAt(event.point).find(
-          (feature) => toSelection(feature.layer.id, feature.properties) !== null,
+          (feature) => toSelection(feature.layer.id, feature.properties, feature.id) !== null,
         ),
       );
     });

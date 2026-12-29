@@ -1,3 +1,4 @@
+import type { FeatureCollection } from "geojson";
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
 import {
@@ -7,6 +8,7 @@ import {
   type LayerId,
 } from "../src/features/layers/registry";
 import { toSelection } from "../src/features/map/pick";
+import { palettes } from "../src/features/map/palette";
 import { buildStyle, PICK_ORDER, type MapStyleState } from "../src/features/map/style";
 import { catalog } from "./published";
 
@@ -17,18 +19,108 @@ const base: MapStyleState = {
   selectedId: null,
   fallback: false,
   journey: null,
+  journeyColor: null,
+  population: null,
+  flows: null,
+  roads: null,
+};
+const flows: FeatureCollection = {
+  type: "FeatureCollection",
+  features: [
+    {
+      type: "Feature",
+      properties: { trips: 1, width: 1, kind: "between" },
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [7, 47],
+          [8, 47],
+        ],
+      },
+    },
+  ],
 };
 const everything = Object.fromEntries(LAYER_IDS.map((id) => [id, true])) as Record<
   LayerId,
   boolean
 >;
 
+describe("roads of simulated cars", () => {
+  const roads = { use: true, known: true, area: ["canton:19"], selectedEdge: null, queues: null };
+  const layer = (state: Partial<MapStyleState>, id: string) =>
+    buildStyle({ ...base, ...state }).layers.find((candidate) => candidate.id === id);
+
+  it("are only asked for while they are shown", () => {
+    expect(Object.keys(buildStyle(base).sources)).not.toContain("roads");
+    expect(Object.keys(buildStyle({ ...base, roads }).sources)).toContain("roads");
+    // Roads can be asked about while their use is not coloured.
+    expect(layer({ roads: { ...roads, use: false } }, "car-road-forward")).toBeDefined();
+  });
+
+  it("look different when nobody came by and when nothing is known", () => {
+    expect(layer({ roads }, "car-road")?.paint).not.toHaveProperty("line-dasharray");
+    expect(layer({ roads: { ...roads, known: false } }, "car-road")?.paint).toHaveProperty(
+      "line-dasharray",
+    );
+  });
+
+  it("use no red, not for the busiest road either, and fade the railways", () => {
+    for (const theme of ["light", "dark"] as const) {
+      for (const color of palettes[theme].carUse) {
+        const [red, , blue] = [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16));
+        expect(blue).toBeGreaterThan(red ?? 255);
+      }
+    }
+    expect(layer({ roads }, "rail")?.paint).toMatchObject({ "line-opacity": 0.25 });
+  });
+
+  it("tell the directions apart when clicked", () => {
+    expect(toSelection("car-road-forward", {}, 7)).toEqual({ kind: "car_road", edge: 14 });
+    expect(toSelection("car-road-backward", {}, 7)).toEqual({ kind: "car_road", edge: 15 });
+    expect(toSelection("car-road-forward", {}, undefined)).toBeNull();
+  });
+
+  it("select a segment by its number and mark what lies behind a car", () => {
+    expect(
+      layer({ roads: { ...roads, selectedEdge: 15 } }, "selected-car-road-line"),
+    ).toMatchObject({ filter: ["==", ["id"], 7] });
+    const journey: FeatureCollection = { type: "FeatureCollection", features: [] };
+    expect(layer({ journey }, "journey-done")?.paint).toHaveProperty("line-dasharray");
+  });
+});
+
+describe("the way of a selected journey", () => {
+  const journey: FeatureCollection = { type: "FeatureCollection", features: [] };
+  const paints = (journeyColor: string | null) =>
+    buildStyle({ ...base, journey, journeyColor }).layers.flatMap((layer) =>
+      layer.id.startsWith("journey-") && layer.type === "line" ? [layer.paint?.["line-color"]] : [],
+    );
+
+  it("has the colour of its line on top of the yellow of the selection", () => {
+    const colors = paints("#009fe3");
+    expect(colors.at(-1)).toBe("#009fe3");
+    expect(colors).toContain("#ffd500");
+  });
+
+  it("is yellow for a walk", () => {
+    expect(paints(null).at(-1)).toBe("#ffd500");
+  });
+});
+
 describe("map style", () => {
   it.each<[string, Partial<MapStyleState>]>([
     ["the default map", {}],
     ["every layer in the dark theme", { theme: "dark", visible: everything }],
     ["a selected motorway", { selectedId: "road:A1" }],
+    ["a selected street", { selectedId: "street:4711" }],
     ["the fallback map", { fallback: true }],
+    ["the population with trips", { population: { measure: "present" }, flows }],
+    ["a selected journey", { journey: flows, journeyColor: "#009fe3" }],
+    ["the comparison in the dark theme", { theme: "dark", population: { measure: "change" } }],
+    [
+      "simulated cars",
+      { roads: { use: true, known: false, area: ["canton:19"], selectedEdge: 15, queues: flows } },
+    ],
   ])("is valid for %s", (_name, change) => {
     const style = buildStyle({ ...base, ...change });
     expect(validateStyleMin(style)).toEqual([]);
@@ -62,8 +154,20 @@ describe("map style", () => {
     expect(hosts({ ...base, visible: everything })).toContain("https://wmts.geo.admin.ch");
   });
 
+  it("never draws generalised roads and detailed streets at the same zoom", () => {
+    const layers = buildStyle({ ...base, visible: everything }).layers;
+    const highest = layers.flatMap((layer) =>
+      "source-layer" in layer && layer["source-layer"] === "road" ? [layer.maxzoom ?? 24] : [],
+    );
+    const lowest = layers.flatMap((layer) =>
+      "source-layer" in layer && layer["source-layer"] === "street" ? [layer.minzoom ?? 0] : [],
+    );
+    expect(Math.max(...highest)).toBe(Math.min(...lowest));
+  });
+
   it("can hit-test every interactive layer", () => {
-    const ids = buildStyle(base).layers.map((layer) => layer.id);
+    const roads = { use: true, known: true, area: [], selectedEdge: null, queues: null };
+    const ids = buildStyle({ ...base, roads }).layers.map((layer) => layer.id);
     expect(ids).toEqual(expect.arrayContaining([...PICK_ORDER]));
   });
 });
@@ -91,6 +195,20 @@ describe("clicking a map feature", () => {
       id: "road:A1",
     });
     expect(toSelection("rail", rail)?.kind).toBe("rail_segment");
+  });
+
+  it("selects a street by its number and a numbered one as the whole road", () => {
+    const street = { kind: "narrow", name: "Weite Gasse", surface: "hard" };
+    expect(toSelection("street", street, 4711)).toEqual({
+      kind: "street",
+      street: { id: 4711, ...street },
+    });
+    expect(toSelection("street", { ...street, ref: "H3" }, 4711)).toEqual({
+      kind: "entity",
+      id: "road:H3",
+    });
+    expect(toSelection("path", { kind: "path" }, 1)?.kind).toBe("street");
+    expect(toSelection("path", { kind: "hyperloop" }, 1)).toBeNull();
   });
 
   it("ignores features that have nothing to show", () => {

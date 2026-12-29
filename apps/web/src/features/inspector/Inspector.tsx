@@ -7,8 +7,10 @@ import type {
   RailSegment,
   Selection,
   Stop,
+  Street,
 } from "../../domain/contracts";
 import { describe, displayName } from "../../domain/describe";
+import type { Encoding } from "../mobility/encoding";
 import type { Playback, TripRef } from "../mobility/playback";
 import { StationBoard } from "../mobility/ui/StationBoard";
 import { capitalise, formatCount, formatDate, formatMeasure } from "../../domain/format";
@@ -16,6 +18,7 @@ import { capitalise, formatCount, formatDate, formatMeasure } from "../../domain
 type Props = {
   selection: PlaceSelection;
   playback: Playback;
+  encoding: Encoding;
   onSelectTrip: (trip: TripRef) => void;
   atlas: Atlas | null;
   catalog: Catalog | null;
@@ -23,10 +26,12 @@ type Props = {
   onLocate: (entity: Entity) => void;
   onClose: () => void;
   headingRef: Ref<HTMLHeadingElement>;
+  /** The modelled population of a territory, or a way to it. */
+  population?: (territory: Entity) => ReactNode;
 };
 
-/** Trips have a view of their own, `TripDetails`. */
-export type PlaceSelection = Exclude<Selection, { kind: "trip" }>;
+/** Whatever moves, and the roads of the simulated cars, have views of their own. */
+export type PlaceSelection = Exclude<Selection, { kind: "trip" | "person" | "car" | "car_road" }>;
 
 type Fact = { label: string; value: ReactNode; note?: string | undefined };
 
@@ -41,9 +46,10 @@ type Content = {
 };
 
 const RELATED_LIMIT = 6;
+const TERRITORIES: ReadonlySet<Entity["kind"]> = new Set(["country", "canton", "municipality"]);
 
 export function Inspector(props: Props) {
-  const { selection, playback, atlas, catalog, headingRef } = props;
+  const { selection, playback, encoding, atlas, catalog, headingRef, population } = props;
   const { onSelect, onSelectTrip, onLocate, onClose } = props;
   const entity = selection.kind === "entity" ? atlas?.get(selection.id) : undefined;
   const content = describeSelection(selection, entity, atlas, catalog, onSelect);
@@ -66,9 +72,11 @@ export function Inspector(props: Props) {
           key={stopNumber}
           playback={playback}
           number={stopNumber}
+          encoding={encoding}
           onSelect={onSelectTrip}
         />
       )}
+      {entity && TERRITORIES.has(entity.kind) && population?.(entity)}
       <dl className="facts">
         {content.facts.map((fact) => (
           <div key={fact.label}>
@@ -172,6 +180,7 @@ function describeSelection(
 ): Content | null {
   if (selection.kind === "rail_segment") return describeRail(selection.segment);
   if (selection.kind === "stop") return describeStop(selection.stop);
+  if (selection.kind === "street") return describeStreet(selection.street);
   if (!entity || !atlas) return null;
 
   const base = {
@@ -371,6 +380,46 @@ function describeStop(stop: Stop): Content {
       ...optional("Stop number", stop.id.slice("stop:".length)),
     ],
     datasetId: "bav.haltestellen-oev",
+    classification: "official",
+  };
+}
+
+/** Class and width as in the object catalogue of swissTLM3D. */
+const STREET_KIND: Record<Street["kind"], [name: string, width?: string]> = {
+  motorway: ["Motorway"],
+  expressway: ["Expressway"],
+  ramp: ["Motorway access"],
+  service: ["Motorway service road"],
+  wide: ["Wide road", "Over 8.2 m"],
+  medium: ["Road", "6.2 to 8.2 m"],
+  street: ["Street", "4.2 to 6.2 m"],
+  narrow: ["Narrow street", "2.8 to 4.2 m"],
+  square: ["Way across a square or car park"],
+  connector: ["Link between two streets"],
+  provisional: ["Way reported by the canton"],
+  track: ["Track", "1.8 to 2.8 m"],
+  path: ["Path", "Under 1.8 m"],
+  unmarked: ["Signposted route without a visible path"],
+};
+const IMPORTANCE = { motorway: "Motorway network", through: "Through road", link: "Link road" };
+
+function describeStreet(street: Street): Content {
+  const [name, width] = STREET_KIND[street.kind];
+  return {
+    title: street.name ?? name,
+    subtitle: street.name ? name : "Mapped street or path",
+    facts: [
+      { label: "Name", value: street.name ?? "Not published" },
+      { label: "Width class", value: width ?? "Not published" },
+      {
+        label: "Surface",
+        value: street.surface ? capitalise(street.surface) : "Not published",
+      },
+      ...optional("Structure", street.structure && capitalise(street.structure)),
+      ...optional("Importance", street.importance && IMPORTANCE[street.importance]),
+    ],
+    remark: "Shown because it is mapped. That does not mean everybody may use it.",
+    datasetId: "swisstopo.swisstlm3d",
     classification: "official",
   };
 }

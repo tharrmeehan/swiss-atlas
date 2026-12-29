@@ -3,12 +3,14 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TransitManifest } from "../../src/domain/contracts";
+import { Encoding } from "../../src/features/mobility/encoding";
 import { Playback, type TripRef } from "../../src/features/mobility/playback";
 import { PlaybackBar } from "../../src/features/mobility/ui/PlaybackBar";
 import { StationBoard } from "../../src/features/mobility/ui/StationBoard";
 import { TripDetails } from "../../src/features/mobility/ui/TripDetails";
 import { catalog } from "../published";
 import { encodeFeed, LINE, STOPS } from "./feed";
+import { color, line, registry } from "./registry";
 
 const gap = { stops: [0, 1, 2], legs: [LINE.legs[0] ?? null, null] };
 const times: [number, number][] = [
@@ -51,6 +53,13 @@ const manifest: TransitManifest = {
     },
   ],
 };
+
+/** The scheduled line has a colour that needs another text, the one on request has none. */
+const encoding = new Encoding(
+  "line",
+  registry([line("R", { color: color({ background: "#f39200" }) }), line("Q")]),
+  "light",
+);
 
 let playback: Playback;
 
@@ -142,7 +151,9 @@ describe("playback bar", () => {
 
 describe("station board", () => {
   const board = (number: number, onSelect: (trip: TripRef) => void = () => undefined) =>
-    render(<StationBoard playback={playback} number={number} onSelect={onSelect} />);
+    render(
+      <StationBoard playback={playback} number={number} encoding={encoding} onSelect={onSelect} />,
+    );
   const lines = () => screen.queryAllByRole("listitem").map((item) => item.textContent);
 
   it("lists departures from the simulated time and opens one", async () => {
@@ -151,6 +162,12 @@ describe("station board", () => {
     expect(lines()).toEqual(["08:00S1Cestadt", "08:10Q9TaxiOnly on request", "08:20S1Ausland"]);
     await userEvent.click(screen.getAllByRole("listitem")[0]?.firstElementChild ?? document.body);
     expect(onSelect.mock.lastCall?.[0]).toMatchObject({ mode: "rail", day: 0 });
+  });
+
+  it("shows lines in their colours, and those without one as an outline", () => {
+    board(8500001);
+    expect(screen.getAllByText("S1")[0]).toHaveStyle({ background: "#f39200", color: "#000000" });
+    expect(screen.getByText("Q9")).toHaveAttribute("data-missing", "true");
   });
 
   it("moves on with the simulated time", () => {
@@ -199,6 +216,7 @@ describe("trip details", () => {
         journey={journey}
         atlas={null}
         catalog={catalog}
+        encoding={encoding}
         following={false}
         onFollow={nothing}
         onShowRoute={nothing}
@@ -234,7 +252,20 @@ describe("trip details", () => {
     show(0);
     expect(screen.getByText("Position").nextElementSibling).toHaveTextContent("Estimated");
     const links = screen.getAllByRole("link").map((link) => link.textContent);
-    expect(links).toEqual(["Timetable 2027 (GTFS)", "Railway network (Schienennetz)"]);
+    expect(links).toEqual([
+      "Zürcher Verkehrsverbund ZVV and Verkehrsbetriebe Zürich, through Open Data Zürich",
+      "Timetable 2027 (GTFS)",
+      "Railway network (Schienennetz)",
+    ]);
+  });
+
+  it("gives the published colours exactly and says what was changed for reading", () => {
+    show(0);
+    const fact = screen.getByText("Line colour").nextElementSibling;
+    expect(fact).toHaveTextContent("#f39200");
+    expect(fact).toHaveTextContent("#ffffff");
+    expect(fact).toHaveTextContent("Official");
+    expect(fact).toHaveTextContent("Shown with another text colour");
   });
 
   it("explains a hidden vehicle instead of offering to follow it", () => {

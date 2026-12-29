@@ -3,7 +3,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { TRANSIT_MODES, transitManifestSchema, type TransitMode } from "../../src/domain/contracts";
+import {
+  colorRegistrySchema,
+  TRANSIT_MODES,
+  transitManifestSchema,
+  type TransitMode,
+} from "../../src/domain/contracts";
+import { serviceGroup } from "../../src/features/mobility/categories";
+import { LineColors } from "../../src/features/mobility/data/colors";
+import { Encoding } from "../../src/features/mobility/encoding";
 import { parseTimetable, type Timetable } from "../../src/features/mobility/data/timetable";
 import { StopIndex } from "../../src/features/mobility/engine/board";
 import { emptySnapshot, Evaluator } from "../../src/features/mobility/engine/evaluate";
@@ -85,5 +93,51 @@ describe("published timetable", () => {
     const board = index.next(8503000, "departures", calendar, calendar.at(day, 7, 42), 3_600_000);
     expect(board.length).toBeGreaterThan(60);
     expect(board.some(({ route }) => route.name.startsWith("IC"))).toBe(true);
+  });
+});
+
+describe("published line colours", () => {
+  const lines = new LineColors(
+    colorRegistrySchema.parse(JSON.parse(file("colors.json").toString())),
+  );
+
+  it("belong to the timetable and know every route of it", () => {
+    expect(lines.registry.feedVersion).toBe(manifest.feedVersion);
+    for (const { mode, routes, agencies } of Object.values(timetables)) {
+      for (const route of routes) {
+        const line = lines.line(route.id);
+        expect(line).toMatchObject({ mode, label: route.name, agency: agencies[route.agency] });
+      }
+    }
+  });
+
+  it("name their sources in the catalog", () => {
+    const known = new Set(catalog.datasets.map(({ id }) => id));
+    for (const { color } of lines.registry.lines)
+      if (color) expect(known).toContain(color.datasetId);
+    for (const { datasetId } of lines.registry.sources) expect(known).toContain(datasetId);
+  });
+
+  it("reach the map unchanged", () => {
+    const encoding = new Encoding("line", lines, "dark");
+    const tram4 = timetables.tram.routes.find(
+      ({ name, agency }) =>
+        name === "4" && timetables.tram.agencies[agency] === "Verkehrsbetriebe Zürich",
+    )!;
+    // Read by hand from routes.txt of the ZVV: 11296F on it FFFFFF.
+    expect(encoding.paint(tram4, "tram")).toMatchObject({ fill: "#11296f", text: "#ffffff" });
+    const row = timetables.tram.routes.indexOf(tram4);
+    expect(encoding.fills(timetables.tram)[row * 2]).toBe(0x11296f);
+  });
+
+  it("sort every category of the timetable into a group", () => {
+    const special = new Set(["EXT", "AG", "ZUG"]);
+    const codes = new Set(
+      Object.values(timetables).flatMap(({ routes }) => routes.map((r) => r.category)),
+    );
+    const unknown = [...codes].filter(
+      (code) => serviceGroup(code) === "other" && !special.has(code),
+    );
+    expect(unknown).toEqual([]);
   });
 });

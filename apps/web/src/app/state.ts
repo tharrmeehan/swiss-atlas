@@ -1,20 +1,72 @@
-import type { Selection } from "../domain/contracts";
+import type { Activity, Selection } from "../domain/contracts";
 import {
   defaultOpacities,
   defaultVisibility,
+  LAYER_IDS,
+  SERVICE_LAYERS,
   type LayerId,
   type Opacities,
   type Tileset,
 } from "../features/layers/registry";
 import type { Theme } from "../features/map/palette";
+import { DEFAULT_COLOR_MODE, type ColorMode } from "../features/mobility/encoding";
+import type { Measure } from "../features/population/measures";
+import type { RunName } from "../features/roads/engine/drives";
 
 export type MapStatus = "loading" | "ready" | "unsupported";
+
+/** Trips to show, by purpose. */
+export type FlowChoice = "none" | "all" | Exclude<Activity, "home">;
+
+export type PopulationState = {
+  /** The map shows the fictional population instead of the layers of the atlas. */
+  open: boolean;
+  measure: Measure;
+  flows: FlowChoice;
+  /** Scheduled vehicles on top of the population. */
+  vehicles: boolean;
+  /** Residents on foot, where their ways are known. */
+  walkers: boolean;
+};
+
+export const defaultPopulation: PopulationState = {
+  open: false,
+  measure: "present",
+  flows: "all",
+  vehicles: false,
+  walkers: true,
+};
+
+export type RoadsState = {
+  /** The map shows simulated cars. Never open together with the population. */
+  open: boolean;
+  run: RunName;
+  /** Colour roads by the number of cars. */
+  use: boolean;
+  cars: boolean;
+  /** Scheduled vehicles and fictional walkers on top of the cars. */
+  vehicles: boolean;
+  walkers: boolean;
+};
+
+export const defaultRoads: RoadsState = {
+  open: false,
+  run: "free",
+  use: true,
+  cars: true,
+  vehicles: false,
+  walkers: false,
+};
 
 export type AppState = {
   theme: Theme;
   visible: Record<LayerId, boolean>;
   opacity: Opacities;
+  /** What the colours of vehicles mean. */
+  colorBy: ColorMode;
   selection: Selection | null;
+  population: PopulationState;
+  roads: RoadsState;
   mapStatus: MapStatus;
   /** Tile sources that failed since the last retry. */
   failed: readonly Tileset[];
@@ -24,7 +76,10 @@ export type Action =
   | { type: "select"; selection: Selection | null }
   | { type: "toggle-layer"; id: LayerId }
   | { type: "set-opacity"; id: LayerId; value: number }
+  | { type: "color-by"; mode: ColorMode }
   | { type: "reset-layers" }
+  | { type: "population"; change: Partial<PopulationState> }
+  | { type: "roads"; change: Partial<RoadsState> }
   | { type: "set-theme"; theme: Theme }
   | { type: "map-status"; status: MapStatus }
   | { type: "source-failed"; tileset: Tileset }
@@ -44,7 +99,26 @@ export function reducer(state: AppState, action: Action): AppState {
     case "set-opacity":
       return { ...state, opacity: { ...state.opacity, [action.id]: action.value } };
     case "reset-layers":
-      return { ...state, visible: defaultVisibility, opacity: defaultOpacities };
+      return {
+        ...state,
+        visible: defaultVisibility,
+        opacity: defaultOpacities,
+        colorBy: DEFAULT_COLOR_MODE,
+      };
+    case "color-by":
+      return { ...state, colorBy: action.mode };
+    case "population":
+      return {
+        ...state,
+        population: { ...state.population, ...action.change },
+        ...(action.change.open ? { roads: { ...state.roads, open: false } } : {}),
+      };
+    case "roads":
+      return {
+        ...state,
+        roads: { ...state.roads, ...action.change },
+        ...(action.change.open ? { population: { ...state.population, open: false } } : {}),
+      };
     case "set-theme":
       return { ...state, theme: action.theme };
     case "map-status":
@@ -56,4 +130,35 @@ export function reducer(state: AppState, action: Action): AppState {
     case "retry-sources":
       return { ...state, failed: [] };
   }
+}
+
+/**
+ * Kept under the fictional population and the simulated cars. For the population, at national scale the style leaves only borders, water and
+ * names of them; the rest appears at town level, where the colours of the communes fade.
+ */
+const UNDER_POPULATION: ReadonlySet<LayerId> = new Set([
+  "cantons",
+  "municipalities",
+  "names",
+  "water",
+  "landcover",
+  "roads",
+  "paths",
+  "rail",
+  "tram",
+  "stations",
+]);
+
+/** Layers the map draws. The switches themselves are left alone, so that closing brings them back. */
+export function shownLayers({ visible, population, roads }: AppState): Record<LayerId, boolean> {
+  if (!population.open && !roads.open) return visible;
+  const services = new Set(SERVICE_LAYERS.map(([layer]) => layer));
+  const kept = (id: LayerId) =>
+    services.has(id)
+      ? (population.open ? population : roads).vehicles
+      : UNDER_POPULATION.has(id) || (roads.open && id === "stops");
+  return Object.fromEntries(LAYER_IDS.map((id) => [id, visible[id] && kept(id)])) as Record<
+    LayerId,
+    boolean
+  >;
 }

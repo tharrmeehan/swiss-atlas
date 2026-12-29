@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { defaultPopulation, defaultRoads } from "../src/app/state";
 import { formatHash, parseHash } from "../src/app/url";
 import { defaultVisibility } from "../src/features/layers/registry";
 
@@ -19,6 +20,54 @@ describe("shareable links", () => {
     expect(parseHash(hash)).toEqual({ trip, time: "2027-01-13T07:42" });
   });
 
+  it("restores the population view and a fictional resident", () => {
+    const population = {
+      open: true,
+      measure: "change" as const,
+      flows: "work" as const,
+      vehicles: true,
+      walkers: false,
+    };
+    const person = { build: "fd4f8384", person: 817 };
+    const hash = formatHash({ person, population });
+    expect(hash).toBe("#sel=person:fd4f8384/817&population=change,work,vehicles,nowalkers");
+    expect(parseHash(hash)).toEqual({ person, population });
+    expect(formatHash({ population: { ...defaultPopulation, open: true } })).toBe(
+      "#population=present",
+    );
+    expect(formatHash({ population: defaultPopulation })).toBe("");
+    expect(parseHash("#population=present,home").population?.flows).toBe("all");
+  });
+
+  it("restores simulated cars, one of them and one direction of a road", () => {
+    const roads = { ...defaultRoads, open: true };
+    expect(formatHash({ roads })).toBe("#roads=free");
+    const changed = { ...roads, run: "limited" as const, use: false, vehicles: true };
+    const car = { build: "63dd95a4", car: 1231 };
+    const hash = formatHash({ car, roads: changed });
+    expect(hash).toBe("#sel=car:63dd95a4/1231&roads=limited,nouse,vehicles");
+    expect(parseHash(hash)).toEqual({ car, roads: changed });
+    const road = { build: "63dd95a4", edge: 37891 };
+    expect(parseHash(formatHash({ road, roads }))).toEqual({ road, roads });
+    expect(formatHash({ roads: defaultRoads })).toBe("");
+    // Among the population, only a run that moves residents is worth a word.
+    const population = { ...defaultPopulation, open: true };
+    expect(formatHash({ population, roads: defaultRoads })).toBe("#population=present");
+    expect(formatHash({ population, roads: { ...defaultRoads, run: "limited" } })).toBe(
+      "#population=present&roads=limited",
+    );
+  });
+
+  it.each([
+    "#roads=jam",
+    "#sel=car:63dd95a4",
+    "#population=everyone",
+    "#sel=person:x",
+    "#sel=person:fd4f8384/-1",
+  ])("ignores the broken link %s", (hash) => {
+    expect(parseHash(hash)).toEqual({});
+  });
+
   it.each(["#sel=trip:20261219/hyperloop/1/2", "#sel=trip:x", "#t=yesterday", "#t=2027-01-13"])(
     "ignores the broken link %s",
     (hash) => {
@@ -31,6 +80,13 @@ describe("shareable links", () => {
       "#sel=canton:2",
     );
     expect(formatHash({ visible: defaultVisibility })).toBe("");
+  });
+
+  it("remembers what colours mean, unless it is the default", () => {
+    expect(formatHash({ colorBy: "category" })).toBe("#color=category");
+    expect(parseHash("#color=category").colorBy).toBe("category");
+    expect(formatHash({ colorBy: "line" })).toBe("");
+    expect(parseHash("#color=rainbow").colorBy).toBeUndefined();
   });
 
   it("can describe a map without any layer", () => {

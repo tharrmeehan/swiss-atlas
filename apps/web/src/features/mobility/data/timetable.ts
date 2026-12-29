@@ -7,7 +7,7 @@
 import { z } from "zod";
 import type { TransitMode } from "../../../domain/contracts";
 import { eventSeconds } from "../engine/profile";
-import { readContainer } from "./container";
+import { readContainer, type Container } from "../../../domain/container";
 
 export const timetableHeaderSchema = z.object({
   schemaVersion: z.literal("1.0"),
@@ -154,13 +154,7 @@ export function parseTimetable(buffer: ArrayBuffer, dayCount: number): Timetable
     },
     routes: header.routes,
     agencies: header.agencies,
-    legs: legShapes(
-      column("legLon"),
-      column("legLat"),
-      column("legSteps"),
-      column("stepLon"),
-      column("stepLat"),
-    ),
+    legs: lineShapes(column, "leg", DEGREE),
     runsOn: (trip, day) =>
       day >= 0 &&
       day < dayCount &&
@@ -169,7 +163,7 @@ export function parseTimetable(buffer: ArrayBuffer, dayCount: number): Timetable
 }
 
 /** Lengths to first rows, with the total at the end. */
-function positions(lengths: Ints): Uint32Array {
+export function positions(lengths: Ints): Uint32Array {
   const first = new Uint32Array(lengths.length + 1);
   for (let index = 0; index < lengths.length; index++) {
     first[index + 1] = first[index]! + lengths[index]!;
@@ -177,7 +171,17 @@ function positions(lengths: Ints): Uint32Array {
   return first;
 }
 
-function legShapes(lon: Ints, lat: Ints, steps: Ints, stepLon: Ints, stepLat: Ints): Legs {
+/** Lines written by `add_lines` in `columns.py`, in parts of a degree. */
+export function lineShapes(
+  column: Container<unknown>["column"],
+  name: string,
+  degree: number,
+): Legs {
+  const lon = column(`${name}Lon`);
+  const lat = column(`${name}Lat`);
+  const steps = column(`${name}Steps`);
+  const stepLon = column("stepLon");
+  const stepLat = column("stepLat");
   const count = lon.length;
   const first = new Uint32Array(count + 1);
   const total = stepLon.length + count;
@@ -197,7 +201,7 @@ function legShapes(lon: Ints, lat: Ints, steps: Ints, stepLon: Ints, stepLat: In
         currentLat += stepLat[step]!;
         step++;
       }
-      const point = mercator(currentLon / DEGREE, currentLat / DEGREE);
+      const point = mercator(currentLon / degree, currentLat / degree);
       x[row] = point.x - ORIGIN.x;
       y[row] = point.y - ORIGIN.y;
       if (index > 0) distance += Math.hypot(x[row]! - x[row - 1]!, y[row]! - y[row - 1]!);

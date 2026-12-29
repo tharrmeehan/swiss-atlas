@@ -2,8 +2,10 @@ import { useMemo, useState } from "react";
 import { TRANSIT_MODES, type TransitMode } from "../../../domain/contracts";
 import { formatDate } from "../../../domain/format";
 import type { BoardKind, BoardRow } from "../engine/board";
+import type { Encoding } from "../encoding";
 import type { Playback, TripRef } from "../playback";
 import { clockTime, MODE_NAME, routeLabel } from "./labels";
+import { LineBadge } from "./LineBadge";
 import { TimetableStatus } from "./TimetableStatus";
 import { useView } from "./useView";
 
@@ -15,11 +17,12 @@ type Props = {
   playback: Playback;
   /** National stop number. */
   number: number;
+  encoding: Encoding;
   onSelect: (trip: TripRef) => void;
 };
 
 /** Scheduled departures and arrivals from the simulated time on. */
-export function StationBoard({ playback, number, onSelect }: Props) {
+export function StationBoard({ playback, number, encoding, onSelect }: Props) {
   const calendar = useView(playback, (view) => view.calendar);
   const modes = useView(playback, (view) => view.modes);
   const latestMinute = useView(playback, (view) => view.manifest?.latestMinute ?? 0);
@@ -99,7 +102,9 @@ export function StationBoard({ playback, number, onSelect }: Props) {
                 >
                   <time>{clockTime(calendar, row.time)}</time>
                   <span className="board-line" data-mode={row.mode}>
-                    {routeLabel(row.route, row.mode)}
+                    <LineBadge paint={encoding.paint(row.route, row.mode)}>
+                      {routeLabel(row.route, row.mode)}
+                    </LineBadge>
                   </span>
                   <span className="board-place">
                     {kind === "arrivals" && "from "}

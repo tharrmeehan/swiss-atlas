@@ -1,24 +1,37 @@
 import { useEffect, useRef } from "react";
 import type { Catalog, Dataset } from "../../domain/contracts";
+import type { Theme } from "../map/palette";
+import type { LineColors } from "../mobility/data/colors";
 import type { Playback } from "../mobility/playback";
+import { ColorCatalog } from "../mobility/ui/ColorCatalog";
 import { Coverage } from "../mobility/ui/Coverage";
 import { formatCount, formatDate } from "../../domain/format";
 
 type Props = {
   playback: Playback;
+  lines: LineColors | null;
+  theme: Theme;
   open: boolean;
+  /** Open at the colours of the lines. */
+  atColors: boolean;
   catalog: Catalog | null;
   error: string | null;
   onRetry: () => void;
   onClose: () => void;
 };
 
-export function SourcesDialog({ playback, open, catalog, error, onRetry, onClose }: Props) {
+export function SourcesDialog(props: Props) {
+  const { playback, lines, theme, open, atColors, catalog, error, onRetry, onClose } = props;
   const dialog = useRef<HTMLDialogElement>(null);
+  const colors = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (open) dialog.current?.showModal();
     else dialog.current?.close();
-  }, [open]);
+    if (!open || !atColors) return;
+    // Opening a dialog moves the focus to its first button, so this has to come afterwards.
+    colors.current?.scrollIntoView({ block: "start" });
+    colors.current?.focus({ preventScroll: true });
+  }, [open, atColors]);
 
   return (
     <dialog
@@ -43,9 +56,14 @@ export function SourcesDialog({ playback, open, catalog, error, onRetry, onClose
         <p>
           Swiss Atlas is an independent project. It shows fixed snapshots of open data. Vehicles
           move as the official timetable plans them: their positions are calculated, not measured,
-          and there are no delays, cancellations or passenger numbers.
+          and there are no delays, cancellations or passenger numbers. The Population view uses
+          aggregate statistics to create fictional households. Their trips are estimates,
+          independent of the timetable. In a few communes, some of these trips follow streets as
+          walks; no real person was observed. The Roads view lets a part of them drive simulated
+          cars in one region. They are neither counted nor tracked, and there is no traffic data.
         </p>
         {open && <Coverage playback={playback} />}
+        {open && lines && <ColorCatalog {...{ lines, catalog, theme }} headingRef={colors} />}
         {error !== null && (
           <div role="alert">
             <p>The source list could not be loaded.</p>

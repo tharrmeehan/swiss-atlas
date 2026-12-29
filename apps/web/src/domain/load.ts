@@ -11,12 +11,15 @@ export class DataError extends Error {
   override name = "DataError";
 }
 
+/** `until` holds back a file that has arrived, for example until the map is complete. */
 export async function load<T extends z.ZodType>(
   file: string,
   schema: T,
   signal: AbortSignal,
+  until?: Promise<void>,
 ): Promise<z.infer<T>> {
-  const response = await fetch(dataUrl(file), { signal });
+  const response = await fetch(dataUrl(file), { signal, priority: until ? "low" : "auto" });
+  await until;
   if (!response.ok) throw new DataError(`${file} returned HTTP ${response.status}`);
   const parsed = schema.safeParse(await response.json());
   if (!parsed.success) {

@@ -17,9 +17,18 @@ export default tseslint.config(
     // These files walk typed arrays by row. The compiler types every read as possibly missing, and
     // checking each one would cost time in the frame loop without a case it could catch.
     files: [
+      "src/domain/container.ts",
       "src/features/mobility/{data,engine,rendering}/**/*.ts",
       "src/features/mobility/playback.ts",
-      "tests/mobility/**/*.ts",
+      "src/features/population/{data,engine,rendering}/**/*.ts",
+      "src/features/population/{measures,model}.ts",
+      "src/features/walking/{data,engine,rendering}/**/*.ts",
+      "src/features/walking/model.ts",
+      "src/features/roads/{data,engine,rendering}/**/*.ts",
+      "src/features/roads/model.ts",
+      "src/features/roads/ui/CarDetails.tsx",
+      "tests/{mobility,population,walking,roads}/**/*.ts",
+      "tests/roads/ui.test.tsx",
     ],
     rules: { "@typescript-eslint/no-non-null-assertion": "off" },
   },

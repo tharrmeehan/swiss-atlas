@@ -1,4 +1,4 @@
-import { useMemo, useState, type KeyboardEvent } from "react";
+import { useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import { formatCount, formatDate } from "../../../domain/format";
 import { TRANSIT_MODES, type TransitMode } from "../../../domain/contracts";
 import { activity, ACTIVITY_MINUTES } from "../engine/board";
@@ -22,9 +22,11 @@ type Props = {
   playback: Playback;
   /** Modes switched on in the layer panel. The activity curve follows them. */
   shown: ReadonlySet<TransitMode>;
+  /** What another view shows at this time. Replaces the curve and the label of the timetable. */
+  other?: { label: ReactNode; curve: ReactNode } | undefined;
 };
 
-export function PlaybackBar({ playback, shown }: Props) {
+export function PlaybackBar({ playback, shown, other }: Props) {
   const view = useView(playback, (current) => current);
   const { calendar, manifest } = view;
   if (!calendar || !manifest) {
@@ -49,7 +51,7 @@ export function PlaybackBar({ playback, shown }: Props) {
       </section>
     );
   }
-  return <Controls {...{ playback, shown, view, calendar, manifest }} />;
+  return <Controls {...{ playback, shown, other, view, calendar, manifest }} />;
 }
 
 type ControlsProps = Props & {
@@ -58,7 +60,7 @@ type ControlsProps = Props & {
   manifest: NonNullable<PlaybackView["manifest"]>;
 };
 
-function Controls({ playback, shown, view, calendar, manifest }: ControlsProps) {
+function Controls({ playback, shown, other, view, calendar, manifest }: ControlsProps) {
   const [refused, setRefused] = useState(false);
   const { instant, playing, speed } = view;
   const day = calendar.dayAt(instant);
@@ -137,9 +139,11 @@ function Controls({ playback, shown, view, calendar, manifest }: ControlsProps) 
             ))}
           </select>
         </label>
+        {/* A model of a typical day has no "now". */}
         <button
           type="button"
           className="text-button"
+          hidden={other !== undefined && shown.size === 0}
           disabled={!view.coversToday}
           title="The timetable at the current clock time. This is not live data."
           onClick={() => {
@@ -159,11 +163,20 @@ function Controls({ playback, shown, view, calendar, manifest }: ControlsProps) 
           Reset
         </button>
         <p className="playback-label">
-          <strong>Scheduled playback</strong> · estimated positions
+          {other?.label}
+          {(!other || shown.size > 0) && (
+            <span>
+              <strong>Scheduled playback</strong> · estimated positions
+            </span>
+          )}
         </p>
       </div>
       <div className="timeline">
-        <ActivityCurve playback={playback} shown={shown} day={day} view={view} />
+        {other ? (
+          other.curve
+        ) : (
+          <ActivityCurve playback={playback} shown={shown} day={day} view={view} />
+        )}
         <input
           type="range"
           aria-label="Time of day"

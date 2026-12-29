@@ -1,10 +1,12 @@
 import { useId } from "react";
 import type { AppState } from "../../app/state";
 import type { Playback } from "../mobility/playback";
+import { ColorLegend, type ColorControl } from "../mobility/ui/ColorLegend";
 import { useView } from "../mobility/ui/useView";
 import type { TransitMode } from "../../domain/contracts";
 import { formatCount } from "../../domain/format";
 import { DENSITY_BREAKS, palettes, type Palette } from "../map/palette";
+import type { Encoding } from "../mobility/encoding";
 import { layers, type LayerDefinition, type LayerId } from "./registry";
 import { Swatch } from "./Swatch";
 
@@ -12,8 +14,7 @@ type Props = {
   state: AppState;
   playback: Playback;
   zoom: number;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  color: ColorControl;
   onToggle: (id: LayerId) => void;
   onOpacity: (id: LayerId, value: number) => void;
   onReset: () => void;
@@ -22,49 +23,35 @@ type Props = {
 const GROUPS = ["Services", "Geography", "Networks", "Environment"] as const;
 
 /** Legend and layer switches in one: every row shows the symbol exactly as the map draws it. */
-export function LayerPanel({ state, playback, zoom, open, onOpenChange, ...actions }: Props) {
+export function LayerPanel({ state, playback, zoom, color, ...actions }: Props) {
   const colors = palettes[state.theme];
   return (
-    <section className="layers" aria-label="Map layers" data-open={open}>
-      <button
-        type="button"
-        className="sheet-handle"
-        aria-expanded={open}
-        aria-controls="layer-list"
-        onClick={() => {
-          onOpenChange(!open);
-        }}
-      >
-        Map layers
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <path d="m5 12.5 5-5 5 5" className="stroke" />
-        </svg>
+    <>
+      {GROUPS.map((group) => (
+        <fieldset key={group}>
+          <legend>{group}</legend>
+          {layers
+            .filter((layer) => layer.group === group)
+            .map((layer) => (
+              <LayerRow
+                key={layer.id}
+                layer={layer}
+                playback={playback}
+                state={state}
+                zoom={zoom}
+                colors={colors}
+                encoding={color.encoding}
+                onToggle={actions.onToggle}
+                onOpacity={actions.onOpacity}
+              />
+            ))}
+          {group === "Services" && <ColorLegend control={color} />}
+        </fieldset>
+      ))}
+      <button type="button" className="text-button" onClick={actions.onReset}>
+        Restore default layers
       </button>
-      <div id="layer-list" className="layer-list">
-        {GROUPS.map((group) => (
-          <fieldset key={group}>
-            <legend>{group}</legend>
-            {layers
-              .filter((layer) => layer.group === group)
-              .map((layer) => (
-                <LayerRow
-                  key={layer.id}
-                  layer={layer}
-                  playback={playback}
-                  state={state}
-                  zoom={zoom}
-                  colors={colors}
-                  onToggle={actions.onToggle}
-                  onOpacity={actions.onOpacity}
-                />
-              ))}
-          </fieldset>
-        ))}
-        <button type="button" className="text-button" onClick={actions.onReset}>
-          Restore default layers
-        </button>
-      </div>
-    </section>
+    </>
   );
 }
 
@@ -74,11 +61,13 @@ type RowProps = {
   state: AppState;
   zoom: number;
   colors: Palette;
+  encoding: Encoding;
   onToggle: (id: LayerId) => void;
   onOpacity: (id: LayerId, value: number) => void;
 };
 
-function LayerRow({ layer, playback, state, zoom, colors, onToggle, onOpacity }: RowProps) {
+function LayerRow(props: RowProps) {
+  const { layer, playback, state, zoom, colors, encoding, onToggle, onOpacity } = props;
   const id = useId();
   const on = state.visible[layer.id];
   const mode = typeof layer.source === "object" ? layer.source.timetable : null;
@@ -116,7 +105,12 @@ function LayerRow({ layer, playback, state, zoom, colors, onToggle, onOpacity }:
             </span>
           )}
         </span>
-        <Swatch id={layer.id} colors={colors} />
+        <Swatch
+          id={layer.id}
+          colors={colors}
+          // The shape stands for the mode. Its colour does so only when colours mean the mode.
+          vehicle={mode && encoding.by === "mode" ? colors.vehicles[mode] : colors.textSoft}
+        />
       </label>
       {failed && mode && (
         <button

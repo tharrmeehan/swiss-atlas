@@ -16,13 +16,14 @@ export const LAYER_IDS = [
   "stations",
   "stops",
   "roads",
+  "paths",
   "water",
   "landcover",
   "relief",
 ] as const;
 
 export type LayerId = (typeof LAYER_IDS)[number];
-export type Tileset = "geography" | "landscape" | "mobility" | "relief";
+export type Tileset = "geography" | "landscape" | "mobility" | "streets" | "roads" | "relief";
 
 export type LayerDefinition = {
   id: LayerId;
@@ -122,11 +123,20 @@ export const layers: readonly LayerDefinition[] = [
   },
   {
     id: "roads",
-    label: "Major roads",
+    label: "Roads and streets",
     group: "Networks",
     source: "mobility",
     defaultVisible: true,
     fromZoom: 0,
+  },
+  {
+    id: "paths",
+    label: "Footpaths and tracks",
+    group: "Networks",
+    source: "streets",
+    defaultVisible: true,
+    fromZoom: 13,
+    note: "Mapped, not checked for access",
   },
   {
     id: "water",

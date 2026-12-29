@@ -1,34 +1,41 @@
 import type { Palette } from "../map/palette";
 import type { LayerId } from "./registry";
 
+type Props = {
+  id: LayerId;
+  colors: Palette;
+  /** Fill of the symbol of a service. */
+  vehicle: string;
+};
+
 /** A small sample of the map symbol. Shape differs as well as colour. */
-export function Swatch({ id, colors }: { id: LayerId; colors: Palette }) {
+export function Swatch({ id, colors, vehicle }: Props) {
   return (
     <svg className="swatch" viewBox="0 0 36 18" aria-hidden="true">
       <rect width="36" height="18" rx="2" fill={colors.land} />
-      {symbol(id, colors)}
+      {symbol(id, colors, vehicle)}
     </svg>
   );
 }
 
 /** Drawn heading right, in the shapes `VehicleLayer` uses. */
-function vehicle(path: string, fill: string, colors: Palette) {
+function shape(path: string, fill: string, colors: Palette) {
   return <path d={path} fill={fill} stroke={colors.vehicleCasing} strokeWidth="1.2" />;
 }
 
-function symbol(id: LayerId, colors: Palette) {
+function symbol(id: LayerId, colors: Palette, vehicle: string) {
   const curve = "M0 13C10 13 14 5 24 5h12";
   switch (id) {
     case "trains":
-      return vehicle("M4 5.5h22q5 1 6 3.5-1 2.5-6 3.5H4z", colors.vehicles.rail, colors);
+      return shape("M4 5.5h22q5 1 6 3.5-1 2.5-6 3.5H4z", vehicle, colors);
     case "trams":
-      return vehicle("M10 6h16a3 3 0 0 1 0 6H10a3 3 0 0 1 0-6z", colors.vehicles.tram, colors);
+      return shape("M10 6h16a3 3 0 0 1 0 6H10a3 3 0 0 1 0-6z", vehicle, colors);
     case "buses":
-      return vehicle("M11 5h11l4 4-4 4H11z", colors.vehicles.bus, colors);
+      return shape("M11 5h11l4 4-4 4H11z", vehicle, colors);
     case "ferries":
-      return vehicle("M6 9l12-5 12 5-12 5z", colors.vehicles.ferry, colors);
+      return shape("M6 9l12-5 12 5-12 5z", vehicle, colors);
     case "cableways":
-      return vehicle("M12 13.5 18 3.5l6 10z", colors.vehicles.cableway, colors);
+      return shape("M12 13.5 18 3.5l6 10z", vehicle, colors);
     case "cantons":
       return <path d={curve} fill="none" stroke={colors.border} strokeWidth="1.8" />;
     case "municipalities":
@@ -80,6 +87,13 @@ function symbol(id: LayerId, colors: Palette) {
           <path d="M0 6h36" stroke={colors.road} strokeWidth="5" />
           <path d="M0 6h36" stroke={colors.roadCore} strokeWidth="2.4" />
           <path d="M0 14h36" stroke={colors.road} strokeWidth="1.6" />
+        </>
+      );
+    case "paths":
+      return (
+        <>
+          <path d="M0 6h36" stroke={colors.path} strokeWidth="1.8" />
+          <path d="M0 13h36" stroke={colors.path} strokeWidth="1.6" strokeDasharray="4 2.5" />
         </>
       );
     case "water":

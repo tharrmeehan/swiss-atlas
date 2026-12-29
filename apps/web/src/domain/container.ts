@@ -1,11 +1,11 @@
 /**
- * Reader for the binary timetable files. The writer is `pipelines/geo/src/atlas_geo/transit/export.py`.
+ * Reader for the binary files of the pipeline. The writer is `pipelines/geo/src/atlas_geo/columns.py`.
  *
  * Unpacked, a file is a 32-bit header length, a JSON header, and little-endian arrays. They are used
  * in place, so that 260,000 bus trips cost no parsing and no objects.
  */
 import { z } from "zod";
-import { DataError } from "../../../domain/load";
+import { DataError } from "./load";
 
 const ARRAYS = {
   uint8: Uint8Array,
@@ -26,7 +26,12 @@ const columnSchema = z.object({
 });
 const columnsSchema = z.object({ columns: z.array(columnSchema) });
 
-export type Container<T> = { header: T; column: (name: string) => Column };
+export type Container<T> = {
+  header: T;
+  column: (name: string) => Column;
+  /** For columns a file only has when there is something to say. */
+  has: (name: string) => boolean;
+};
 
 const aligned = (size: number) => Math.ceil(size / 8) * 8;
 
@@ -35,27 +40,28 @@ export function readContainer<T extends z.ZodType>(
   schema: T,
 ): Container<z.infer<T>> {
   const size = buffer.byteLength < 4 ? 0 : new DataView(buffer).getUint32(0, true);
-  if (size === 0 || 4 + size > buffer.byteLength) throw new DataError("timetable file is damaged");
+  if (size === 0 || 4 + size > buffer.byteLength) throw new DataError("data file is damaged");
   const json: unknown = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, size)));
   const header = schema.safeParse(json);
   const listed = columnsSchema.safeParse(json);
   if (!header.success || !listed.success) {
     const issue = (header.error ?? listed.error)?.issues[0];
     throw new DataError(
-      `timetable file does not match the data contract at ${issue?.path.join(".") ?? "root"}`,
+      `data file does not match the data contract at ${issue?.path.join(".") ?? "root"}`,
     );
   }
   const base = aligned(4 + size);
   const columns = new Map(listed.data.columns.map((column) => [column.name, column]));
   return {
     header: header.data,
+    has: (name) => columns.has(name),
     column(name) {
       const entry = columns.get(name);
-      if (!entry) throw new DataError(`timetable file has no column ${name}`);
+      if (!entry) throw new DataError(`data file has no column ${name}`);
       const Type = ARRAYS[entry.type];
       const start = base + entry.offset;
       if (start + entry.length * Type.BYTES_PER_ELEMENT > buffer.byteLength) {
-        throw new DataError(`timetable file ends inside column ${name}`);
+        throw new DataError(`data file ends inside column ${name}`);
       }
       const stored = new Type(buffer, start, entry.length);
       return entry.delta ? cumulative(stored) : stored;
@@ -75,6 +81,6 @@ function cumulative(steps: Column): Uint32Array {
 
 /** Files are gzipped by the pipeline, because hosts do not compress unknown types. */
 export async function unpack(response: Response): Promise<ArrayBuffer> {
-  if (!response.body) throw new DataError("timetable file is empty");
+  if (!response.body) throw new DataError("data file is empty");
   return new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
 }

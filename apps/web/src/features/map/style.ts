@@ -17,7 +17,24 @@ import type {
 import type { FeatureCollection } from "geojson";
 import { dataUrl } from "../../domain/load";
 import type { LayerId, Opacities } from "../layers/registry";
+import type { Measure } from "../population/measures";
 import { DENSITY_BREAKS, palettes, type Palette, type Theme } from "./palette";
+
+/**
+ * Simulated cars. How many came along each road is not part of the style: it changes all the time and
+ * reaches the map as feature states `forward` and `backward`, classes from 0 to 4.
+ */
+export type RoadStyle = {
+  /** Colour roads by use. */
+  use: boolean;
+  /** The use is known. Otherwise roads are dashed, because an empty one would claim that nobody came. */
+  known: boolean;
+  /** Entities that make up the region. */
+  area: readonly string[];
+  selectedEdge: number | null;
+  /** Cars waiting at outlets, one point with a `cars` count each. */
+  queues: FeatureCollection | null;
+};
 
 export type MapStyleState = {
   theme: Theme;
@@ -26,8 +43,18 @@ export type MapStyleState = {
   selectedId: string | null;
   /** Vector tiles are unavailable; draw the simplified cantons instead. */
   fallback: boolean;
-  /** The way and the stops of the selected journey. */
+  /** The way and the stops of the selected journey, or the selected walk with its ends. */
   journey: FeatureCollection | null;
+  /** Colour of the line the journey belongs to. Without one the way is drawn as selected. */
+  journeyColor: string | null;
+  /**
+   * The fictional population. The colour class of each commune is not part of the style: it changes
+   * every simulated minute and reaches the map as feature state `population`.
+   */
+  population: { measure: Measure } | null;
+  /** Trips between communes, see `flowFeatures`. */
+  flows: FeatureCollection | null;
+  roads: RoadStyle | null;
 };
 
 /** Vehicles are drawn below the first label, so that names stay readable. */
@@ -40,13 +67,24 @@ const WATER = ["Atlas Water"];
 const RELIEF_TILES =
   "https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissalti3d-reliefschattierung/default/current/3857/{z}/{x}/{y}.png";
 
+/** Detailed streets take over from the generalised roads at this zoom. Never both at once. */
+const STREET_ZOOM = 11;
+/** With the population open, streets wait until its colours start to fade. */
+const TOWN_ZOOM = 12;
+export const STREET_LAYERS: ReadonlySet<string> = new Set(["street", "track", "path"]);
+
 /** Layers that answer clicks, in the order they win when several lie under the pointer. */
 export const PICK_ORDER = [
   "station",
   "stop",
   "rail",
   "tram",
+  "car-road-forward",
+  "car-road-backward",
   "road",
+  "street",
+  "track",
+  "path",
   "lake",
   "municipality-area",
   "canton-area",
@@ -80,9 +118,12 @@ export function buildStyle(state: MapStyleState): StyleSpecification {
       ...waterLayers(state, colors),
       ...borderLayers(state, colors),
       ...networkLayers(state, colors),
+      ...carRoadLayers(state, colors),
       ...selectionLayers(state, colors),
+      ...flowLayers(state, colors),
       ...journeyLayers(state, colors),
       ...pointLayers(state, colors),
+      ...queueLayers(state, colors),
       ...labelLayers(state, colors),
     ],
   };
@@ -102,6 +143,8 @@ function sources(state: MapStyleState): Record<string, SourceSpecification> {
     geography: tiles("geography"),
     landscape: tiles("landscape"),
     mobility: tiles("mobility"),
+    // Streets have a number of their own instead of a text id, which a million of them can afford.
+    streets: { type: "vector", url: `pmtiles://${dataUrl("streets.pmtiles")}` },
     neighbours: {
       type: "geojson",
       data: {
@@ -114,7 +157,12 @@ function sources(state: MapStyleState): Record<string, SourceSpecification> {
       },
     },
   };
+  // Numbered like the streets.
+  if (state.roads) result.roads = { type: "vector", url: `pmtiles://${dataUrl("roads.pmtiles")}` };
+  if (state.roads?.queues) result.queues = { type: "geojson", data: state.roads.queues };
   if (state.journey) result.journey = { type: "geojson", data: state.journey };
+  // The direction of an arc is a gradient along it, which needs measured lines.
+  if (state.flows) result.flows = { type: "geojson", data: state.flows, lineMetrics: true };
   if (state.fallback) {
     result.fallback = { type: "geojson", data: dataUrl("fallback.geojson"), promoteId: "id" };
   }
@@ -139,7 +187,34 @@ const byZoom = (...stops: number[]): ExpressionSpecification =>
 
 const isSelected = (id: string | null): FilterSpecification => ["==", ["get", "id"], id ?? ""];
 
-function landLayers({ visible, opacity }: MapStyleState, colors: Palette): LayerSpecification[] {
+/** Colour per class of the shown measure. Communes without a value stay as they are. */
+function populationLayers({ population }: MapStyleState, colors: Palette): LayerSpecification[] {
+  if (!population) return [];
+  const steps = population.measure === "change" ? colors.change : colors.density;
+  return [
+    {
+      id: "population",
+      type: "fill",
+      source: "geography",
+      "source-layer": "municipality",
+      maxzoom: 13.5,
+      paint: {
+        "fill-antialias": false,
+        // Where single streets matter, one colour for a whole commune says nothing any more.
+        "fill-opacity": ["interpolate", ["linear"], ["zoom"], TOWN_ZOOM, 1, 13.5, 0],
+        "fill-color": [
+          "match",
+          ["coalesce", ["feature-state", "population"], -1],
+          ...steps.flatMap((color, index) => [index, color]),
+          "rgba(0, 0, 0, 0)",
+        ] as unknown as ExpressionSpecification,
+      },
+    },
+  ];
+}
+
+function landLayers(state: MapStyleState, colors: Palette): LayerSpecification[] {
+  const { visible, opacity } = state;
   return [
     {
       id: "country-shadow",
@@ -202,6 +277,7 @@ function landLayers({ visible, opacity }: MapStyleState, colors: Palette): Layer
         ] as unknown as ExpressionSpecification,
       },
     },
+    ...populationLayers(state, colors),
   ];
 }
 
@@ -255,7 +331,8 @@ function waterLayers({ visible }: MapStyleState, colors: Palette): LayerSpecific
   ];
 }
 
-function borderLayers({ visible }: MapStyleState, colors: Palette): LayerSpecification[] {
+function borderLayers(state: MapStyleState, colors: Palette): LayerSpecification[] {
+  const { visible, population } = state;
   const hover = (strength: number): ExpressionSpecification => [
     "case",
     ["boolean", ["feature-state", "hover"], false],
@@ -280,8 +357,9 @@ function borderLayers({ visible }: MapStyleState, colors: Palette): LayerSpecifi
       type: "fill",
       source: "geography",
       "source-layer": "municipality",
-      minzoom: 8.5,
-      layout: visibility(visible.municipalities),
+      // The population is shown by commune at every zoom, so a click has to find one, too.
+      minzoom: population ? 0 : 8.5,
+      layout: visibility(visible.municipalities || population !== null),
       paint: {
         "fill-color": colors.border,
         "fill-opacity": hover(0.09),
@@ -328,13 +406,126 @@ function borderLayers({ visible }: MapStyleState, colors: Palette): LayerSpecifi
   ];
 }
 
-/** Lines step back while vehicles move on them. */
-const networkOpacity = (vehicles: boolean) => (vehicles ? 0.55 : 1);
+/** Lines step back while something moves on or beside them. */
+const networkOpacity = ({ population, roads }: MapStyleState, busy: boolean) =>
+  // Between coloured roads, red railways would look like jams.
+  roads ? 0.25 : busy || population ? 0.55 : 1;
 
 const NARROW: ExpressionSpecification = ["!=", ["get", "gauge"], "1435 mm"];
 const IN_TUNNEL: ExpressionSpecification = ["case", ["get", "tunnel"], 0.35, 1];
 
-function networkLayers({ visible }: MapStyleState, colors: Palette): LayerSpecification[] {
+/** Under the population, networks only appear at town level, unless vehicles need their lines. */
+const nearZoom = ({ population, visible }: MapStyleState) =>
+  population && !visible.trains ? TOWN_ZOOM : 0;
+
+/** Line widths over zoom 11, 13, 15 and 17 by kind of street. The last one is close to scale. */
+const STREET_WIDTH = {
+  motorway: [2.6, 5, 11, 24],
+  expressway: [2.4, 4.6, 10, 22],
+  ramp: [1, 2.6, 6, 14],
+  wide: [1.4, 3.6, 9, 24],
+  medium: [1, 2.8, 7, 18],
+  street: [0.7, 2, 5.5, 14],
+  other: [0.5, 1.4, 4, 9],
+} as const;
+
+function streetWidth(extra: number): ExpressionSpecification {
+  const { other, ...kinds } = STREET_WIDTH;
+  const at = (index: 0 | 1 | 2 | 3) => [
+    "match",
+    ["get", "kind"],
+    ...Object.entries(kinds).flatMap(([kind, widths]) => [kind, widths[index] + extra]),
+    other[index] + extra,
+  ];
+  return [
+    "interpolate",
+    ["exponential", 1.4],
+    ["zoom"],
+    ...([11, 13, 15, 17] as const).flatMap((zoom, index) => [zoom, at(index as 0 | 1 | 2 | 3)]),
+  ] as unknown as ExpressionSpecification;
+}
+
+const ANY_PATH: ExpressionSpecification = [
+  "in",
+  ["get", "kind"],
+  ["literal", ["track", "path", "unmarked"]],
+];
+const MOTORWAY: ExpressionSpecification = [
+  "in",
+  ["get", "kind"],
+  ["literal", ["motorway", "expressway", "ramp"]],
+];
+const UNDER_GROUND: ExpressionSpecification = [
+  "case",
+  ["==", ["get", "structure"], "tunnel"],
+  0.35,
+  1,
+];
+
+/** Every mapped street and path. What is drawn here says nothing about who may use it. */
+function streetLayers(state: MapStyleState, colors: Palette): LayerSpecification[] {
+  const { visible, population } = state;
+  const street = (id: string, motorway: string, other: string, extra: number) =>
+    ({
+      id,
+      type: "line",
+      source: "streets",
+      "source-layer": "street",
+      minzoom: population ? TOWN_ZOOM : STREET_ZOOM,
+      filter: ["!", ANY_PATH],
+      layout: {
+        ...visibility(visible.roads),
+        "line-join": "round",
+        "line-cap": "round",
+        // Large roads lie on top where they meet small ones.
+        "line-sort-key": [
+          "match",
+          ["get", "kind"],
+          ["motorway", "expressway"],
+          4,
+          ["ramp", "wide"],
+          3,
+          "medium",
+          2,
+          "street",
+          1,
+          0,
+        ],
+      },
+      paint: {
+        "line-color": ["case", MOTORWAY, motorway, other],
+        "line-opacity": UNDER_GROUND,
+        "line-width": streetWidth(extra),
+      },
+    }) satisfies LayerSpecification;
+  const path = (id: string, kinds: string[], dash?: number[]) =>
+    ({
+      id,
+      type: "line",
+      source: "streets",
+      "source-layer": "street",
+      minzoom: 13,
+      filter: ["in", ["get", "kind"], ["literal", kinds]],
+      layout: { ...visibility(visible.paths), "line-join": "round" },
+      paint: {
+        "line-color": colors.path,
+        "line-opacity": UNDER_GROUND,
+        "line-width": byZoom(13, 0.8, 15, 1.5, 17, 3),
+        ...(dash ? { "line-dasharray": dash } : {}),
+      },
+    }) satisfies LayerSpecification;
+  return [
+    path("track", ["track"]),
+    path("path", ["path", "unmarked"], [3, 1.6]),
+    street("street-edge", colors.road, colors.streetEdge, 1.2),
+    street("street", colors.roadCore, colors.street, 0),
+  ];
+}
+
+function networkLayers(state: MapStyleState, colors: Palette): LayerSpecification[] {
+  const { visible, population } = state;
+  const near = nearZoom(state);
+  const roads = population ? ("none" as const) : visibility(visible.roads).visibility;
   const major: FilterSpecification = [
     "in",
     ["get", "road_class"],
@@ -346,7 +537,8 @@ function networkLayers({ visible }: MapStyleState, colors: Palette): LayerSpecif
       type: "line",
       source: "mobility",
       "source-layer": "road",
-      layout: { ...visibility(visible.roads), "line-join": "round", "line-cap": "round" },
+      maxzoom: STREET_ZOOM,
+      layout: { visibility: roads, "line-join": "round", "line-cap": "round" },
       paint: {
         "line-color": colors.road,
         "line-opacity": IN_TUNNEL,
@@ -369,21 +561,23 @@ function networkLayers({ visible }: MapStyleState, colors: Palette): LayerSpecif
       source: "mobility",
       "source-layer": "road",
       minzoom: 8,
+      maxzoom: STREET_ZOOM,
       filter: ["all", major, ["!", ["get", "tunnel"]]],
-      layout: { ...visibility(visible.roads), "line-join": "round", "line-cap": "round" },
+      layout: { visibility: roads, "line-join": "round", "line-cap": "round" },
       paint: { "line-color": colors.roadCore, "line-width": byZoom(8, 0.8, 9, 1.4, 13, 5.5) },
     },
+    ...streetLayers(state, colors),
     {
       id: "tram",
       type: "line",
       source: "mobility",
       "source-layer": "rail",
-      minzoom: 9.5,
+      minzoom: Math.max(9.5, near),
       filter: ["!=", ["get", "network"], "rail"],
       layout: { ...visibility(visible.tram), "line-join": "round" },
       paint: {
         "line-color": colors.tram,
-        "line-opacity": networkOpacity(visible.trams),
+        "line-opacity": networkOpacity(state, visible.trams),
         "line-width": byZoom(9.5, 0.7, 13, 2),
       },
     },
@@ -392,7 +586,7 @@ function networkLayers({ visible }: MapStyleState, colors: Palette): LayerSpecif
       type: "line",
       source: "mobility",
       "source-layer": "rail",
-      minzoom: 8,
+      minzoom: Math.max(8, near),
       filter: ["==", ["get", "network"], "rail"],
       layout: { ...visibility(visible.rail), "line-join": "round" },
       paint: { "line-color": colors.halo, "line-width": byZoom(8, 2.6, 13, 6.5) },
@@ -402,11 +596,12 @@ function networkLayers({ visible }: MapStyleState, colors: Palette): LayerSpecif
       type: "line",
       source: "mobility",
       "source-layer": "rail",
+      minzoom: near,
       filter: ["==", ["get", "network"], "rail"],
       layout: { ...visibility(visible.rail), "line-join": "round", "line-cap": "round" },
       paint: {
         "line-color": colors.rail,
-        "line-opacity": networkOpacity(visible.trains),
+        "line-opacity": networkOpacity(state, visible.trains),
         "line-width": [
           "interpolate",
           ["exponential", 1.4],
@@ -423,7 +618,146 @@ function networkLayers({ visible }: MapStyleState, colors: Palette): LayerSpecif
   ];
 }
 
-function selectionLayers({ selectedId }: MapStyleState, colors: Palette): LayerSpecification[] {
+/** Pixels between the middle of a road and each of its directions, over zoom 9, 13 and 17. */
+const SIDE = [0.9, 1.9, 6] as const;
+
+/**
+ * Roads of the simulated cars, one line per direction. Cars drive on the right, so each direction lies
+ * on its own right-hand side. One-way roads keep to the middle.
+ */
+function carRoadLayers({ roads }: MapStyleState, colors: Palette): LayerSpecification[] {
+  if (!roads) return [];
+  const source = { source: "roads", "source-layer": "car_road" } as const;
+  const area: FilterSpecification = ["in", ["get", "id"], ["literal", [...roads.area]]];
+  const region = (level: "canton" | "municipality"): LayerSpecification => ({
+    id: `car-region-${level}`,
+    type: "line",
+    source: "geography",
+    "source-layer": level,
+    filter: area,
+    layout: { "line-join": "round" },
+    paint: {
+      "line-color": colors.carUse[2],
+      "line-width": byZoom(6, 1.6, 12, 3.5),
+      "line-dasharray": [3, 1.5],
+    },
+  });
+  const offset = (sign: 1 | -1, scale = 1): ExpressionSpecification =>
+    [
+      "interpolate",
+      ["linear"],
+      ["zoom"],
+      ...([9, 13, 17] as const).flatMap((zoom, index) => [
+        zoom,
+        ["case", ["==", ["get", "direction"], "both"], sign * (SIDE[index] ?? 0) * scale, 0],
+      ]),
+    ] as unknown as ExpressionSpecification;
+  const direction = (name: "forward" | "backward"): LayerSpecification => {
+    const level: ExpressionSpecification = ["coalesce", ["feature-state", name], 0];
+    const width = (thin: number, step: number) => ["+", thin, ["*", step, level]];
+    return {
+      id: `car-road-${name}`,
+      type: "line",
+      ...source,
+      minzoom: 8,
+      filter: ["in", ["get", "direction"], ["literal", ["both", name]]],
+      layout: { "line-join": "round" },
+      paint: {
+        "line-color": [
+          "match",
+          level,
+          ...colors.carUse.flatMap((color, index) => [index + 1, color]),
+          colors.carRoad,
+        ] as unknown as ExpressionSpecification,
+        "line-opacity": ["case", [">", level, 0], 1, 0],
+        "line-offset": offset(name === "forward" ? 1 : -1),
+        "line-width": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          9,
+          width(0.6, 0.45),
+          13,
+          width(1.6, 0.7),
+          17,
+          width(5, 1.4),
+        ] as unknown as ExpressionSpecification,
+      },
+    };
+  };
+  const selected = (part: "casing" | "line"): LayerSpecification => {
+    const edge = roads.selectedEdge ?? -1;
+    return {
+      id: `selected-car-road-${part}`,
+      type: "line",
+      ...source,
+      filter: ["==", ["id"], edge >> 1],
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: {
+        "line-color": part === "casing" ? colors.selectCasing : colors.select,
+        "line-offset": offset((edge & 1) === 0 ? 1 : -1, 1.6),
+        "line-width": byZoom(9, part === "casing" ? 5 : 2.6, 17, part === "casing" ? 13 : 9),
+      },
+    };
+  };
+  return [
+    region("canton"),
+    region("municipality"),
+    {
+      id: "car-road",
+      type: "line",
+      ...source,
+      minzoom: 8,
+      layout: { "line-join": "round" },
+      paint: {
+        "line-color": colors.carRoad,
+        "line-opacity": roads.use ? 0.75 : 0.4,
+        "line-width": byZoom(8, 0.4, 13, 1, 17, 2),
+        ...(roads.use && !roads.known ? { "line-dasharray": [2, 3] } : {}),
+      },
+    },
+    // Invisible without the use of roads, but still there for clicks.
+    direction("forward"),
+    direction("backward"),
+    ...(roads.selectedEdge === null ? [] : [selected("casing"), selected("line")]),
+  ];
+}
+
+/** Waiting cars as a number at the place they wait at. No tailback: its length is not modelled. */
+function queueLayers({ roads }: MapStyleState, colors: Palette): LayerSpecification[] {
+  if (!roads?.queues) return [];
+  return [
+    {
+      id: "queue",
+      type: "circle",
+      source: "queues",
+      paint: {
+        "circle-color": colors.halo,
+        "circle-radius": byZoom(8, 7, 14, 12),
+        "circle-stroke-color": colors.standing,
+        "circle-stroke-width": 3,
+      },
+    },
+    {
+      id: "queue-count",
+      type: "symbol",
+      source: "queues",
+      layout: {
+        "text-field": ["to-string", ["get", "cars"]],
+        "text-font": SEMIBOLD,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 8, 10, 14, 14],
+        "text-allow-overlap": true,
+        "text-ignore-placement": true,
+      },
+      paint: { "text-color": colors.text },
+    },
+  ];
+}
+
+function selectionLayers(
+  { selectedId, population }: MapStyleState,
+  colors: Palette,
+): LayerSpecification[] {
   const id = selectedId ?? "";
   const outline = (
     name: string,
@@ -431,12 +765,14 @@ function selectionLayers({ selectedId }: MapStyleState, colors: Palette): LayerS
     sourceLayer: string,
     filter: FilterSpecification,
     width: [number, number],
+    zooms: { minzoom?: number; maxzoom?: number } = {},
   ): LayerSpecification[] =>
     (["casing", "line"] as const).map((part) => ({
       id: `selected-${name}-${part}`,
       type: "line",
       source,
       "source-layer": sourceLayer,
+      ...zooms,
       filter,
       layout: { "line-join": "round", "line-cap": "round" },
       paint: {
@@ -455,13 +791,18 @@ function selectionLayers({ selectedId }: MapStyleState, colors: Palette): LayerS
     source: "geography",
     "source-layer": sourceLayer,
     filter: isSelected(selectedId),
-    paint: { "fill-color": colors.select, "fill-opacity": 0.16, "fill-antialias": false },
+    paint: {
+      "fill-color": colors.select,
+      // A tint would shift the selected commune to another colour class.
+      "fill-opacity": population ? 0 : 0.16,
+      "fill-antialias": false,
+    },
   });
-  const route: FilterSpecification = [
-    "in",
-    `;${id.startsWith("road:") ? id.slice(5) : "-"};`,
-    ["get", "refs"],
-  ];
+  const ref = `;${id.startsWith("road:") ? id.slice(5) : "-"};`;
+  const route: FilterSpecification = ["in", ref, ["get", "refs"]];
+  const street: FilterSpecification = id.startsWith("street:")
+    ? ["==", ["id"], Number(id.slice(7))]
+    : ["in", ref, ["coalesce", ["get", "refs"], ""]];
   return [
     area("canton", "canton"),
     area("municipality", "municipality"),
@@ -469,25 +810,107 @@ function selectionLayers({ selectedId }: MapStyleState, colors: Palette): LayerS
     ...outline("canton", "geography", "canton", isSelected(selectedId), [2, 3]),
     ...outline("municipality", "geography", "municipality", isSelected(selectedId), [2, 3]),
     ...outline("lake", "landscape", "lake", isSelected(selectedId), [2, 3]),
-    ...outline("road", "mobility", "road", route, [2, 6]),
+    ...outline("road", "mobility", "road", route, [2, 6], { maxzoom: STREET_ZOOM }),
+    ...outline("street", "streets", "street", street, [2, 6], { minzoom: STREET_ZOOM }),
     ...outline("rail", "mobility", "rail", isSelected(selectedId), [3, 6]),
   ];
 }
 
-function journeyLayers({ journey }: MapStyleState, colors: Palette): LayerSpecification[] {
+function flowLayers({ flows }: MapStyleState, colors: Palette): LayerSpecification[] {
+  if (!flows) return [];
+  const between: FilterSpecification = ["==", ["get", "kind"], "between"];
+  // Between streets, an arc or ring at the centre of a commune would look like a place.
+  const maxzoom = 13.5;
+  const width = (extra: number): ExpressionSpecification => ["+", ["get", "width"], extra];
+  return [
+    {
+      id: "flow-casing",
+      type: "line",
+      source: "flows",
+      maxzoom,
+      filter: between,
+      layout: { "line-cap": "round" },
+      paint: { "line-color": colors.halo, "line-width": width(2), "line-opacity": 0.55 },
+    },
+    {
+      id: "flow",
+      type: "line",
+      source: "flows",
+      maxzoom,
+      filter: between,
+      layout: { "line-cap": "round" },
+      paint: {
+        "line-width": width(0),
+        "line-gradient": [
+          "interpolate",
+          ["linear"],
+          ["line-progress"],
+          0,
+          transparent(colors.flow, 0.12),
+          1,
+          colors.flow,
+        ],
+      },
+    },
+    {
+      id: "flow-within",
+      type: "circle",
+      source: "flows",
+      maxzoom,
+      filter: ["==", ["get", "kind"], "within"],
+      paint: {
+        "circle-color": "rgba(0, 0, 0, 0)",
+        "circle-radius": width(0),
+        "circle-stroke-color": colors.flow,
+        "circle-stroke-width": 2,
+      },
+    },
+  ];
+}
+
+/** `#rrggbb` with an opacity. */
+function transparent(color: string, opacity: number): string {
+  const channel = (start: number) => Number.parseInt(color.slice(start, start + 2), 16);
+  return `rgba(${channel(1)}, ${channel(3)}, ${channel(5)}, ${opacity})`;
+}
+
+function journeyLayers(
+  { journey, journeyColor }: MapStyleState,
+  colors: Palette,
+): LayerSpecification[] {
   if (!journey) return [];
   const line = (part: string, color: string, extra: number): LayerSpecification => ({
     id: `journey-${part}`,
     type: "line",
     source: "journey",
     // Tiles know only the basic type, also for the several lines of one journey.
-    filter: ["==", ["geometry-type"], "LineString"],
+    filter: ["all", ["==", ["geometry-type"], "LineString"], ["!=", ["get", "part"], "done"]],
     layout: { "line-join": "round", "line-cap": "round" },
     paint: { "line-color": color, "line-width": byZoom(6, 2 + extra, 13, 5 + extra) },
   });
   return [
-    line("casing", colors.selectCasing, 2.5),
-    line("line", colors.select, 0),
+    // Only drives say what is behind them. A dotted line, so that colour is not the only difference.
+    {
+      id: "journey-done",
+      type: "line",
+      source: "journey",
+      filter: ["all", ["==", ["geometry-type"], "LineString"], ["==", ["get", "part"], "done"]],
+      layout: { "line-join": "round" },
+      paint: {
+        "line-color": colors.selectCasing,
+        "line-width": byZoom(6, 1.6, 13, 3.5),
+        "line-dasharray": [1.2, 1.2],
+      },
+    },
+    // Yellow says selected. The colour of the line lies on top and stays as it is.
+    ...(journeyColor === null
+      ? [line("casing", colors.selectCasing, 2.5), line("line", colors.select, 0)]
+      : [
+          line("casing", colors.selectCasing, 6),
+          line("selected", colors.select, 4),
+          line("edge", colors.selectCasing, 1.2),
+          line("line", journeyColor, 0),
+        ]),
     {
       id: "journey-stop",
       type: "circle",
@@ -495,7 +918,13 @@ function journeyLayers({ journey }: MapStyleState, colors: Palette): LayerSpecif
       minzoom: 8,
       filter: ["==", ["geometry-type"], "Point"],
       paint: {
-        "circle-color": colors.stationFill,
+        // A walk ends at the filled circle. The stops of a service carry no such mark.
+        "circle-color": [
+          "case",
+          ["==", ["get", "end"], "destination"],
+          colors.selectCasing,
+          colors.stationFill,
+        ],
         "circle-radius": byZoom(8, 2, 13, 4.5),
         "circle-stroke-color": colors.selectCasing,
         "circle-stroke-width": 1.5,
@@ -504,10 +933,8 @@ function journeyLayers({ journey }: MapStyleState, colors: Palette): LayerSpecif
   ];
 }
 
-function pointLayers(
-  { visible, selectedId }: MapStyleState,
-  colors: Palette,
-): LayerSpecification[] {
+function pointLayers(state: MapStyleState, colors: Palette): LayerSpecification[] {
+  const { visible, selectedId } = state;
   return [
     {
       id: "stop",
@@ -528,6 +955,7 @@ function pointLayers(
       type: "circle",
       source: "mobility",
       "source-layer": "station",
+      minzoom: nearZoom(state),
       layout: {
         ...visibility(visible.stations),
         "circle-sort-key": ["-", 10, ["get", "rank"]],
@@ -567,7 +995,8 @@ function pointLayers(
   ];
 }
 
-function labelLayers({ visible }: MapStyleState, colors: Palette): LayerSpecification[] {
+function labelLayers(state: MapStyleState, colors: Palette): LayerSpecification[] {
+  const { visible, population } = state;
   const halo = {
     "text-halo-color": colors.halo,
     "text-halo-width": 1.4,
@@ -609,15 +1038,20 @@ function labelLayers({ visible }: MapStyleState, colors: Palette): LayerSpecific
       },
       paint: { "text-color": colors.waterText, ...halo },
     },
-    {
-      id: "road-label",
+    ...(["road", "street"] as const).map((layer): LayerSpecification => ({
+      id: `${layer}-label`,
       type: "symbol",
-      source: "mobility",
-      "source-layer": "road",
-      minzoom: 8,
-      filter: ["all", ["has", "ref"], ["!", ["get", "ramp"]]],
+      source: layer === "road" ? "mobility" : "streets",
+      "source-layer": layer,
+      ...(layer === "road"
+        ? { minzoom: 8, maxzoom: STREET_ZOOM }
+        : { minzoom: population ? TOWN_ZOOM : STREET_ZOOM }),
+      filter:
+        layer === "road"
+          ? ["all", ["has", "ref"], ["!", ["get", "ramp"]]]
+          : ["all", ["has", "ref"], ["!=", ["get", "kind"], "ramp"]],
       layout: {
-        ...visibility(visible.roads),
+        ...visibility(visible.roads && !(layer === "road" && population)),
         "symbol-placement": "line",
         "symbol-spacing": 380,
         "text-rotation-alignment": "viewport",
@@ -633,6 +1067,24 @@ function labelLayers({ visible }: MapStyleState, colors: Palette): LayerSpecific
         "text-padding": 12,
       },
       paint: { "text-color": colors.roadText, ...halo, "text-halo-width": 2 },
+    })),
+    {
+      id: "street-name",
+      type: "symbol",
+      source: "streets",
+      "source-layer": "street",
+      minzoom: 14.5,
+      filter: ["has", "name"],
+      layout: {
+        ...visibility(visible.roads),
+        "symbol-placement": "line",
+        "symbol-spacing": 220,
+        "text-field": ["get", "name"],
+        "text-font": MEDIUM,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 14.5, 10, 17, 13],
+        "text-padding": 6,
+      },
+      paint: { "text-color": colors.roadText, ...halo },
     },
     {
       id: "peak-label",
@@ -657,7 +1109,7 @@ function labelLayers({ visible }: MapStyleState, colors: Palette): LayerSpecific
       type: "symbol",
       source: "mobility",
       "source-layer": "station",
-      minzoom: 11,
+      minzoom: Math.max(11, nearZoom(state)),
       layout: {
         ...visibility(visible.stations),
         "symbol-sort-key": ["get", "rank"],

@@ -1,7 +1,7 @@
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { readContainer, unpack } from "../../src/features/mobility/data/container";
+import { readContainer, unpack } from "../../src/domain/container";
 import { parseTimetable } from "../../src/features/mobility/data/timetable";
 import { encode, encodeFeed, LINE, STOPS } from "./feed";
 

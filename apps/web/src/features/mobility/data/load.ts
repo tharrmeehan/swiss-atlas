@@ -1,6 +1,6 @@
 import { transitManifestSchema, type TransitManifest } from "../../../domain/contracts";
 import { DataError, dataUrl, load } from "../../../domain/load";
-import { unpack } from "./container";
+import { unpack } from "../../../domain/container";
 import { parseTimetable, type Timetable } from "./timetable";
 
 export function loadTransitManifest(signal: AbortSignal): Promise<TransitManifest> {

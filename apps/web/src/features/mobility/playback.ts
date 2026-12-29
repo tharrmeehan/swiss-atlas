@@ -4,6 +4,7 @@
  */
 import { TRANSIT_MODES, type TransitManifest, type TransitMode } from "../../domain/contracts";
 import { loadTimetable, loadTransitManifest } from "./data/load";
+import type { Timetable } from "./data/timetable";
 import { StopIndex } from "./engine/board";
 import { PlaybackClock } from "./engine/clock";
 import {
@@ -44,8 +45,9 @@ export interface VehicleStage {
   follow(place: Place): void;
 }
 
-export type ShownSnapshot = { mode: TransitMode; snapshot: Snapshot };
-export type SelectedVehicle = { mode: TransitMode; place: Place };
+/** The timetable tells which line a trip belongs to. */
+export type ShownSnapshot = { mode: TransitMode; snapshot: Snapshot; timetable: Timetable };
+export type SelectedVehicle = TripRef & { place: Place; timetable: Timetable };
 
 /** Rail first: it gives the country its shape and is a quarter of the size of the bus file. */
 const LOAD_ORDER: readonly TransitMode[] = ["rail", "tram", "ferry", "cableway", "bus"];
@@ -84,6 +86,7 @@ export class Playback {
   readonly #options: PlaybackOptions;
   readonly #loaded = new Map<TransitMode, Loaded>();
   readonly #listeners = new Set<() => void>();
+  readonly #followers = new Set<(instant: number) => void>();
   #clock: PlaybackClock | null = null;
   #stage: VehicleStage | null = null;
   #shown: ReadonlySet<TransitMode> = new Set();
@@ -266,7 +269,19 @@ export class Playback {
 
   readonly view = (): PlaybackView => this.#view;
 
-  timetable(mode: TransitMode) {
+  /** Calls back with the instant of every drawn frame, so that nothing else needs a clock. */
+  onFrame(follower: (instant: number) => void): () => void {
+    this.#followers.add(follower);
+    this.#stale = true;
+    return () => this.#followers.delete(follower);
+  }
+
+  /** Draw again, although neither time nor vehicles have changed. */
+  redraw(): void {
+    this.#stale = true;
+  }
+
+  timetable(mode: TransitMode): Timetable | undefined {
     return this.#loaded.get(mode)?.evaluator.timetable;
   }
 
@@ -334,11 +349,13 @@ export class Playback {
       if (this.#shown.has(mode) || publish) totals[mode] = evaluator.snapshot(instant, snapshot);
     }
     const place = this.#selected && this.#place(this.#selected, instant);
+    const timetable = this.#selected && this.timetable(this.#selected.mode);
     this.#stage?.draw(
       [...this.#shownSnapshots()],
-      place && this.#selected ? { mode: this.#selected.mode, place } : null,
+      place && this.#selected && timetable ? { ...this.#selected, place, timetable } : null,
     );
     if (place && this.#following) this.#stage?.follow(place);
+    for (const follower of this.#followers) follower(instant);
     if (publish) {
       this.#lastView = now;
       this.#publish({ instant, playing: clock.playing, speed: clock.speed, totals });
@@ -356,7 +373,9 @@ export class Playback {
     // Buses are the most numerous, so they are drawn first and end up below the others.
     for (const mode of ["bus", "cableway", "ferry", "tram", "rail"] as const) {
       const entry = this.#loaded.get(mode);
-      if (entry && this.#shown.has(mode)) yield { mode, snapshot: entry.snapshot };
+      if (entry && this.#shown.has(mode)) {
+        yield { mode, snapshot: entry.snapshot, timetable: entry.evaluator.timetable };
+      }
     }
   }
 

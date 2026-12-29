@@ -3,9 +3,12 @@ import type { Atlas } from "../../../domain/atlas";
 import type { Catalog, Entity } from "../../../domain/contracts";
 import { formatDate } from "../../../domain/format";
 import { progressAt, type Journey, type Progress, type StopCall } from "../engine/journey";
+import type { Encoding } from "../encoding";
 import type { ServiceCalendar } from "../engine/time";
 import type { Playback, TripRef } from "../playback";
 import { clockTime, MODE_NAME, routeLabel } from "./labels";
+import { LineBadge } from "./LineBadge";
+import { LineColorFacts } from "./LineColorFacts";
 import { useView } from "./useView";
 
 type Props = {
@@ -14,6 +17,7 @@ type Props = {
   journey: Journey;
   atlas: Atlas | null;
   catalog: Catalog | null;
+  encoding: Encoding;
   following: boolean;
   onFollow: (on: boolean) => void;
   onShowRoute: () => void;
@@ -25,7 +29,7 @@ export function tripTitle(journey: Journey, trip: TripRef): string {
 }
 
 export function TripDetails(props: Props) {
-  const { playback, trip, journey, atlas, catalog, following } = props;
+  const { playback, trip, journey, atlas, catalog, encoding, following } = props;
   const calendar = useView(playback, (view) => view.calendar);
   const manifest = useView(playback, (view) => view.manifest);
   // Whole seconds are enough for text and keep this from rendering more often than it changes.
@@ -54,9 +58,13 @@ export function TripDetails(props: Props) {
   const paths = catalog?.datasets.filter((set) => mode?.pathDatasetIds.includes(set.id)) ?? [];
   const dataset = catalog?.datasets.find((set) => set.id === manifest.datasetId);
 
+  const line = encoding.lines?.line(route.id);
+  const paint = encoding.paint(route, trip.mode);
+
   return (
     <>
       <p className="subtitle">
+        <LineBadge paint={paint}>{routeLabel(route, trip.mode)}</LineBadge>{" "}
         {[
           MODE_NAME[trip.mode].one,
           journey.agency,
@@ -124,6 +132,12 @@ export function TripDetails(props: Props) {
         <Fact label="To" note={`Arrives ${clockTime(calendar, destination.arrival)}`}>
           {destination.name}
         </Fact>
+        {line && (
+          <div>
+            <dt>Line colour</dt>
+            <LineColorFacts line={line} paint={paint} catalog={catalog} />
+          </div>
+        )}
         <Fact label="Service day">{formatDate(journey.serviceDate)}</Fact>
         <Fact label="Position" note="Calculated at even speed between stops, not measured">
           Estimated

@@ -225,7 +225,7 @@ export function lastReached(
   return low;
 }
 
-function grow(snapshot: Snapshot): void {
+export function grow(snapshot: Snapshot): void {
   const larger = emptySnapshot(snapshot.trip.length * 2);
   for (const key of ["trip", "day", "x", "y", "heading", "state"] as const) {
     larger[key].set(snapshot[key]);
