@@ -13,24 +13,47 @@ Order, not dates. Each step should be useful by itself.
 
 **GTFS Realtime** was not built and not studied in depth. It needs a registered key and its terms limit the number of requests, so it would end the "static files only" design. It deserves its own decision.
 
-## 0.3.0: Synthetic population
+## Next for line colours
 
-Artificial households that match published statistics, never real people.
+- Colours of the S-Bahn Zürich and of regional networks, from feeds with Swiss Journey IDs and usable terms. An `Origin` with a reader is all they need.
+- Numbers of the line directory for all lines, once its new version ties them to journeys.
+- From the list of lines to a journey on the map.
 
-Bounded first step: one canton, daily activities at commune level, trips assigned to scheduled services. It can reuse what exists:
+## Next for the population
 
-| Exists in 0.2.0 | Use |
-|---|---|
-| `PlaybackClock`, `ServiceCalendar` | The same simulated time for people and vehicles |
-| `StopIndex` | Which services leave a stop, and when |
-| Legs and `Evaluator.locate` | A person on board is where the vehicle is |
-| Commune numbers and populations | Totals the population has to match |
-| `classification: synthetic` | Marks everything invented, in data and interface |
+- A weekend day, once a published table supports it. Until then weekends stay empty.
+- Commuters who live abroad. The FSO publishes them by commune of work.
+- A newer commuter matrix. The current one is from December 2020.
+- The model at the edge of the day: night shifts and nights away.
+- A resident shown at the commune where the plan puts them, while the clock runs.
 
-Still missing: a way to find connections with changes, walking to stops, and published statistics on households and work trips with terms that allow this use. Synthetic people must stay visibly different from scheduled services.
+## Next for streets and walks
+
+- Water and land cover from swissTLM3D at street level.
+- More communes. Add the number to `REGIONS`; the gate decides.
+- Slopes in pace and choice of way.
+- A way for the many short trips the planned time does not fit. That needs a population model that knows distances inside a commune.
+
+## Next for roads
+
+0.4.0 has a [driving network](architecture/adr-013-road-network.md) and [simulated cars](architecture/adr-014-drives.md) for Aargau. Open:
+
+- **Comparison with traffic counts.** First it needs weighted demand, trips across the border of the region, goods and through traffic. Until then the numbers must not be compared.
+- **A share of driving** from the mobility survey by distance and purpose, in place of the random half.
+- **More cantons.** Add a `Region`; the gates decide. The network of the whole country was [measured](releases/v0.4.0.md#larger-areas), its trips were not.
+- **A plan that knows the means of transport,** with times that fit the way. Today a car waits at the destination until the plan goes on.
+- Slopes, parking, and the way between car and door.
+- Real capacities, once the demand is complete. The queue has no length on the road.
+
+## 0.5.0: Journeys on scheduled services
+
+- **Start from `roads/legs.py`.** `propose` returns a car leg for a trip, or the reasons why there is none. Walks and connections need the same form: trip number, times, distance, reasons.
+- **Never count a trip twice.** `roads.bin` and `walks-*.bin` already say which trips have a way.
+- Connections with changes and walking to stops. `StopIndex` knows which services leave a stop, and when. The walking network can lead to them; it has no pavements, lifts or station interiors.
+- After mode choice, store service edition, trip, service day, boarding and alighting stops in a separate assignment. Only a feasible connection can use `Evaluator.locate` for an on-board position. Keep missed connections and unassigned demand explicit.
+- Passenger counts per station to compare with.
 
 ## Later
 
-- **Road mobility:** a routable road network with directions, and modelled traffic.
 - **Multimodal journeys:** walking, public transport and cars in one trip.
 - **Scenarios and analytics:** compare what happens when a line or a timetable changes.

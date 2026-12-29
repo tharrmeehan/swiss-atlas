@@ -21,7 +21,7 @@ Each file is gzip around a JSON header and plain little-endian arrays. The brows
 | Text to parse | 1.0 MB | 36 MB |
 | `JSON.parse`, M3 Pro | not measurable | 72 ms, blocking |
 
-Both would then need the same 110 ms to prepare paths and times. The transfer alone would not justify an own format. Avoiding 36 MB of text and a longer blocked page on slow devices does. Arrow or Parquet would add a library larger than the data for a handful of arrays. The reader is `data/container.ts`, 90 lines.
+Both would then need the same 110 ms to prepare paths and times. The transfer alone would not justify an own format. Avoiding 36 MB of text and a longer blocked page on slow devices does. Arrow or Parquet would add a library larger than the data for a handful of arrays. The reader is `domain/container.ts`, 90 lines.
 
 Files are gzipped by the pipeline and unpacked with `DecompressionStream`, because hosts do not compress unknown file types.
 

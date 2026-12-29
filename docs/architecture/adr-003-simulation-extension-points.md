@@ -1,6 +1,6 @@
 # ADR 3: Extension points for simulation
 
-**Status:** direction written for 0.1.0. Release 0.2.0 implements network, schedules, clock and rendering, see [ADR 4](adr-004-time.md), [ADR 5](adr-005-paths.md) and [ADR 6](adr-006-playback-data-and-rendering.md). `synthetic` actors are still future work.
+**Status:** direction written for 0.1.0. Release 0.2.0 implements network, schedules, clock and rendering, see [ADR 4](adr-004-time.md), [ADR 5](adr-005-paths.md) and [ADR 6](adr-006-playback-data-and-rendering.md). Release 0.3.0 adds `synthetic` residents, see [ADR 7](adr-007-synthetic-population.md) to [ADR 9](adr-009-population-in-the-app.md), and a checked walking network for four communes, see [ADR 11](adr-011-walks.md). Release 0.4.0 adds a driving network and simulated cars for one canton, see [ADR 13](adr-013-road-network.md).
 
 ## What exists
 

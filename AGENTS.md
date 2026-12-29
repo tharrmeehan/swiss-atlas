@@ -17,14 +17,22 @@ Static map application (`apps/web`) that plays back the public transport timetab
 ## Rules
 
 - `apps/web/public/data` is generated. Change the pipeline and rebuild; never edit the files.
-- `contracts.py` and `contracts.ts` describe the same files. Change both together. The same goes for `transit/export.py` and `features/mobility/data`.
+- `contracts.py` and `contracts.ts` describe the same files. Change both together. The same goes for `transit/export.py` and `features/mobility/data`, for `walking/export.py` and `features/walking/data`, and for `roads/export.py` and `features/roads/data`.
 - Service time follows one rule in two places: `transit/calendar.py` and `features/mobility/engine/time.ts`. Their tests check the same instants.
 - Unknown values are omitted, never set to zero or guessed. The inspector says "Not published".
 - Everything shown names its source. Wikidata names are aliases, never the displayed name. Mark values this project calculates as derived.
 - Do metric work in LV95 (EPSG:2056). WGS84 appears only in exports.
 - A new source needs an entry in `data/manifests/sources.json` with verified terms that allow redistribution.
 - Map colours live in `features/map/palette.ts`, interface tokens in `styles/tokens.css`.
-- The map style is a pure function of state (`features/map/style.ts`). Do not call `addLayer` or `setFilter` elsewhere. The vehicle layer in `MapController` is the only exception.
+- The map style is a pure function of state (`features/map/style.ts`). Do not call `addLayer` or `setFilter` elsewhere. The layers for vehicles, their signs, walkers and cars in `MapController` are the only exceptions.
 - Vehicles are scheduled, their positions estimated. Never call them live, tracked or measured, and never draw one without a checked path.
+- Line colours come from `colors.json`, never from code. `transit/colors.py` decides which line a colour belongs to; a name alone never does. Leave a line without a colour rather than guess.
+- `features/mobility/encoding.ts` is the only place that turns a route into a colour. Published backgrounds are shown unchanged.
 - The engine (`features/mobility/engine`) is pure: no React, no MapLibre, no state that changes a result.
+- A walk is a trip of `population.bin` with a way. Never add walkers, never change its times, never count it a second time. A trip without a way keeps its reason.
+- Streets on the map are what is mapped. Only `walking/profile.py` decides what may be walked, and only in the communes of `walking/config.py`. Do not route on tiles, and do not reuse the walking profile for vehicles.
+- A drive is a trip of `population.bin` with a car. Never add drivers, never change planned times, never use weights as numbers of cars. Every trip of the region keeps exactly one outcome.
+- Only `roads/profile.py` decides what a car may use, and only in the region of `roads/config.py`. If a tag leaves doubt, leave the road out. Chosen numbers belong in `Assumptions` with a note.
+- Cars are simulated. Never call them traffic, live or measured. Say "free flow" or name the run. A part of the day that is not loaded is unknown, never zero.
+- Only `roads*.{json,bin,pmtiles}` may hold anything from OpenStreetMap. They are under the ODbL; keep the attribution on the map.
 - The rail layer is geometry. Paths are checked only between the stops of the timetable; do not describe the network as a general routing graph.

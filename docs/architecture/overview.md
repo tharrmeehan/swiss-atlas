@@ -15,14 +15,21 @@ flowchart LR
   A --> P
   P --> W[Paths on networks]
   W --> C
+  H[Official statistics] --> Y[Fictional households, days]
+  A --> Y
+  Y --> C
   T --> D[(public/data)]
   subgraph run[Browser]
     D --> M[MapLibre map]
     D --> I[Search index and inspector]
     D --> E[Playback engine]
+    D --> Q[Population evaluator]
     K[Clock] --> E
     E --> M
     E --> I
+    K --> Q
+    Q --> M
+    Q --> I
   end
 ```
 
@@ -36,7 +43,16 @@ flowchart LR
 | `index.json` | 4,757 searchable places with their facts | At start |
 | `catalog.json` | Sources, licences, methods, checksums | At start |
 | `transit.json` | Validity, coverage per day and mode, methods | At start |
+| `colors.json` | Published colours of the lines, their source, and the gaps | At start, used once the map is complete |
 | `transit-*.bin` | Timetable and paths of one mode, all 364 days | At start, rail first and buses last |
+| `population.json` | Assumptions, fit and control sums of the population | When the population view is opened |
+| `population.bin` | Fictional households, residents and trips | When the population view is opened |
+| `streets.pmtiles` | All mapped streets and paths | Visible tiles only, from zoom 11 |
+| `walks.json` | Communes with walks, outcomes, rules and network figures | With the population view |
+| `walks-*.bin` | Ways of the walks in one commune | When the commune is in view or one of its residents is selected |
+| `roads.json`, `roads.bin` | Roads, outcome of every trip and drives of the region with simulated cars | When the roads are opened, or a resident of the region |
+| `roads-*.bin` | Routes, two hours each | When the clock gets near |
+| `roads.pmtiles` | Roads a simulated car may use | Visible tiles only, with the roads open |
 | `fallback.geojson` | Simplified cantons and large lakes | Only when tiles fail |
 
 The contracts are defined twice, in `pipelines/geo/src/atlas_geo/contracts.py` and `apps/web/src/domain/contracts.ts`. Tests on both sides read the published files, so the two cannot drift apart unnoticed.
@@ -56,6 +72,14 @@ One module per source under `adapters/` translates source fields into plain colu
 
 **Timetable.** `transit/gtfs.py` reads and checks the feed, `calendar.py` decides which service runs when, `networks.py` and `matching.py` find the way between stops, `export.py` writes the files. See [ADR 4](adr-004-time.md) and [ADR 5](adr-005-paths.md).
 
+**Line colours.** `adapters/colors.py` reads three sources, `transit/colors.py` decides which line a colour belongs to and counts what is missing. See [ADR 12](adr-012-line-colours.md).
+
+**Population.** `population/targets.py` brings the statistics to today's communes, `households.py` draws households and ages, `roles.py` and `destinations.py` decide who goes where, `activities.py` writes the day, `evaluate.py` compares the result with the statistics. Every chosen number is in `config.py`. See [ADR 7](adr-007-synthetic-population.md) and [ADR 8](adr-008-activity-day.md).
+
+**Streets and walks.** `streets.py` prepares the street layer. `walking/` checks a network for a few communes and finds ways for trips that fit on foot. See [Streets, paths and walks](spatial-environment.md).
+
+**Roads and drives.** `roads/` builds a driving network from OpenStreetMap for one region and lets part of the population drive its tours. See [Roads and simulated cars](roads.md).
+
 **Failure.** A build writes to a staging folder and replaces the published files only at the end.
 
 ## Web app
@@ -66,9 +90,16 @@ One module per source under `adapters/` translates source fields into plain colu
 | `features/map/` | The only place that knows MapLibre |
 | `features/mobility/data` | Reads the timetable files |
 | `features/mobility/engine` | Clock, service time, positions, departures. No React, no MapLibre |
-| `features/mobility/rendering` | Vehicle layer and route of the selected journey |
+| `features/mobility/encoding.ts` | What the colour of a service means. The only place that knows |
+| `features/mobility/rendering` | Vehicle layer, signs of lines and route of the selected journey |
 | `features/mobility/ui` | Playback bar, journey, station board, coverage |
 | `features/mobility/playback.ts` | Frame loop. Connects the four above |
+| `features/population/data` | Reads the population files |
+| `features/population/engine` | Modelled day, presence, trips, single residents. No React, no MapLibre |
+| `features/population/model.ts` | Loads the files on demand and follows `Playback` |
+| `features/population/ui`, `rendering` | Panel, inspectors, model dialog, arcs |
+| `features/walking` | Ways of residents on foot: files, positions, panel and inspector section |
+| `features/roads` | Simulated cars: files, positions, use of roads, panel and inspectors |
 | `features/*` | Search, layers, inspector, sources |
 | `app/` | State, URL, composition |
 
@@ -76,7 +107,7 @@ One module per source under `adapters/` translates source fields into plain colu
 
 **React stays out of the frame loop.** The camera reaches React after a movement ends. The compass needle is rotated directly. Playback publishes a small view five times a second, and components subscribe to the part they need.
 
-**One clock.** Every position, count and departure is computed from the instant of `PlaybackClock`. Nothing else keeps simulated time.
+**One clock.** Every position, count, departure and resident is computed from the instant of `PlaybackClock`. Nothing else keeps simulated time.
 
 **Search runs on the main thread.** The index has fewer than 5,000 entries, so a worker would add complexity without a visible gain.
 
@@ -90,3 +121,11 @@ One module per source under `adapters/` translates source fields into plain colu
 - [ADR 4: Service days, minutes and the playback clock](adr-004-time.md)
 - [ADR 5: Where vehicles go](adr-005-paths.md)
 - [ADR 6: Timetable files and vehicle rendering](adr-006-playback-data-and-rendering.md)
+- [ADR 7: How the population is made](adr-007-synthetic-population.md)
+- [ADR 8: One modelled weekday](adr-008-activity-day.md)
+- [ADR 9: Population in the browser](adr-009-population-in-the-app.md)
+- [ADR 10: Streets and paths for the whole country](adr-010-streets.md)
+- [ADR 11: Walks are trips of the population](adr-011-walks.md)
+- [ADR 12: Published colours of lines](adr-012-line-colours.md)
+- [ADR 13: A driving network from OpenStreetMap](adr-013-road-network.md)
+- [ADR 14: Drives are trips of the population](adr-014-drives.md)
