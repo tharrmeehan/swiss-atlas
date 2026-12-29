@@ -64,7 +64,7 @@ class Feed:
     last: dt.date
     # number, name, platform, lon, lat
     stops: pl.DataFrame
-    # source_id, name, category, agency, route_type, mode, on_request
+    # route_id, agency_id, agency, name, category, route_type, mode, on_request
     routes: pl.DataFrame
     # mode, stops (list of stop_idx)
     patterns: pl.DataFrame
@@ -184,6 +184,7 @@ def _routes(raw: pl.DataFrame, agencies: pl.DataFrame) -> pl.DataFrame:
         raw.join(agencies.select("agency_id", agency="agency_name"), on="agency_id", how="left")
         .select(
             "route_id",
+            "agency_id",
             "agency",
             name="route_short_name",
             category="route_desc",

@@ -94,7 +94,7 @@ class EntityIndex(Contract):
 
 class Artifact(Contract):
     path: str
-    format: Literal["pmtiles", "json", "geojson", "timetable"]
+    format: Literal["pmtiles", "json", "geojson", "columns"]
     size_bytes: int
     sha256: str
 
@@ -181,3 +181,378 @@ class TransitManifest(Contract):
     # Latest service minute of any trip. Tells how many earlier service days can still be running.
     latest_minute: int
     modes: list[TransitModeInfo]
+
+
+ColorAuthority = Literal["official", "community"]
+# Through a journey that both files list under the same id, or through operator, label and region.
+ColorMatch = Literal["journey", "operator_line"]
+# No source has a colour for the line, a source could mean several lines, or two sources of equal
+# standing disagree.
+ColorGap = Literal["not_published", "ambiguous", "conflict"]
+
+
+class LineColor(Contract):
+    """Colours exactly as published. What the app draws may add an outline, never another colour."""
+
+    background: str = Field(pattern=r"^#[0-9a-f]{6}$")
+    text: str | None = Field(default=None, pattern=r"^#[0-9a-f]{6}$")
+    border: str | None = Field(default=None, pattern=r"^#[0-9a-f]{6}$")
+    dataset_id: str
+    record: str
+    authority: ColorAuthority
+    matched_by: ColorMatch
+    # Whether the source uses the pair for this line, or for many lines of a network or operator.
+    # Derived from how often it occurs.
+    scope: Literal["line", "shared"]
+
+
+class TransitLine(Contract):
+    """Routes of the timetable that are one line. Exactly one of `color` and `gap` is given."""
+
+    id: str
+    # Number in the national line directory, where the timetable states it.
+    slnid: str | None = None
+    label: str
+    mode: TransitMode
+    category: str
+    agency: str
+    # First and last stop of its most frequent pattern. Tells lines with one name apart.
+    ends: tuple[str, str]
+    routes: list[str]
+    color: LineColor | None = None
+    gap: ColorGap | None = None
+
+
+class ColorSource(Contract):
+    dataset_id: str
+    version: str
+    authority: ColorAuthority
+    matched_by: ColorMatch
+    # A lower rank wins. Sources of one rank have to agree.
+    rank: int
+    # Validity, where the source states one.
+    first_date: str | None = None
+    last_date: str | None = None
+    records: int
+    records_with_color: int
+    records_with_text: int
+    records_used: int
+    journeys: int | None = None
+    journeys_in_timetable: int | None = None
+    rejected: dict[str, int]
+
+
+class ColorCoverage(Contract):
+    """Lines, routes and scheduled trips of one mode. No `authority` means no published colour."""
+
+    mode: TransitMode
+    authority: ColorAuthority | None = None
+    lines: int
+    routes: int
+    # Over the whole validity of the timetable, also trips the map cannot draw.
+    trips: int
+
+
+class ColorRegistry(Contract):
+    """Published colours of the lines of one edition of the timetable."""
+
+    schema_version: Literal["1.0"]
+    timetable_dataset_id: str
+    # Routes are only valid together with this edition.
+    feed_version: str
+    sources: list[ColorSource]
+    lines: list[TransitLine]
+    coverage: list[ColorCoverage]
+
+
+class PopulationAssumption(Contract):
+    """A number the model needs and no source gives."""
+
+    id: str
+    value: str
+    note: str
+
+
+# How a published figure relates to the model: it was fitted to it, the figure is only compared with
+# it, or there is no such figure.
+MeasureGroup = Literal["fitted", "compared", "derived"]
+
+
+class PopulationMeasure(Contract):
+    id: str
+    group: MeasureGroup
+    label: str
+    unit: Literal["people", "households", "percent", "km", "trips"]
+    model: float
+    reference: float | None
+    dataset_id: str
+    note: str | None
+
+
+class PopulationProfile(Contract):
+    """Percent of residents on the move in each hour of the day."""
+
+    id: str
+    group: MeasureGroup
+    label: str
+    dataset_id: str
+    reference: list[float]
+    model: list[float]
+
+
+class PopulationCheckpoint(Contract):
+    """Thousandths of residents per activity at one minute, and on the way. For checking readers."""
+
+    minute: int
+    travelling: int
+    by_activity: list[int]
+
+
+class PopulationManifest(Contract):
+    """Describes the fictional population in `population.bin`. Records are not people."""
+
+    schema_version: Literal["1.0"]
+    path: str
+    model_version: str
+    # Record numbers are only valid together with this id.
+    build_id: str
+    seed: str
+    classification: Literal["synthetic"]
+    profile: Literal["switzerland", "fixture"]
+    geography_dataset_id: str
+    geography_version: str
+    population_date: str
+    # The model covers Monday to Friday except these dates.
+    excluded_dates: list[str]
+    household_records: int
+    resident_records: int
+    trip_records: int
+    weighted_trips: int
+    weighted_residents: int
+    weighted_households: int
+    residents_in_private_households: int
+    official_residents: int
+    # Names behind the codes in the file, by position.
+    ages: list[str]
+    roles: list[str]
+    activities: list[str]
+    dataset_ids: list[str]
+    assumptions: list[PopulationAssumption]
+    rules: list[str]
+    measures: list[PopulationMeasure]
+    profiles: list[PopulationProfile]
+    checkpoints: list[PopulationCheckpoint]
+
+
+WalkStatus = Literal["walked", "too_far", "too_near", "no_place"]
+
+
+class WalkExclusion(Contract):
+    """Mapped lines that no walk may use."""
+
+    reason: str
+    length_km: float
+
+
+class WalkNetworkInfo(Contract):
+    lines: int
+    nodes: int
+    length_km: float
+    # Separate parts. Only the largest one is used.
+    parts: int
+    connected_share: float
+    # The same share among junctions in built-up places.
+    connected_share_settled: float
+    excluded: list[WalkExclusion]
+
+
+class WalkCheckpoint(Contract):
+    """Records on a walk at one minute. For checking readers."""
+
+    minute: int
+    walking: int
+
+
+class WalkRegion(Contract):
+    """One commune with a checked walking network. The map shows streets everywhere else, too."""
+
+    number: int
+    path: str
+    bbox: BBox
+    # Middle of the junctions where walks begin and end. The middle of a commune can be a glacier.
+    center: Position
+    resident_records: int
+    walking_records: int
+    # Trips inside the commune, and how many of them have each status, in the order of `statuses`.
+    local_trips: int
+    by_status: list[int]
+    # Residents each record stands for are included here and nowhere else.
+    weighted_walks: int
+    ways: int
+    lines_used: int
+    # 5, 50 and 95 percent of the walks are at most this long.
+    distance_m: tuple[int, int, int]
+    junctions_usable: int
+    network: WalkNetworkInfo
+    checkpoints: list[WalkCheckpoint]
+
+
+class WalkManifest(Contract):
+    """Walks of residents of `population.bin`. They are some of its trips, not additional ones."""
+
+    schema_version: Literal["1.0"]
+    # Trip numbers are only valid for this build of the population.
+    population_build_id: str
+    network_dataset_id: str
+    network_version: str
+    profile_version: str
+    seed: str
+    classification: Literal["synthetic"]
+    # Names behind the codes in the files, by position.
+    statuses: list[WalkStatus]
+    kinds: list[str]
+    dataset_ids: list[str]
+    assumptions: list[PopulationAssumption]
+    rules: list[str]
+    regions: list[WalkRegion]
+
+
+RoadStatus = Literal[
+    "driving",
+    "on_foot",
+    "walks_today",
+    "leaves_area",
+    "not_eligible",
+    "not_selected",
+    "car_in_use",
+    "too_near",
+    "no_anchor",
+    "unreachable",
+    "edge_of_extract",
+    "too_late",
+]
+
+
+class RoadExclusion(Contract):
+    """Mapped roads that no simulated car may use."""
+
+    reason: str
+    length_km: float
+
+
+class RoadNetworkInfo(Contract):
+    """The driving network, including the surroundings of the region."""
+
+    segments: int
+    nodes: int
+    length_km: float
+    # Share of the length from which every other place can be reached, and that can be reached.
+    connected_share: float
+    connected_share_built_up: float
+    # Share of the length with a mapped speed limit.
+    limit_share: float
+    blocking_points: int
+    # Restriction relations by what became of them.
+    turn_rules: dict[str, int]
+    excluded: list[RoadExclusion]
+
+
+class RoadShard(Contract):
+    """Routes of all journeys that touch these minutes of the day. The end is exclusive."""
+
+    path: str
+    start_minute: int
+    end_minute: int
+    journeys: int
+
+
+class RoadComparison(Contract):
+    """The same cars, routes and departures with a made-up limit at one place. Not a forecast."""
+
+    name: str
+    vehicles_per_hour: int
+    headway_s: float
+    # Directed edges at whose end cars leave one at a time. The number is twice the one of the
+    # segment, plus 1 against the drawing.
+    outlets: list[int]
+    journeys: int
+    journeys_through: int
+    journeys_waiting: int
+    completed_free: int
+    completed_limited: int
+    late: int
+    moved_departures: int
+    # Extra time over all journeys, then over those that pass the place.
+    median_extra_s: float
+    p95_extra_s: float
+    median_extra_through_s: float
+    p95_extra_through_s: float
+    longest_wait_s: float
+    total_wait_s: float
+    most_waiting: int
+
+
+class RoadCheckpoint(Contract):
+    """The state on free roads at one minute. For checking readers."""
+
+    minute: int
+    driving: int
+    # Arrived before the plan, and waiting at the destination.
+    early: int
+    # Times a car entered a road in the window up to this minute, and distance since midnight.
+    entries: int
+    vehicle_km: float
+
+
+class RoadManifest(Contract):
+    """Drives of residents of `population.bin`. They are some of its trips, not additional ones."""
+
+    schema_version: Literal["1.0"]
+    path: str
+    # Numbers of segments, cars and journeys are only valid together with this id.
+    build_id: str
+    population_build_id: str
+    network_dataset_id: str
+    network_version: str
+    network_digest: str
+    profile_version: str
+    scenario_version: str
+    cost_policy: str
+    seed: str
+    classification: Literal["synthetic"]
+    region: str
+    # Entities that make up the region, and how many communes that are.
+    area: list[str]
+    communes: int
+    buffer_m: int
+    bbox: BBox
+    # Middle of the places where drives begin.
+    center: Position
+    # Names behind the codes in the files, by position.
+    statuses: list[RoadStatus]
+    # Statuses of trips that wanted a car and got no usable route.
+    unresolved: list[RoadStatus]
+    kinds: list[str]
+    dataset_ids: list[str]
+    assumptions: list[PopulationAssumption]
+    rules: list[str]
+    resident_records: int
+    trips: int
+    by_status: list[int]
+    cars: int
+    drivers: int
+    journeys: int
+    # Times a car uses a segment.
+    traversals: int
+    segments: int
+    segments_used: int
+    vehicle_km: float
+    # 5, 50 and 95 percent of the journeys are at most this long.
+    distance_m: tuple[int, int, int]
+    drive_s: tuple[int, int, int]
+    wait_s: tuple[int, int, int]
+    network: RoadNetworkInfo
+    window_minutes: int
+    shards: list[RoadShard]
+    comparison: RoadComparison | None
+    checkpoints: list[RoadCheckpoint]

@@ -1,5 +1,6 @@
 """Runs the full build: sources → normalized layers → checks → web artifacts."""
 
+import datetime as dt
 import json
 import shutil
 from dataclasses import dataclass
@@ -11,20 +12,24 @@ import pandas as pd
 import shapely
 from pyproj import Transformer
 
-from atlas_geo import geography, landscape, mobility, paths, sources, tiles
-from atlas_geo.adapters import boundaries, directory, tlmregio, transport
+from atlas_geo import geography, landscape, mobility, paths, sources, streets, tiles
+from atlas_geo.adapters import boundaries, directory, tlm3d, tlmregio, transport
 from atlas_geo.contracts import (
     Artifact,
     BBox,
     Catalog,
+    ColorRegistry,
     DatasetManifest,
     Entity,
     EntityIndex,
     LayerInfo,
     PassengerCount,
+    PopulationManifest,
     Position,
+    RoadManifest,
     Source,
     TransitManifest,
+    WalkManifest,
 )
 from atlas_geo.geometry import (
     BOUNDARY_TOLERANCE_M,
@@ -34,14 +39,22 @@ from atlas_geo.geometry import (
     simplify_coverage,
     to_wgs84,
 )
+from atlas_geo.population import build as population
+from atlas_geo.population import sensitivity
 from atlas_geo.report import Report
-from atlas_geo.tiles import MAX_ZOOM, TileLayer
+from atlas_geo.roads import build as roads
+from atlas_geo.roads import export as road_files
+from atlas_geo.roads.config import AARGAU, HERISAU, Region
+from atlas_geo.tiles import MAX_ZOOM, MIN_ZOOM, TileLayer
 from atlas_geo.transit import build as transit
+from atlas_geo.walking import build as walking
+from atlas_geo.walking.config import REGIONS
 
 BOUNDARIES = "swisstopo.swissboundaries3d"
 RAIL = "bav.schienennetz"
 STOPS = "bav.haltestellen-oev"
 REGIO = "swisstopo.swisstlmregio"
+LANDSCAPE = "swisstopo.swisstlm3d"
 COMMUNES = "bfs.communes"
 PASSENGERS = "sbb.passenger-frequency"
 LABELS = "wikidata.labels"
@@ -66,16 +79,29 @@ class Profile:
     output: Path
     work: Path
     report: Path
+    # Communes that get a walking network, by official number.
+    walking: tuple[int, ...]
+    # Where residents may drive.
+    driving: Region
     cantons: frozenset[int] | None = None
 
 
-FULL = Profile("switzerland", paths.WEB_DATA, paths.WORK / "full", paths.REPORTS / "build.json")
+FULL = Profile(
+    "switzerland",
+    paths.WEB_DATA,
+    paths.WORK / "full",
+    paths.REPORTS / "build.json",
+    REGIONS,
+    AARGAU,
+)
 # Appenzell Ausserrhoden and Innerrhoden: small, adjacent, with exclaves and narrow-gauge rail.
 FIXTURE = Profile(
     "fixture",
     paths.FIXTURE_OUT,
     paths.WORK / "fixture",
     paths.WORK / "fixture-report.json",
+    (3001,),  # Herisau
+    HERISAU,
     frozenset({15, 16}),
 )
 
@@ -85,14 +111,17 @@ def resolve_inputs(profile: Profile, manifest: dict[str, Source]) -> dict[str, P
         return {source.id: sources.open_member(source) for source in manifest.values()}
     vendored = {s.id: sources.fetch(s) for s in manifest.values() if s.kind == "vendored"}
     return vendored | {
-        source.id: paths.FIXTURES / f"{source.id}{_fixture_suffix(source)}"
+        source.id: paths.FIXTURES / f"{source.id}{fixture_suffix(source)}"
         for source in manifest.values()
         if source.kind == "download"
     }
 
 
-def _fixture_suffix(source: Source) -> str:
-    return ".zip" if source.id == transit.TIMETABLE else ".gpkg"
+def fixture_suffix(source: Source) -> str:
+    for ending in (".csv", ".osm.pbf"):
+        if source.path.endswith(ending):
+            return ending
+    return ".gpkg" if any(kind in source.path for kind in (".gpkg", ".gdb")) else ".zip"
 
 
 def run(profile: Profile) -> Catalog:
@@ -128,6 +157,16 @@ def run(profile: Profile) -> Catalog:
         tlmregio.roads(inputs[REGIO]), tlmregio.road_numbers(inputs[REGIO]), geo.country, report
     )
 
+    opened = dt.date.fromisoformat(manifest[LANDSCAPE].retrieved_at)
+    routes = mobility.routes(road_layer)
+    street_layer = streets.build(
+        tlm3d.streets(inputs[LANDSCAPE], opened),
+        tlm3d.road_refs(inputs[LANDSCAPE]),
+        set(routes["ref"]),
+        geo.country,
+        report,
+    )
+
     # Landscape
     lakes = landscape.lakes(tlmregio.lakes(inputs[REGIO]), geo.country, report)
     rivers = landscape.rivers(tlmregio.rivers(inputs[REGIO]), geo.country, report)
@@ -139,7 +178,7 @@ def run(profile: Profile) -> Catalog:
         geo,
         stations,
         lakes,
-        mobility.routes(road_layer),
+        routes,
         directory.aliases(inputs[LABELS]),
         lake_names,
         report,
@@ -155,10 +194,66 @@ def run(profile: Profile) -> Catalog:
     staging = profile.work / "staging"
     shutil.rmtree(staging, ignore_errors=True)
     staging.mkdir(parents=True)
-    timetable = transit.build(inputs[transit.TIMETABLE], inputs, profile.work, staging, report)
-    report.write(profile.report)
-    report.raise_on_failure()
+    try:
+        # A missing commune invalidates the model's input margins. Keep the failed checks
+        # even when synthesis has to stop before it can produce any records.
+        report.raise_on_failure()
+        settlement = cover[cover["cover"] == "settlement"]
+        residents, model = population.build(
+            inputs,
+            manifest,
+            geo.municipalities,
+            dict(zip(geo.cantons["canton"], geo.cantons["code"], strict=True)),
+            settlement,
+            manifest[BOUNDARIES],
+            POPULATION_DATE,
+            staging,
+            report,
+            national=profile.cantons is None,
+        )
+        walks, walked = walking.build(
+            profile.walking,
+            inputs,
+            manifest[LANDSCAPE],
+            opened,
+            geo.municipalities,
+            settlement,
+            model,
+            residents.build_id,
+            staging,
+            report,
+        )
+        drives = roads.build(
+            profile.driving,
+            inputs,
+            manifest,
+            geo.municipalities,
+            geo.country,
+            model,
+            residents.build_id,
+            walked,
+            profile.work,
+            staging,
+            report,
+        )
+        timetable, line_colors = transit.build(
+            inputs[transit.TIMETABLE],
+            inputs,
+            manifest,
+            geo.cantons,
+            profile.work,
+            staging,
+            report,
+        )
+        report.raise_on_failure()
+    finally:
+        report.write(profile.report)
     _write_json(staging / "transit.json", timetable.model_dump(by_alias=True))
+    # A colour that is not published is left out.
+    _write_json(staging / "colors.json", line_colors.model_dump(by_alias=True, exclude_none=True))
+    _write_json(staging / "population.json", residents.model_dump(by_alias=True))
+    _write_json(staging / "walks.json", walks.model_dump(by_alias=True))
+    _write_json(staging / "roads.json", drives.manifest.model_dump(by_alias=True))
 
     tilesets = {
         "geography": _geography_layers(geo),
@@ -170,6 +265,22 @@ def run(profile: Profile) -> Catalog:
         for name, layers in tilesets.items()
         for info in _build_tileset(name, layers, profile.work / "tiles", staging)
     ]
+    layer_info += _build_tileset(
+        "streets",
+        [_street_layer(street_layer)],
+        profile.work / "tiles",
+        staging,
+        min_zoom=streets.MIN_ZOOM,
+        max_zoom=streets.MAX_ZOOM,
+    )
+    layer_info += _build_tileset(
+        "roads",
+        [_car_road_layer(drives.layer)],
+        profile.work / "tiles",
+        staging,
+        min_zoom=road_files.MIN_ZOOM,
+        max_zoom=road_files.MAX_ZOOM,
+    )
     _write_json(
         staging / "index.json",
         EntityIndex(schema_version="1.0", entities=entities).model_dump(
@@ -194,6 +305,26 @@ def run(profile: Profile) -> Catalog:
     return catalog
 
 
+def population_sensitivity() -> None:
+    inputs = resolve_inputs(FULL, sources.load_manifest())
+    report = Report()
+    geo = geography.build(
+        boundaries.territories(inputs[BOUNDARIES]),
+        boundaries.cantons(inputs[BOUNDARIES]),
+        directory.canton_codes(inputs[COMMUNES]),
+        directory.communes(inputs[COMMUNES]),
+        report,
+    )
+    cover = landscape.landcover(tlmregio.landcover(inputs[REGIO]), geo.country, report)
+    sensitivity.run(
+        inputs,
+        geo.municipalities,
+        dict(zip(geo.cantons["canton"], geo.cantons["code"], strict=True)),
+        cover[cover["cover"] == "settlement"],
+        paths.REPORTS / "population-sensitivity.json",
+    )
+
+
 def verify(output: Path) -> Catalog:
     """Re-read published artifacts and compare them with their catalog."""
     catalog = Catalog.model_validate_json((output / "catalog.json").read_text(encoding="utf-8"))
@@ -207,6 +338,10 @@ def verify(output: Path) -> Catalog:
             raise sources.SourceError(f"{artifact.path} does not match its catalog checksum")
     EntityIndex.model_validate_json((output / "index.json").read_text(encoding="utf-8"))
     TransitManifest.model_validate_json((output / "transit.json").read_text(encoding="utf-8"))
+    ColorRegistry.model_validate_json((output / "colors.json").read_text(encoding="utf-8"))
+    PopulationManifest.model_validate_json((output / "population.json").read_text(encoding="utf-8"))
+    WalkManifest.model_validate_json((output / "walks.json").read_text(encoding="utf-8"))
+    RoadManifest.model_validate_json((output / "roads.json").read_text(encoding="utf-8"))
     return catalog
 
 
@@ -611,8 +746,49 @@ def _mobility_layers(
     ]
 
 
-def _build_tileset(name: str, layers: list[TileLayer], work: Path, target: Path) -> list[LayerInfo]:
-    lowest = tiles.build(name, layers, work, target / f"{name}.pmtiles")
+def _street_layer(frame: gpd.GeoDataFrame) -> TileLayer:
+    return TileLayer(
+        "street",
+        frame,
+        [LANDSCAPE],
+        [
+            "Clipped to Switzerland",
+            "Pieces between two junctions that read the same are joined",
+            "Large roads from zoom 11, streets from 12, tracks and paths from 13",
+            "Shown wherever mapped; whether a walk may use a line is decided separately",
+        ],
+        streets.first_zoom,
+        numbered=True,
+    )
+
+
+def _car_road_layer(frame: gpd.GeoDataFrame) -> TileLayer:
+    return TileLayer(
+        "car_road",
+        frame,
+        [roads.ROADS],
+        [
+            "Only roads a simulated car may use, inside the region and where routes leave it",
+            "Cut at junctions, signals and barriers",
+            "The number of a line is its row in roads.bin",
+        ],
+        road_files.first_zoom,
+        numbered=True,
+    )
+
+
+def _build_tileset(
+    name: str,
+    layers: list[TileLayer],
+    work: Path,
+    target: Path,
+    *,
+    min_zoom: int = MIN_ZOOM,
+    max_zoom: int = MAX_ZOOM,
+) -> list[LayerInfo]:
+    lowest = tiles.build(
+        name, layers, work, target / f"{name}.pmtiles", min_zoom=min_zoom, max_zoom=max_zoom
+    )
     kinds: dict[int, Literal["point", "line", "polygon"]] = {0: "point", 1: "line", 2: "polygon"}
     return [
         LayerInfo(
@@ -622,7 +798,7 @@ def _build_tileset(name: str, layers: list[TileLayer], work: Path, target: Path)
             feature_count=len(layer.frame),
             dataset_ids=layer.dataset_ids,
             min_zoom=lowest[layer.id],
-            max_zoom=MAX_ZOOM,
+            max_zoom=max_zoom,
             transformations=layer.transformations,
         )
         for layer in layers
@@ -678,11 +854,11 @@ def _dataset(source: Source) -> DatasetManifest:
 
 
 def _artifact(path: Path) -> Artifact:
-    formats: dict[str, Literal["pmtiles", "json", "geojson", "timetable"]] = {
+    formats: dict[str, Literal["pmtiles", "json", "geojson", "columns"]] = {
         ".pmtiles": "pmtiles",
         ".json": "json",
         ".geojson": "geojson",
-        ".bin": "timetable",
+        ".bin": "columns",
     }
     return Artifact(
         path=path.name,

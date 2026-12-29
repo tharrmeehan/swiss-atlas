@@ -20,10 +20,10 @@ BOUNDARY_TOLERANCE_M = 5.0
 FALLBACK_TOLERANCE_M = 250.0
 
 
-def read(path: Path, layer: str, **options: Any) -> gpd.GeoDataFrame:
+def read(path: Path, layer: str, *, heights: bool = False, **options: Any) -> gpd.GeoDataFrame:
     """Read a source layer, insisting on LV95 so that no axis order or datum is guessed."""
     with warnings.catch_warnings():
-        # Sources carry height and measure values; only the plan geometry is used here.
+        # Sources carry height and measure values; most uses need only the plan geometry.
         warnings.filterwarnings("ignore", message="Measured .* geometry types")
         frame = pyogrio.read_dataframe(path, layer=layer, **options)
     if options.get("read_geometry", True):
@@ -31,7 +31,8 @@ def read(path: Path, layer: str, **options: Any) -> gpd.GeoDataFrame:
         if frame.crs is None or frame.crs.to_2d().to_epsg() != 2056:
             raise ValueError(f"{path.name}:{layer} is {frame.crs}, expected {LV95}")
         frame = frame.set_crs(LV95, allow_override=True)
-        frame.geometry = shapely.force_2d(frame.geometry.values)
+        if not heights:
+            frame.geometry = shapely.force_2d(frame.geometry.values)
     return frame
 
 

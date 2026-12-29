@@ -1,0 +1,13 @@
+measure,class,value
+distance,0-1,6.97
+distance,1-5,26.2
+distance,5-10,20.94
+distance,10-50,42.37
+distance,50+,3.52
+distance,mean,14.04
+time,0-15,34.59
+time,16-30,32.14
+time,31-45,15.59
+time,46-60,8.91
+time,60+,8.78
+time,mean,30.21

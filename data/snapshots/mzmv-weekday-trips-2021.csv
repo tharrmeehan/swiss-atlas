@@ -1,0 +1,9 @@
+purpose,km_per_person,minutes_per_person,trips_per_person
+all,30.1329,79.046,2.986
+work,10.9373,20.4247,0.7779
+education,1.8064,5.9597,0.2882
+errand,4.8758,13.7061,0.7675
+leisure,9.4799,32.3913,0.8703
+business,1.1334,2.3436,0.052
+escort,1.4971,3.2768,0.2054
+other,0.403,0.9437,0.0246

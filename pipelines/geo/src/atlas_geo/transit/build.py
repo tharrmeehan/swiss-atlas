@@ -11,10 +11,17 @@ import polars as pl
 import shapely
 
 from atlas_geo.adapters import tlm3d, tlmregio, transport
-from atlas_geo.contracts import DailyTrips, TransitManifest, TransitMode, TransitModeInfo
+from atlas_geo.contracts import (
+    ColorRegistry,
+    DailyTrips,
+    Source,
+    TransitManifest,
+    TransitMode,
+    TransitModeInfo,
+)
 from atlas_geo.geometry import LV95, WGS84
 from atlas_geo.report import Report
-from atlas_geo.transit import export, gtfs, matching, networks
+from atlas_geo.transit import colors, export, gtfs, matching, networks
 from atlas_geo.transit.network import Network
 
 TIMETABLE = "ski.timetable-2027"
@@ -57,13 +64,16 @@ METHODS: dict[TransitMode, tuple[list[str], str]] = {
 def build(
     timetable: Path,
     inputs: Mapping[str, Path],
+    sources: Mapping[str, Source],
+    cantons: gpd.GeoDataFrame,
     work: Path,
     target: Path,
     report: Report,
-) -> TransitManifest:
+) -> tuple[TransitManifest, ColorRegistry]:
     """Write one timetable file per mode into `target`."""
     folder = gtfs.unpack(timetable, work)
     feed = gtfs.load(folder, report)
+    journeys = colors.journeys(folder)
     # 2 GB of text that nothing needs any more.
     shutil.rmtree(folder)
     places = np.asarray(
@@ -72,6 +82,7 @@ def build(
         .values
     )
     _check_stops(feed, places, transport.operating_points(inputs[STOPS]), report)
+    registry = colors.build(journeys, feed, TIMETABLE, places, cantons, inputs, sources, report)
 
     modes = []
     for mode in get_args(TransitMode):
@@ -82,7 +93,7 @@ def build(
         size = export.write_mode(mode, feed, found, path)
         report.count(f"transit_{mode}", **size)
         modes.append(_describe(mode, feed, found, path, size, report))
-    return TransitManifest(
+    manifest = TransitManifest(
         schema_version="1.0",
         dataset_id=TIMETABLE,
         feed_version=feed.version,
@@ -92,6 +103,7 @@ def build(
         latest_minute=int(report.counts["transit"]["latest_service_minute"]),
         modes=modes,
     )
+    return manifest, registry
 
 
 def _networks(

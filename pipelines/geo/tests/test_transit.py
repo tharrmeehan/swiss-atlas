@@ -11,8 +11,9 @@ import pytest
 import shapely
 
 from atlas_geo import paths
+from atlas_geo.columns import Columns
 from atlas_geo.contracts import Catalog, TransitManifest
-from atlas_geo.transit.export import DEGREE, Columns
+from atlas_geo.transit.export import DEGREE
 
 Built = tuple[Path, Catalog]
 

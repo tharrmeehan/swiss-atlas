@@ -67,6 +67,16 @@
     },
     {
       "detail": "0 duplicates",
+      "name": "street ids are unique",
+      "passed": true
+    },
+    {
+      "detail": "0.000 m of 258383 km",
+      "name": "joining streets loses no length",
+      "passed": true
+    },
+    {
+      "detail": "0 duplicates",
       "name": "entity ids are unique",
       "passed": true
     },
@@ -78,6 +88,236 @@
     {
       "detail": "(5.9559, 45.81796, 10.49217, 47.80845)",
       "name": "bounds are plausible longitude/latitude",
+      "passed": true
+    },
+    {
+      "detail": "missing []",
+      "name": "household tables cover every commune",
+      "passed": true
+    },
+    {
+      "detail": "missing []",
+      "name": "job totals cover every commune",
+      "passed": true
+    },
+    {
+      "detail": "8861257 in private households of 9051029",
+      "name": "household residents do not exceed the resident population",
+      "passed": true
+    },
+    {
+      "detail": "0 without",
+      "name": "every commune has published commuters",
+      "passed": true
+    },
+    {
+      "detail": "largest difference 9.97e-08 of the residents of a commune",
+      "name": "ages and household sizes can be fitted together",
+      "passed": true
+    },
+    {
+      "detail": "",
+      "name": "weights are positive",
+      "passed": true
+    },
+    {
+      "detail": "81.0% go",
+      "name": "commuters can make the work trips of the survey",
+      "passed": true
+    },
+    {
+      "detail": "0.48 for a further outing, 0.40 leisure",
+      "name": "outings can make the other trips of the survey",
+      "passed": true
+    },
+    {
+      "detail": "8861256 against 8861257, largest difference in one commune 0.9",
+      "name": "weighted residents match the published total",
+      "passed": true
+    },
+    {
+      "detail": "largest difference 0.05% of all residents",
+      "name": "age classes match the published ones",
+      "passed": true
+    },
+    {
+      "detail": "3692223 against 3690399",
+      "name": "commuters match the survey",
+      "passed": true
+    },
+    {
+      "detail": "746607 against 746557",
+      "name": "students match the survey",
+      "passed": true
+    },
+    {
+      "detail": "0.783 against 0.778 per person",
+      "name": "trips for work match the survey",
+      "passed": true
+    },
+    {
+      "detail": "1.042 against 1.049 per person",
+      "name": "trips for errand match the survey",
+      "passed": true
+    },
+    {
+      "detail": "0.851 against 0.870 per person",
+      "name": "trips for leisure match the survey",
+      "passed": true
+    },
+    {
+      "detail": "569430 trips",
+      "name": "days are in order, without overlaps",
+      "passed": true
+    },
+    {
+      "detail": "161305 people with trips",
+      "name": "everybody ends the day at home",
+      "passed": true
+    },
+    {
+      "detail": "",
+      "name": "being at home means being in the home commune",
+      "passed": true
+    },
+    {
+      "detail": "",
+      "name": "pupils are children, workers are not",
+      "passed": true
+    },
+    {
+      "detail": "83929",
+      "name": "no household consists of children only",
+      "passed": true
+    },
+    {
+      "detail": "99.96% of 2470 junctions, 97% needed",
+      "name": "walking network of Baden is connected where people live",
+      "passed": true
+    },
+    {
+      "detail": "largest gap 0.0 m",
+      "name": "streets of Baden meet at one height",
+      "passed": true
+    },
+    {
+      "detail": "610 of 610 trips",
+      "name": "every local trip of Baden has one outcome",
+      "passed": true
+    },
+    {
+      "detail": "104 walks",
+      "name": "somebody walks in Baden",
+      "passed": true
+    },
+    {
+      "detail": "99.64% of 5806 junctions, 97% needed",
+      "name": "walking network of Winterthur is connected where people live",
+      "passed": true
+    },
+    {
+      "detail": "largest gap 0.0 m",
+      "name": "streets of Winterthur meet at one height",
+      "passed": true
+    },
+    {
+      "detail": "4611 of 4611 trips",
+      "name": "every local trip of Winterthur has one outcome",
+      "passed": true
+    },
+    {
+      "detail": "551 walks",
+      "name": "somebody walks in Winterthur",
+      "passed": true
+    },
+    {
+      "detail": "99.66% of 18025 junctions, 97% needed",
+      "name": "walking network of Zürich is connected where people live",
+      "passed": true
+    },
+    {
+      "detail": "largest gap 0.0 m",
+      "name": "streets of Zürich meet at one height",
+      "passed": true
+    },
+    {
+      "detail": "20333 of 20333 trips",
+      "name": "every local trip of Zürich has one outcome",
+      "passed": true
+    },
+    {
+      "detail": "2044 walks",
+      "name": "somebody walks in Zürich",
+      "passed": true
+    },
+    {
+      "detail": "100.00% of 476 junctions, 97% needed",
+      "name": "walking network of Zermatt is connected where people live",
+      "passed": true
+    },
+    {
+      "detail": "largest gap 0.0 m",
+      "name": "streets of Zermatt meet at one height",
+      "passed": true
+    },
+    {
+      "detail": "365 of 365 trips",
+      "name": "every local trip of Zermatt has one outcome",
+      "passed": true
+    },
+    {
+      "detail": "127 walks",
+      "name": "somebody walks in Zermatt",
+      "passed": true
+    },
+    {
+      "detail": "97.90% of 3535.4 km, 95% needed",
+      "name": "roads among buildings are joined to the rest, both ways",
+      "passed": true
+    },
+    {
+      "detail": "45923 of 45923 trips",
+      "name": "every trip of the region has one outcome",
+      "passed": true
+    },
+    {
+      "detail": "7.77%, at most 10%",
+      "name": "few trips that want a car have no usable route",
+      "passed": true
+    },
+    {
+      "detail": "9085 journeys",
+      "name": "somebody drives",
+      "passed": true
+    },
+    {
+      "detail": "0 jumps",
+      "name": "every car starts where it was left and ends the day at home",
+      "passed": true
+    },
+    {
+      "detail": "0 overlaps",
+      "name": "no car is used twice at once",
+      "passed": true
+    },
+    {
+      "detail": "3380 cars",
+      "name": "cars stay in their household",
+      "passed": true
+    },
+    {
+      "detail": "0 late",
+      "name": "nobody arrives after the plan",
+      "passed": true
+    },
+    {
+      "detail": "0 gaps, 0 against the direction",
+      "name": "routes have no gap and follow every one-way street",
+      "passed": true
+    },
+    {
+      "detail": "0 late, 0 later departures",
+      "name": "cars that wait at the Baregg tunnel still arrive by the plan",
       "passed": true
     },
     {
@@ -93,6 +333,31 @@
     {
       "detail": "99.99% within 500 m",
       "name": "timetable stops lie where the federal stops file puts them",
+      "passed": true
+    },
+    {
+      "detail": "2026-12-13 to 2027-12-11",
+      "name": "colours of ski.timetable-2027-hrdf belong to the period of the timetable",
+      "passed": true
+    },
+    {
+      "detail": "2026-12-13 to 2027-12-11",
+      "name": "colours of zvv.timetable-2027 belong to the period of the timetable",
+      "passed": true
+    },
+    {
+      "detail": "3431 routes, 3293 lines",
+      "name": "every route belongs to exactly one line",
+      "passed": true
+    },
+    {
+      "detail": "100.00% of 77074",
+      "name": "journeys of ski.timetable-2027-hrdf are those of the timetable",
+      "passed": true
+    },
+    {
+      "detail": "99.99% of 96736",
+      "name": "journeys of zvv.timetable-2027 are those of the timetable",
       "passed": true
     },
     {
@@ -164,6 +429,65 @@
       "output": 4730,
       "source": 16036
     },
+    "population": {
+      "children_replaced_by_adults": 0,
+      "effective_household_records": 81717,
+      "household_records": 83929,
+      "largest_weight": 79.83,
+      "median_weight": 49.99,
+      "resident_records": 191334,
+      "smallest_weight": 0.86
+    },
+    "population_destinations": {
+      "distance_decay_per_km education 16-20": 0.1083,
+      "distance_decay_per_km education 21+": 0.0632,
+      "distance_decay_per_km errand": 0.2158,
+      "distance_decay_per_km leisure": 0.1449
+    },
+    "population_fit": {
+      "largest_commune_difference_people": 0.9,
+      "largest_commune_difference_share": 0.0001
+    },
+    "population_rhythm": {
+      "chance_of_further_outing": 0.4813,
+      "commuters_at_work": 0.8102,
+      "leisure_share_of_outings": 0.3951,
+      "residents_aged_6_and_over": 8353666
+    },
+    "population_roles": {
+      "commuter": 3427180,
+      "not_working": 2449543,
+      "other_worker": 905196,
+      "pupil": 1002637,
+      "student": 481565,
+      "workers_without_commute_counted_as_students": 0,
+      "working_student": 265042,
+      "young_child": 330093
+    },
+    "population_targets": {
+      "communes_renumbered": 148,
+      "residents": 9051029,
+      "residents_in_private_households": 8861257,
+      "residents_not_modelled": 189772,
+      "suppressed_age_cells": 118,
+      "suppressed_household_cells": 440,
+      "suppressed_joint_cells": 14121
+    },
+    "population_trips": {
+      "outings_without_room": 602,
+      "trips": 569430
+    },
+    "population_work_flows": {
+      "employees": 4279437,
+      "employees_outside_model": 20086,
+      "employees_same_commune": 1471789,
+      "employees_unnamed_commune": 263730,
+      "pairs": 76216
+    },
+    "population_zones": {
+      "communes": 2110,
+      "without_built_up_area": 18
+    },
     "rail": {
       "length_km": 5867.8,
       "line_ends_over_100_m_from_node": 15,
@@ -190,6 +514,70 @@
       "merged_features": 307,
       "source": 66298
     },
+    "road_bottleneck": {
+      "journeys_through": 287,
+      "journeys_waiting": 48,
+      "total_wait_s": 3074
+    },
+    "road_drives": {
+      "car_in_use": 919,
+      "cars": 3380,
+      "driving": 9085,
+      "edge_of_extract": 0,
+      "leaves_area": 14106,
+      "no_anchor": 0,
+      "not_eligible": 9762,
+      "not_selected": 10692,
+      "on_foot": 104,
+      "routes_distinct_pairs": 10994,
+      "segments_published": 45521,
+      "segments_used": 29263,
+      "too_late": 765,
+      "too_near": 411,
+      "traversals": 838193,
+      "unreachable": 0,
+      "walks_today": 79
+    },
+    "road_network": {
+      "blocking_points": 886,
+      "connected_share": 0.9764,
+      "directed_edges": 312550,
+      "excluded_km": {
+        "access restricted": 428.8,
+        "class not recorded": 0.2,
+        "depends on time": 73.4,
+        "destination traffic only": 724.7,
+        "direction changes": 0.4,
+        "for buses only": 0.4,
+        "pedestrian area": 144.8,
+        "service road": 8413.1,
+        "track": 29469.2
+      },
+      "length_km": 19842.0,
+      "limit_share": 0.5109,
+      "nodes": 147101,
+      "one_way_segments": 26102,
+      "segments": 169326,
+      "states": 338776,
+      "transitions": 498399,
+      "turn_rules": {
+        "applied": 3348,
+        "incomplete": 18,
+        "not_for_cars": 41,
+        "over_a_connecting_way": 117,
+        "taken_as_permanent": 3,
+        "without_effect": 672
+      },
+      "ways": 124729
+    },
+    "road_places": {
+      "buildings": 317791,
+      "buildings_without_street": 28965,
+      "built_up_km": 3535.4,
+      "communes_without_street": 0,
+      "connected_share_built_up": 0.979,
+      "streets": 26365
+    },
     "stop": {
       "dropped_not_a_passenger_stop": 1689,
       "dropped_outside_switzerland": 248,
@@ -199,6 +587,51 @@
       "rail_stations_with_passenger_count": 1165,
       "source": 29151,
       "without_municipality": 6
+    },
+    "street": {
+      "drawn_features": 1301211,
+      "dropped_not_a_street": {
+        "car_ferry": 27,
+        "car_train": 6,
+        "via_ferrata": 141
+      },
+      "dropped_outside_switzerland": 13049,
+      "features_by_kind": {
+        "connector": 16143,
+        "expressway": 1534,
+        "medium": 127111,
+        "motorway": 6134,
+        "narrow": 399933,
+        "path": 343106,
+        "ramp": 4087,
+        "service": 2326,
+        "square": 3985,
+        "street": 422392,
+        "track": 708286,
+        "unmarked": 6714,
+        "wide": 41614
+      },
+      "length_km": 258383,
+      "length_km_by_kind": {
+        "connector": 96.0,
+        "expressway": 506.0,
+        "medium": 10219.0,
+        "motorway": 3171.0,
+        "narrow": 41957.0,
+        "path": 52735.0,
+        "ramp": 446.0,
+        "service": 128.0,
+        "square": 197.0,
+        "street": 31216.0,
+        "track": 113431.0,
+        "unmarked": 1719.0,
+        "wide": 2563.0
+      },
+      "length_share_with_name": 0.3596,
+      "output": 2083365,
+      "source": 2096588,
+      "source_length_km": 260867,
+      "without_surface": 22857
     },
     "transit": {
       "calls_without_alighting": 48416,
@@ -246,6 +679,58 @@
       "routes": 134,
       "stops": 306,
       "trips": 24901
+    },
+    "transit_color_records": {
+      "community": {
+        "line_runs_elsewhere": 5,
+        "matched": 447,
+        "no_such_line_of_operator": 39,
+        "several_lines_with_this_name": 3
+      },
+      "ski.timetable-2027-hrdf": {
+        "black_or_white_background": 0,
+        "records": 454,
+        "with_background": 20,
+        "with_text": 9,
+        "without_colour": 434
+      },
+      "traewelling.line-colors": {
+        "black_or_white_background": 42,
+        "records": 494,
+        "repeated": 1,
+        "with_background": 494,
+        "with_text": 494,
+        "without_colour": 0
+      },
+      "zvv.timetable-2027": {
+        "black_or_white_background": 231,
+        "records": 389,
+        "with_background": 369,
+        "with_text": 369,
+        "without_colour": 20
+      }
+    },
+    "transit_colors": {
+      "ambiguous_lines": [
+        "Schweizerische Bundesbahnen SBB: IC",
+        "Schweizerische Bundesbahnen SBB: IC",
+        "Schweizerische Bundesbahnen SBB: RE6",
+        "Schweizerische Bundesbahnen SBB: RE6"
+      ],
+      "conflicting_lines": [],
+      "lines": 3293,
+      "lines_with_a_shared_color": 433,
+      "lines_with_number_of_the_directory": 269,
+      "of_these_with_the_same_background": 26,
+      "routes": 3431,
+      "routes_by_outcome": {
+        "ambiguous": 12,
+        "not_published": 2634,
+        "ski.timetable-2027-hrdf": 20,
+        "traewelling.line-colors": 396,
+        "zvv.timetable-2027": 369
+      },
+      "routes_with_both_authorities": 64
     },
     "transit_ferry": {
       "journeys": 408,
@@ -362,6 +847,121 @@
       "routes": 46,
       "stops": 1665,
       "trips": 37009
+    },
+    "walk_230": {
+      "broken_lines": 0,
+      "built_up": 5806,
+      "connected_share": 0.9968,
+      "excluded_km": {
+        "access restricted": 0.0,
+        "ford": 0.0,
+        "motorway network": 58.4
+      },
+      "junctions_in_commune": 9051,
+      "largest_height_gap_m": 0.0,
+      "length_km": 2043.4,
+      "lines": 22044,
+      "no_place": 0,
+      "nodes": 16251,
+      "not_connected": 64,
+      "on_closed_ground": 225,
+      "outside_settlement": 2408,
+      "parts": 77,
+      "school_grounds": 104,
+      "school_grounds_without_level": 0,
+      "too_far": 3765,
+      "too_few_buildings": 569,
+      "too_near": 295,
+      "usable": 5785,
+      "walked": 551,
+      "ways": 263
+    },
+    "walk_261": {
+      "broken_lines": 0,
+      "built_up": 18025,
+      "connected_share": 0.9987,
+      "excluded_km": {
+        "access restricted": 0.6,
+        "ford": 0.0,
+        "motorway network": 103.9,
+        "road tunnel": 1.9
+      },
+      "junctions_in_commune": 22501,
+      "largest_height_gap_m": 0.0,
+      "length_km": 3025.3,
+      "lines": 48844,
+      "no_place": 0,
+      "nodes": 36301,
+      "not_connected": 139,
+      "on_closed_ground": 670,
+      "outside_settlement": 2834,
+      "parts": 146,
+      "school_grounds": 334,
+      "school_grounds_without_level": 0,
+      "too_far": 17401,
+      "too_few_buildings": 894,
+      "too_near": 888,
+      "usable": 17964,
+      "walked": 2044,
+      "ways": 993
+    },
+    "walk_4021": {
+      "broken_lines": 0,
+      "built_up": 2470,
+      "connected_share": 0.997,
+      "excluded_km": {
+        "access restricted": 0.4,
+        "motorway network": 21.2,
+        "mountain trail": 3.5,
+        "road tunnel": 1.4
+      },
+      "junctions_in_commune": 3165,
+      "largest_height_gap_m": 0.0,
+      "length_km": 965.4,
+      "lines": 13330,
+      "no_place": 0,
+      "nodes": 10186,
+      "not_connected": 7,
+      "on_closed_ground": 46,
+      "outside_settlement": 521,
+      "parts": 28,
+      "school_grounds": 18,
+      "school_grounds_without_level": 0,
+      "too_far": 397,
+      "too_few_buildings": 122,
+      "too_near": 109,
+      "usable": 2469,
+      "walked": 104,
+      "ways": 47
+    },
+    "walk_6300": {
+      "broken_lines": 0,
+      "built_up": 476,
+      "connected_share": 0.7916,
+      "excluded_km": {
+        "ford": 0.0,
+        "mountain trail": 161.0,
+        "not a street or path": 16.5,
+        "road tunnel": 0.6
+      },
+      "junctions_in_commune": 1706,
+      "largest_height_gap_m": 0.0,
+      "length_km": 272.1,
+      "lines": 2044,
+      "no_place": 14,
+      "nodes": 1782,
+      "not_connected": 373,
+      "on_closed_ground": 7,
+      "outside_settlement": 839,
+      "parts": 124,
+      "school_grounds": 3,
+      "school_grounds_without_level": 0,
+      "too_far": 80,
+      "too_few_buildings": 11,
+      "too_near": 144,
+      "usable": 476,
+      "walked": 127,
+      "ways": 57
     }
   }
 }

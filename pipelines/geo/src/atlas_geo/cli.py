@@ -4,7 +4,7 @@ import argparse
 import datetime as dt
 import sys
 
-from atlas_geo import build, fixture, sources
+from atlas_geo import build, fixture, snapshots, sources
 from atlas_geo.report import ValidationError
 
 
@@ -17,6 +17,12 @@ def main() -> None:
     check = commands.add_parser("verify", help="check published artifacts against their catalog")
     check.add_argument("--fixture", action="store_true")
     commands.add_parser("make-fixture", help="cut data/fixtures from the full sources")
+    commands.add_parser(
+        "snapshot-statistics", help="cut the vendored statistics again from the official tables"
+    )
+    commands.add_parser(
+        "population-sensitivity", help="repeat the population model with other seeds and numbers"
+    )
     pin = commands.add_parser("repin", help="accept the current edition of a rolling source")
     pin.add_argument("source")
     pin.add_argument("--version", required=True, help="edition date, YYYY-MM-DD")
@@ -45,6 +51,10 @@ def _dispatch(args: argparse.Namespace) -> None:
             print(f"{len(catalog.artifacts)} artifacts match {profile.output / 'catalog.json'}")
         case "make-fixture":
             fixture.make()
+        case "population-sensitivity":
+            build.population_sensitivity()
+        case "snapshot-statistics":
+            snapshots.make()
         case "repin":
             today = dt.datetime.now(dt.UTC).date().isoformat()
             source = sources.repin(args.source, args.version, today)

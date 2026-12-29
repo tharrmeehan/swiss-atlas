@@ -1,0 +1,149 @@
+from,from_name,to,to_name
+21,Adlikon,291,Andelfingen
+30,Andelfingen,291,Andelfingen
+32,Humlikon,291,Andelfingen
+62,Kloten,62,Kloten
+64,Nürensdorf,64,Nürensdorf
+329,Langenthal,329,Langenthal
+334,Obersteckholz,329,Langenthal
+409,Hindelbank,409,Hindelbank
+416,Mötschwil,409,Hindelbank
+536,Diemerswil,546,Münchenbuchsee
+546,Münchenbuchsee,546,Münchenbuchsee
+661,Clavaleyres,2275,Murten
+700,Moutier,6831,Moutier
+767,Reutigen,767,Reutigen
+879,Riggisberg,879,Riggisberg
+881,Rümligen,879,Riggisberg
+947,Zwieselberg,767,Reutigen
+992,Wangen an der Aare,992,Wangen an der Aare
+993,Wangenried,992,Wangen an der Aare
+1022,Altwis,1030,Hitzkirch
+1030,Hitzkirch,1030,Hitzkirch
+1057,Honau,1065,Root
+1065,Root,1065,Root
+1130,Gettnau,1151,Willisau
+1151,Willisau,1151,Willisau
+1204,Bauen,1214,Seedorf (UR)
+1214,Seedorf (UR),1214,Seedorf (UR)
+2009,Cheiry,2044,Surpierre
+2016,Fétigny,2056,Fétigny-Ménières
+2027,Ménières,2056,Fétigny-Ménières
+2044,Surpierre,2044,Surpierre
+2061,Auboranges,2097,Rue
+2066,Chapelle (Glâne),2097,Rue
+2072,Ecublens (FR),2097,Rue
+2089,Montet (Glâne),2102,Ursy
+2097,Rue,2097,Rue
+2102,Ursy,2102,Ursy
+2171,Arconciel,2238,Bois-d'Amont
+2189,Ependes (FR),2238,Bois-d'Amont
+2200,Grolley,2239,Grolley-Ponthaux
+2217,Ponthaux,2239,Grolley-Ponthaux
+2225,Senèdes,2238,Bois-d'Amont
+2259,Galmiz,2275,Murten
+2260,Gempenach,2275,Murten
+2262,Gurmels,2262,Gurmels
+2275,Murten,2275,Murten
+2278,Ulmiz,2262,Gurmels
+2291,Alterswil,2306,Tafers
+2302,St. Antoni,2306,Tafers
+2306,Tafers,2306,Tafers
+2404,Neuendorf,2404,Neuendorf
+2406,Oberbuchsiten,2406,Oberbuchsiten
+2423,Gänsbrunnen,2430,Welschenrohr-Gänsbrunnen
+2429,Welschenrohr,2430,Welschenrohr-Gänsbrunnen
+2456,Lüterswil-Gächliwil,2465,Buchegg
+2465,Buchegg,2465,Buchegg
+2498,Rohr (SO),2499,Stüsslingen
+2499,Stüsslingen,2499,Stüsslingen
+2520,Halten,2525,Kriegstetten
+2525,Kriegstetten,2525,Kriegstetten
+2529,Oekingen,2525,Kriegstetten
+3103,Rüte,3112,Schwende-Rüte
+3105,Schwende,3112,Schwende-Rüte
+3372,Hemberg,3396,Neckertal
+3375,Oberhelfenschwil,3396,Neckertal
+3378,Neckertal,3396,Neckertal
+3703,Casti-Wergenstein,3715,Muntogna da Schons
+3705,Donat,3715,Muntogna da Schons
+3707,Lohn (GR),3715,Muntogna da Schons
+3708,Mathon,3715,Muntogna da Schons
+3871,Klosters-Serneus,3871,Klosters
+3901,Chur,3901,Chur
+3932,Tschiertschen-Praden,3901,Chur
+3941,Haldenstein,3901,Chur
+4021,Baden,4021,Baden
+4042,Turgi,4021,Baden
+4094,Bözen,4185,Böztal
+4095,Brugg,4095,Brugg
+4096,Effingen,4185,Böztal
+4097,Elfingen,4185,Böztal
+4122,Villnachern,4095,Brugg
+4133,Burg (AG),4139,Menziken
+4139,Menziken,4139,Menziken
+4166,Herznach,4186,Herznach-Ueken
+4167,Hornussen,4185,Böztal
+4179,Ueken,4186,Herznach-Ueken
+4301,Baldingen,4324,Zurzach
+4302,Böbikon,4324,Zurzach
+4308,Kaiserstuhl,4324,Zurzach
+4315,Rekingen (AG),4324,Zurzach
+4316,Rietheim,4324,Zurzach
+4317,Rümikon,4324,Zurzach
+4322,Wislikofen,4324,Zurzach
+4323,Bad Zurzach,4324,Zurzach
+5064,Bodio,5073,Giornico
+5073,Giornico,5073,Giornico
+5078,Prato (Leventina),5079,Quinto
+5079,Quinto,5079,Quinto
+5146,Astano,5395,Lema
+5149,Bedigliora,5395,Lema
+5178,Croglio,5239,Tresa
+5181,Curio,5395,Lema
+5195,Maroggia,5240,Val Mara
+5197,Melano,5240,Val Mara
+5200,Miglieglia,5395,Lema
+5202,Monteggio,5239,Tresa
+5207,Novaggio,5395,Lema
+5213,Ponte Tresa,5239,Tresa
+5219,Rovio,5240,Val Mara
+5222,Sessa,5239,Tresa
+5421,Apples,5656,Hautemorges
+5422,Aubonne,5422,Aubonne
+5432,Montherod,5422,Aubonne
+5478,Cottens (VD),5656,Hautemorges
+5494,Pampigny,5656,Hautemorges
+5500,Sévery,5656,Hautemorges
+5511,Assens,5511,Assens
+5513,Bioley-Orjulaz,5511,Assens
+5625,Bussy-Chardonney,5656,Hautemorges
+5644,Reverolle,5656,Hautemorges
+5713,Crans-près-Céligny,5713,Crans (VD)
+5788,Essertes,5805,Oron
+5805,Oron,5805,Oron
+5881,Blonay,5892,Blonay - Saint-Légier
+5888,Saint-Légier-La Chiésaz,5892,Blonay - Saint-Légier
+6031,Bagnes,6037,Val de Bagnes
+6036,Vollèges,6037,Val de Bagnes
+6132,Charrat,6136,Martigny
+6136,Martigny,6136,Martigny
+6241,Miège,6254,Noble-Contrée
+6249,Venthône,6254,Noble-Contrée
+6250,Veyras,6254,Noble-Contrée
+6407,Corcelles-Cormondrèche,6458,Neuchâtel
+6412,Peseux,6458,Neuchâtel
+6431,Les Brenets,6436,Le Locle
+6436,Le Locle,6436,Le Locle
+6453,Enges,6513,Laténa
+6454,Hauterive (NE),6513,Laténa
+6458,Neuchâtel,6458,Neuchâtel
+6459,Saint-Blaise,6513,Laténa
+6461,La Tène,6513,Laténa
+6485,Valangin,6458,Neuchâtel
+6743,Les Breuleux,6743,Les Breuleux
+6744,La Chaux-des-Breuleux,6743,Les Breuleux
+6773,Beurnevésin,6812,Basse-Vendline
+6775,Bonfol,6812,Basse-Vendline
+6787,Damphreux,6811,Damphreux-Lugnez
+6793,Lugnez,6811,Damphreux-Lugnez

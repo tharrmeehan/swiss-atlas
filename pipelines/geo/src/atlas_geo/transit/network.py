@@ -92,7 +92,7 @@ def from_geometry(lines: Any, weight: Floats, bridge_m: float = 0.0, rank: int =
             lines = np.r_[lines, shapely.linestrings(ends)]
             weight = np.r_[weight, np.full(len(pairs), weight.max())]
             node = np.hstack([node, pairs.T])
-    return from_nodes(lines, node[0], node[1], weight, count, rank=rank)
+    return from_nodes(lines, node[0], node[1], weight, count, nodes=points, rank=rank)
 
 
 def _nodes(lines: Any) -> tuple[Ints, Any]:
@@ -496,3 +496,89 @@ def _end_offset(network: Network, line: int, node: int, offset: float) -> float:
     if at_start and at_end:
         return 0.0 if offset * 2 <= length else length
     return 0.0 if at_start else length
+
+
+# --- between nodes ------------------------------------------------------------------------------
+
+
+@numba.njit(cache=True)
+def _between_nodes(  # type: ignore[no-untyped-def]
+    first, neighbour, edge, length, weight, origin, target, limits
+):
+    """Dijkstra for every pair of nodes. Returns the lines in order, flat, and their first rows."""
+    cost = np.full(len(first) - 1, np.inf)
+    via = np.full(len(first) - 1, -1)
+    before = np.full(len(first) - 1, -1)
+    used = [0]
+    used.pop()
+    bounds = np.zeros(len(origin) + 1, dtype=np.int64)
+    found = np.zeros(len(origin), dtype=np.bool_)
+    for pair in range(len(origin)):
+        bounds[pair] = len(used)
+        cost[origin[pair]] = 0.0
+        visited = [origin[pair]]
+        heap = [(0.0, origin[pair])]
+        while heap:
+            reached, node = heappop(heap)
+            if reached > cost[node]:
+                continue
+            if reached > limits[pair]:
+                break
+            if node == target[pair]:
+                found[pair] = True
+                break
+            for position in range(first[node], first[node + 1]):
+                line = edge[position]
+                other = neighbour[position]
+                total = reached + length[line] * weight[line]
+                if total < cost[other]:
+                    if cost[other] == np.inf:
+                        visited.append(other)
+                    cost[other] = total
+                    via[other] = line
+                    before[other] = node
+                    heappush(heap, (total, other))
+        if found[pair]:
+            begin = len(used)
+            node = target[pair]
+            while node != origin[pair]:
+                used.append(via[node])
+                node = before[node]
+            used[begin:] = used[begin:][::-1]
+        for node in visited:
+            cost[node] = np.inf
+            via[node] = -1
+            before[node] = -1
+    bounds[-1] = len(used)
+    return bounds, np.array(used, dtype=np.int64), found
+
+
+@dataclass(frozen=True)
+class NodePaths:
+    """Cheapest ways between pairs of nodes. Pair p uses `lines[first[p]:first[p + 1]]`."""
+
+    first: Ints
+    lines: Ints
+    # False where the target lies in another part of the network or beyond the limit.
+    found: NDArray[np.bool_]
+
+
+def between_nodes(network: Network, origin: Ints, target: Ints, limits: Floats) -> NodePaths:
+    """Of two ways with the same cost, the one found first in the order of the lines is taken."""
+    return NodePaths(
+        *_between_nodes(
+            network.first,
+            network.neighbour,
+            network.edge,
+            network.length,
+            network.weight,
+            np.asarray(origin, dtype=np.int64),
+            np.asarray(target, dtype=np.int64),
+            np.asarray(limits, dtype=np.float64),
+        )
+    )
+
+
+def parts(network: Network) -> Ints:
+    """Label of the connected part each node belongs to."""
+    return _groups(len(network.first) - 1, network.start, network.end)
