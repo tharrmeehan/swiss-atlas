@@ -184,8 +184,10 @@
       "sourceCrs": "EPSG:2056",
       "coverage": "Switzerland and Liechtenstein",
       "limitations": [
-        "Used only to find the way between two stops: roads for buses, tracks where the railway network has a gap, and cableways. The map does not draw it.",
-        "The data has no travel directions or turn bans.",
+        "Drawn as streets and paths from zoom 11 on. Also used to find the way between two stops, and for walks in a few communes.",
+        "Short ways between houses are not recorded, nor are many pieces under 50 m in towns and under 200 m elsewhere.",
+        "There is nothing about pavements, crossings, barriers or private ground. A line on the map is no promise that everybody may use it.",
+        "One-way use is recorded only in part, and turn bans not at all.",
         "Roads and tracks opened after February 2026 are missing."
       ],
       "sha256": "185ffca883e7a2d6be4ea3d1f62ee4d1a09f07fe90e381738fdcb3a849df28da"
@@ -211,6 +213,379 @@
         "A new edition appears about twice a week. The publisher asks users to refresh their copy."
       ],
       "sha256": "65a4dfc45cb14dbe3e2aeef99b71c26fb99d40f5371f433b1cf704e0760380b4"
+    },
+    {
+      "id": "ski.timetable-2027-hrdf",
+      "title": "Timetable 2027 (HRDF 5.4), colours and numbers of lines",
+      "publisher": "Systemaufgaben Kundeninformation SKI, on behalf of the Federal Office of Transport",
+      "sourceUrl": "https://data.opentransportdata.swiss/dataset/timetable-54-2027-hrdf",
+      "license": "Open data of opentransportdata.swiss: free use and publication, source must be named, data must be refreshed regularly",
+      "licenseUrl": "https://opentransportdata.swiss/en/terms-of-use/",
+      "attribution": "opentransportdata.swiss",
+      "classification": "official",
+      "version": "2026-12-18",
+      "referenceDate": "2026-12-18",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": null,
+      "coverage": "Public transport in Switzerland and cross-border services, timetable year 13 December 2026 to 11 December 2027",
+      "limitations": [
+        "Only the line file and the references from journeys to lines are used. All times come from the GTFS edition.",
+        "The format can hold a colour for every line, but in this edition only 20 of 454 listed lines have one, all of them in and around Lausanne. Most journeys refer to no line at all.",
+        "For 11 of these 20 lines the source gives no colour of the text. Swiss Atlas then picks black or white, whichever is easier to read.",
+        "This edition was made one day before the GTFS edition the atlas uses. Both cover the same timetable year."
+      ],
+      "sha256": "b0f414113a2e1e724268b3df3944fe6a7e86292a2ba4f32c282e2706cad8d5ee"
+    },
+    {
+      "id": "zvv.timetable-2027",
+      "title": "Timetable of trams and buses in the Zürich transport network (GTFS), colours of lines",
+      "publisher": "Zürcher Verkehrsverbund ZVV and Verkehrsbetriebe Zürich, through Open Data Zürich",
+      "sourceUrl": "https://data.stadt-zuerich.ch/dataset/vbz_fahrplandaten_gtfs",
+      "license": "Creative Commons Zero 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "Zürcher Verkehrsverbund ZVV",
+      "classification": "official",
+      "version": "2026-12-14",
+      "referenceDate": "2026-12-14",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": null,
+      "coverage": "Trams, buses, funiculars and one cable car in the area of the ZVV. The S-Bahn is not included.",
+      "limitations": [
+        "Only the colours of the lines and the journey ids are used. All times come from the national edition.",
+        "Many regional buses share one pair of colours: black on white, or black on the yellow of PostAuto. Night buses are yellow on black.",
+        "The publisher replaces the file about once a week."
+      ],
+      "sha256": "a83a6b92cae5cc32a76bbd449cd6e5dccc1cc32de6283ffcf2738b4048baf2de"
+    },
+    {
+      "id": "traewelling.line-colors",
+      "title": "Line colours in Switzerland",
+      "publisher": "Träwelling and contributors",
+      "sourceUrl": "https://github.com/Traewelling/line-colors",
+      "license": "Creative Commons Zero 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "Träwelling and contributors",
+      "classification": "community",
+      "version": "2026-12-11",
+      "referenceDate": "2026-12-11",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": null,
+      "coverage": "495 rows for long-distance trains and for networks around Basel, Bern, Geneva, Lucerne, Neuchâtel, Schaffhausen, Zürich and in Appenzell, Graubünden, Jura and Liechtenstein",
+      "limitations": [
+        "Collected by volunteers, mostly from network maps. It is not a publication of the operators and states no validity.",
+        "Used only where no official source has a colour, and only when operator, label and region point to exactly one line.",
+        "The S-Bahn Zürich, most regional trains and most regional buses are missing."
+      ],
+      "sha256": "51fbb1e58d3b21966c31f752a389d29f792f39a48416b230251355c74123724d"
+    },
+    {
+      "id": "bfs.households",
+      "title": "Private households by commune and household size (STATPOP)",
+      "publisher": "Federal Statistical Office FSO",
+      "sourceUrl": "https://www.bfs.admin.ch/asset/en/36836425",
+      "license": "opendata.swiss OPEN BY (FSO): open use, source must be provided",
+      "licenseUrl": "https://statistik.admin.ch/de/nutzungsbedingungen",
+      "attribution": "Federal Statistical Office FSO",
+      "classification": "official",
+      "version": "2024",
+      "referenceDate": "2024-12-31",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": null,
+      "coverage": "All communes, on the boundaries of 1 January 2025",
+      "limitations": [
+        "Cells with one to three cases are suppressed by the publisher. They stay marked as suppressed and are never worked out from totals.",
+        "The vendored copy keeps only the figures used here. `atlas-geo snapshot-statistics` cuts it from the official table."
+      ],
+      "sha256": "1877c5b2ea33406632b81de2fb0df69342e9b4f5421aff8758045570b1171003"
+    },
+    {
+      "id": "bfs.persons-in-households",
+      "title": "Residents in private households by commune, age class and household size (STATPOP)",
+      "publisher": "Federal Statistical Office FSO",
+      "sourceUrl": "https://www.bfs.admin.ch/asset/en/36836424",
+      "license": "opendata.swiss OPEN BY (FSO): open use, source must be provided",
+      "licenseUrl": "https://statistik.admin.ch/de/nutzungsbedingungen",
+      "attribution": "Federal Statistical Office FSO",
+      "classification": "official",
+      "version": "2024",
+      "referenceDate": "2024-12-31",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": null,
+      "coverage": "All communes, on the boundaries of 1 January 2025",
+      "limitations": [
+        "Residents of homes, institutions and other collective households are not included.",
+        "Cells with one to three cases are suppressed by the publisher. They stay marked as suppressed and are never worked out from totals.",
+        "The vendored copy keeps only the figures used here. `atlas-geo snapshot-statistics` cuts it from the official table."
+      ],
+      "sha256": "387f125018563033783a7489eda1ad452db07896bd5a5413a8639c0ccc40c0e5"
+    },
+    {
+      "id": "bfs.children",
+      "title": "Children by single year of age and canton (STATPOP)",
+      "publisher": "Federal Statistical Office FSO",
+      "sourceUrl": "https://www.pxweb.bfs.admin.ch/pxweb/de/px-x-0102010000_101/",
+      "license": "opendata.swiss OPEN BY (FSO): open use, source must be provided",
+      "licenseUrl": "https://statistik.admin.ch/de/nutzungsbedingungen",
+      "attribution": "Federal Statistical Office FSO",
+      "classification": "official",
+      "version": "2024",
+      "referenceDate": "2024-12-31",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": null,
+      "coverage": "Permanent resident population under 15, all cantons",
+      "limitations": [
+        "The vendored copy keeps only the figures used here. `atlas-geo snapshot-statistics` cuts it from the official table."
+      ],
+      "sha256": "e07cca3f9db21211e5d452a6f28e50e33d6e0e87f6e1a7f32b3d7075a31c3cb2"
+    },
+    {
+      "id": "bfs.jobs",
+      "title": "Employment by commune and economic sector (STATENT)",
+      "publisher": "Federal Statistical Office FSO",
+      "sourceUrl": "https://www.pxweb.bfs.admin.ch/pxweb/de/px-x-0602010000_102/",
+      "license": "opendata.swiss OPEN BY (FSO): open use, source must be provided",
+      "licenseUrl": "https://statistik.admin.ch/de/nutzungsbedingungen",
+      "attribution": "Federal Statistical Office FSO",
+      "classification": "official",
+      "version": "2024",
+      "referenceDate": "2024-12-31",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": null,
+      "coverage": "All communes with workplaces",
+      "limitations": [
+        "Counts jobs, not people: someone with two jobs counts twice, and cross-border commuters are included.",
+        "Some small cells are suppressed by the publisher and stay marked as suppressed.",
+        "The vendored copy keeps only the figures used here. `atlas-geo snapshot-statistics` cuts it from the official table."
+      ],
+      "sha256": "f54780f5ccc126a6ceae906e0ad17df12316e80f59f9c2b5920ba99d64e1d659"
+    },
+    {
+      "id": "bfs.commune-changes",
+      "title": "Changes of communes between 18 October 2020 and 1 January 2026",
+      "publisher": "Federal Statistical Office FSO",
+      "sourceUrl": "https://www.bfs.admin.ch/bfs/de/home/grundlagen/agvch.html",
+      "license": "opendata.swiss OPEN BY (FSO): open use, source must be provided",
+      "licenseUrl": "https://statistik.admin.ch/de/nutzungsbedingungen",
+      "attribution": "Federal Statistical Office FSO",
+      "classification": "official",
+      "version": "2026-01-01",
+      "referenceDate": "2026-01-01",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": null,
+      "coverage": "All communes that merged or got another number",
+      "limitations": [
+        "Used to move older tables to the communes of 1 January 2026. Every change in this period is a merger or a new number, so nothing has to be split.",
+        "The vendored copy keeps only the figures used here. `atlas-geo snapshot-statistics` cuts it from the official table."
+      ],
+      "sha256": "7a548fe45aa2cc985ee303b68fcd31be0f81676e1ab3ae846ac2877d5a0710eb"
+    },
+    {
+      "id": "bfs.commuter-matrix",
+      "title": "Employed persons by commune of residence and commune of work",
+      "publisher": "Federal Statistical Office FSO",
+      "sourceUrl": "https://www.bfs.admin.ch/asset/en/27885394",
+      "license": "opendata.swiss OPEN BY (FSO): open use, source must be provided",
+      "licenseUrl": "https://statistik.admin.ch/de/nutzungsbedingungen",
+      "attribution": "Federal Statistical Office FSO",
+      "classification": "official",
+      "version": "2020",
+      "referenceDate": "2020-12-31",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": null,
+      "coverage": "Employees with a wage subject to old-age insurance who live in Switzerland, December 2020",
+      "limitations": [
+        "Routes with fewer than five people are published only as a sum per canton of work.",
+        "For employers with several sites, the publisher assigns people to a site with a model that keeps journeys short.",
+        "Self-employed people and cross-border commuters are not included.",
+        "December 2020 fell into the pandemic. The place of work is that of the employer, also for people who worked at home."
+      ],
+      "sha256": "cd18d23300288e59fefc9ff4dbe89ee923519840214ffe7e59d0820a6ef6f6d8"
+    },
+    {
+      "id": "bfs.commuters",
+      "title": "Commuters by canton (structural survey)",
+      "publisher": "Federal Statistical Office FSO",
+      "sourceUrl": "https://www.bfs.admin.ch/asset/en/36351620",
+      "license": "opendata.swiss OPEN BY (FSO): open use, source must be provided",
+      "licenseUrl": "https://statistik.admin.ch/de/nutzungsbedingungen",
+      "attribution": "Federal Statistical Office FSO",
+      "classification": "official",
+      "version": "2024",
+      "referenceDate": "2024-12-31",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": null,
+      "coverage": "Residents aged 15 and over in private households, all cantons",
+      "limitations": [
+        "Survey estimates. Figures of small cantons are uncertain, in Appenzell Innerrhoden by up to 80 percent.",
+        "The vendored copy keeps only the figures used here. `atlas-geo snapshot-statistics` cuts it from the official table."
+      ],
+      "sha256": "b22063175b91827e1d33da88ae93c954a29dfdeeb21701f0a0e6dc614d9d0dd7"
+    },
+    {
+      "id": "bfs.employment",
+      "title": "Labour market status by age and canton (structural survey)",
+      "publisher": "Federal Statistical Office FSO",
+      "sourceUrl": "https://www.bfs.admin.ch/asset/en/36347233",
+      "license": "opendata.swiss OPEN BY (FSO): open use, source must be provided",
+      "licenseUrl": "https://statistik.admin.ch/de/nutzungsbedingungen",
+      "attribution": "Federal Statistical Office FSO",
+      "classification": "official",
+      "version": "2024",
+      "referenceDate": "2024-12-31",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": null,
+      "coverage": "Residents aged 15 and over in private households, all cantons",
+      "limitations": [
+        "Survey estimates with confidence intervals.",
+        "The vendored copy keeps only the figures used here. `atlas-geo snapshot-statistics` cuts it from the official table."
+      ],
+      "sha256": "68256307cc97203f02b46918771aa5c8217d1f8aefef0836eb0a38f0f254bd78"
+    },
+    {
+      "id": "bfs.commute-length",
+      "title": "Commuters by length and duration of the way to work (structural survey)",
+      "publisher": "Federal Statistical Office FSO",
+      "sourceUrl": "https://www.bfs.admin.ch/asset/en/36351624",
+      "license": "opendata.swiss OPEN BY (FSO): open use, source must be provided",
+      "licenseUrl": "https://statistik.admin.ch/de/nutzungsbedingungen",
+      "attribution": "Federal Statistical Office FSO",
+      "classification": "official",
+      "version": "2024",
+      "referenceDate": "2024-12-31",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": null,
+      "coverage": "Commuters whose way to work is known, whole country",
+      "limitations": [
+        "Used only to compare, never to fit the model.",
+        "The vendored copy keeps only the figures used here. `atlas-geo snapshot-statistics` cuts it from the official table."
+      ],
+      "sha256": "b0820236ec714e51f77908c557002f0f446e4f673ddc98ec4ec53204de43e155"
+    },
+    {
+      "id": "mzmv.hourly-purposes",
+      "title": "People on the move by hour and purpose (mobility survey 2021)",
+      "publisher": "Federal Statistical Office FSO and Federal Office for Spatial Development ARE",
+      "sourceUrl": "https://www.bfs.admin.ch/asset/en/24267608",
+      "license": "opendata.swiss OPEN BY (FSO): open use, source must be provided",
+      "licenseUrl": "https://statistik.admin.ch/de/nutzungsbedingungen",
+      "attribution": "FSO, ARE",
+      "classification": "official",
+      "version": "2021",
+      "referenceDate": "2021-12-31",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": null,
+      "coverage": "Residents aged 6 and over, whole country, average of all days",
+      "limitations": [
+        "The table does not separate weekdays from weekends.",
+        "The survey took place during the pandemic. People travelled less than before.",
+        "The vendored copy keeps only the figures used here. `atlas-geo snapshot-statistics` cuts it from the official table."
+      ],
+      "sha256": "8bfef5ac6440292437d9eb5b6866868fd72c1fc97042e0abe06f0b1a1a989f06"
+    },
+    {
+      "id": "mzmv.hourly-weekdays",
+      "title": "People on the move by hour and day of the week (mobility survey 2021)",
+      "publisher": "Federal Statistical Office FSO and Federal Office for Spatial Development ARE",
+      "sourceUrl": "https://www.bfs.admin.ch/asset/en/24267486",
+      "license": "opendata.swiss OPEN BY (FSO): open use, source must be provided",
+      "licenseUrl": "https://statistik.admin.ch/de/nutzungsbedingungen",
+      "attribution": "FSO, ARE",
+      "classification": "official",
+      "version": "2021",
+      "referenceDate": "2021-12-31",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": null,
+      "coverage": "Residents aged 6 and over, whole country",
+      "limitations": [
+        "Used only to compare, never to fit the model.",
+        "The survey took place during the pandemic.",
+        "The vendored copy keeps only the figures used here. `atlas-geo snapshot-statistics` cuts it from the official table."
+      ],
+      "sha256": "caabd0aca32895711560ed67b4783fa3cf120f5d42230ba59c020c5d6ab5237d"
+    },
+    {
+      "id": "mzmv.weekday-trips",
+      "title": "Distance, travel time and trips by purpose, Monday to Friday (mobility survey 2021)",
+      "publisher": "Federal Statistical Office FSO and Federal Office for Spatial Development ARE",
+      "sourceUrl": "https://www.bfs.admin.ch/asset/en/24267610",
+      "license": "opendata.swiss OPEN BY (FSO): open use, source must be provided",
+      "licenseUrl": "https://statistik.admin.ch/de/nutzungsbedingungen",
+      "attribution": "FSO, ARE",
+      "classification": "official",
+      "version": "2021",
+      "referenceDate": "2021-12-31",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": null,
+      "coverage": "Residents aged 6 and over, whole country, trips in Switzerland",
+      "limitations": [
+        "Averages over the whole year, including school holidays.",
+        "The survey took place during the pandemic.",
+        "The vendored copy keeps only the figures used here. `atlas-geo snapshot-statistics` cuts it from the official table."
+      ],
+      "sha256": "c5b62bf510db1b03d30657d2eba45cb90e201968f055270f6eecca874f4baf50"
+    },
+    {
+      "id": "mzmv.mobile-persons",
+      "title": "People who leave home on a given day, by age (mobility survey 2021)",
+      "publisher": "Federal Statistical Office FSO and Federal Office for Spatial Development ARE",
+      "sourceUrl": "https://www.bfs.admin.ch/asset/en/24267764",
+      "license": "opendata.swiss OPEN BY (FSO): open use, source must be provided",
+      "licenseUrl": "https://statistik.admin.ch/de/nutzungsbedingungen",
+      "attribution": "FSO, ARE",
+      "classification": "official",
+      "version": "2021",
+      "referenceDate": "2021-12-31",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": null,
+      "coverage": "Residents aged 6 and over, whole country",
+      "limitations": [
+        "Shares by age are averages of all days of the week.",
+        "The Monday to Friday figure comes from the companion FSO/ARE table https://www.bfs.admin.ch/asset/en/24267482.",
+        "The survey took place during the pandemic.",
+        "The vendored copy keeps only the figures used here. `atlas-geo snapshot-statistics` cuts it from the official table."
+      ],
+      "sha256": "37b4b708e05f17a898a03b18c65ad66dcf69352e7a720feef9bdec0196e56e29"
+    },
+    {
+      "id": "mzmv.education-trips",
+      "title": "Distance and duration of trips to education by age (mobility survey 2021)",
+      "publisher": "Federal Statistical Office FSO and Federal Office for Spatial Development ARE",
+      "sourceUrl": "https://www.bfs.admin.ch/asset/en/24267753",
+      "license": "opendata.swiss OPEN BY (FSO): open use, source must be provided",
+      "licenseUrl": "https://statistik.admin.ch/de/nutzungsbedingungen",
+      "attribution": "FSO, ARE",
+      "classification": "official",
+      "version": "2021",
+      "referenceDate": "2021-12-31",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": null,
+      "coverage": "Residents aged 6 and over, trips in Switzerland",
+      "limitations": [
+        "The survey took place during the pandemic.",
+        "The vendored copy keeps only the figures used here. `atlas-geo snapshot-statistics` cuts it from the official table."
+      ],
+      "sha256": "46006b44c15242ae8ed190db6745693313f61884e6dd691b8534f055973b33e3"
+    },
+    {
+      "id": "osm.switzerland",
+      "title": "OpenStreetMap, extract for Switzerland",
+      "publisher": "OpenStreetMap contributors, extract by Geofabrik GmbH",
+      "sourceUrl": "https://download.geofabrik.de/europe/switzerland.html",
+      "license": "Open Database License (ODbL) 1.0: free use with attribution, derived databases stay under the same licence",
+      "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "attribution": "© OpenStreetMap contributors",
+      "classification": "community",
+      "version": "2026-01-01",
+      "referenceDate": "2026-01-01",
+      "retrievedAt": "2026-12-28",
+      "sourceCrs": "EPSG:4326",
+      "coverage": "Switzerland, Liechtenstein and a strip of the neighbouring countries. Used for roads in canton Aargau and 15 km around it",
+      "limitations": [
+        "Mapped by volunteers. Rules, limits and closures can be missing or out of date.",
+        "About half of the length of the roads used has a mapped speed limit.",
+        "The files roads.json, roads.bin, roads-*.bin and roads.pmtiles are derived from it and stay under the ODbL."
+      ],
+      "sha256": "224a4431a372160f8558e0b68430f1d64eb90f542871e7a9b52f89c5ca026332"
     }
   ],
   "layers": [
@@ -422,9 +797,48 @@
         "Passenger stops served by train, rack railway or metro",
         "Ranked by passenger count"
       ]
+    },
+    {
+      "id": "street",
+      "tileset": "streets",
+      "geometry": "line",
+      "featureCount": 1301211,
+      "datasetIds": [
+        "swisstopo.swisstlm3d"
+      ],
+      "minZoom": 11,
+      "maxZoom": 13,
+      "transformations": [
+        "Clipped to Switzerland",
+        "Pieces between two junctions that read the same are joined",
+        "Large roads from zoom 11, streets from 12, tracks and paths from 13",
+        "Shown wherever mapped; whether a walk may use a line is decided separately"
+      ]
+    },
+    {
+      "id": "car_road",
+      "tileset": "roads",
+      "geometry": "line",
+      "featureCount": 45521,
+      "datasetIds": [
+        "osm.switzerland"
+      ],
+      "minZoom": 8,
+      "maxZoom": 13,
+      "transformations": [
+        "Only roads a simulated car may use, inside the region and where routes leave it",
+        "Cut at junctions, signals and barriers",
+        "The number of a line is its row in roads.bin"
+      ]
     }
   ],
   "artifacts": [
+    {
+      "path": "colors.json",
+      "format": "json",
+      "sizeBytes": 784225,
+      "sha256": "3ff94b5bbc99e37e1c43c56d3edd8efd594bad0fd9d476e9e0ad1d4eb0f8fb96"
+    },
     {
       "path": "fallback.geojson",
       "format": "geojson",
@@ -456,32 +870,134 @@
       "sha256": "62bdc55f652972495cda441b3efc400898ab6bea0e917e9459d344a1eab55abf"
     },
     {
+      "path": "population.bin",
+      "format": "columns",
+      "sizeBytes": 1998277,
+      "sha256": "0896427e0ad0a0c9710e1fbb32c88d1df185c73e1337c84c6baba162fb1a37b6"
+    },
+    {
+      "path": "population.json",
+      "format": "json",
+      "sizeBytes": 15522,
+      "sha256": "e16f2f5eef86c0b7e0f15c26d27c8872da370fd63fd572644f07553474a505af"
+    },
+    {
+      "path": "roads-02.bin",
+      "format": "columns",
+      "sizeBytes": 969,
+      "sha256": "cac83da3a7f2a8e53a513557cd2cfdb5ab78e18cc70c939f189bd1a69f948509"
+    },
+    {
+      "path": "roads-04.bin",
+      "format": "columns",
+      "sizeBytes": 18589,
+      "sha256": "63c1e3d9f94bc943b1cae2598e52febd091de2758c0e859d82222604b71444dc"
+    },
+    {
+      "path": "roads-06.bin",
+      "format": "columns",
+      "sizeBytes": 63790,
+      "sha256": "96011d1a0f8765983689adcdfb560c76bd958bcf7a149f797b2407622ed493eb"
+    },
+    {
+      "path": "roads-08.bin",
+      "format": "columns",
+      "sizeBytes": 74070,
+      "sha256": "4ac858f4566226bb5f1bd5dd6ad2d8896dc275dd8146d6355b6597a96667deb1"
+    },
+    {
+      "path": "roads-10.bin",
+      "format": "columns",
+      "sizeBytes": 79873,
+      "sha256": "a291848d255b1778b261e0b86205fc91cb6db520a0875f307a9c32b463e70512"
+    },
+    {
+      "path": "roads-12.bin",
+      "format": "columns",
+      "sizeBytes": 94090,
+      "sha256": "548a3b71668f49bea1d4d26f1d50931e0cc299ebfbd1a7ddefa6fa828f7f2b4d"
+    },
+    {
+      "path": "roads-14.bin",
+      "format": "columns",
+      "sizeBytes": 89813,
+      "sha256": "66a61e358ebc4f0027fd47a96cab5c06d0aa68dbfb9c177f3e17478e38bcd574"
+    },
+    {
+      "path": "roads-16.bin",
+      "format": "columns",
+      "sizeBytes": 110832,
+      "sha256": "88ed8704e0776516e410567b36e82534a370aa8711d1c19dcffe260c38a79c87"
+    },
+    {
+      "path": "roads-18.bin",
+      "format": "columns",
+      "sizeBytes": 97998,
+      "sha256": "8a47388f74f55833620b63035fefcfb2d4a92cb9326ca71c5fdbc5734e5ac4b4"
+    },
+    {
+      "path": "roads-20.bin",
+      "format": "columns",
+      "sizeBytes": 65240,
+      "sha256": "38ecb9c3f8a7d75d1f81bacee437003e1590ee1e7401d7f26a25595d8d792e40"
+    },
+    {
+      "path": "roads-22.bin",
+      "format": "columns",
+      "sizeBytes": 28787,
+      "sha256": "b5a0ca1140d7bc45ff96a7769cc83de76495880696a16f78ba84162e92789b1d"
+    },
+    {
+      "path": "roads.bin",
+      "format": "columns",
+      "sizeBytes": 1170832,
+      "sha256": "5b47a4424a698b8071227dd09c4d24c7113afbdb06a367d36f04bfb5ace0ba6e"
+    },
+    {
+      "path": "roads.json",
+      "format": "json",
+      "sizeBytes": 6983,
+      "sha256": "bc467036a680c471387398c6098bb2ebc1edd3ddab060dc1adc285c5d9552965"
+    },
+    {
+      "path": "roads.pmtiles",
+      "format": "pmtiles",
+      "sizeBytes": 2064914,
+      "sha256": "c63b3d1b4a17e9e8fd4204f6644d7f807cf97da0f68be64496b5dd2584645d0f"
+    },
+    {
+      "path": "streets.pmtiles",
+      "format": "pmtiles",
+      "sizeBytes": 56444338,
+      "sha256": "93dbe828947ed79f9492a99cf9c2c173c97e3a01bcf1ed414c3ab4b37d9cf203"
+    },
+    {
       "path": "transit-bus.bin",
-      "format": "timetable",
+      "format": "columns",
       "sizeBytes": 4128562,
       "sha256": "17c7027e648d8873bf73d504f00027c39ab97c25a1b1e9a9bc6e8a545052cb9f"
     },
     {
       "path": "transit-cableway.bin",
-      "format": "timetable",
+      "format": "columns",
       "sizeBytes": 31184,
       "sha256": "8525cdf6ea3635086002e744f547f03fe26ffaa00b9617204ed2ed2caad91973"
     },
     {
       "path": "transit-ferry.bin",
-      "format": "timetable",
+      "format": "columns",
       "sizeBytes": 51149,
       "sha256": "d725737477bb4c42f8736b94ec5cce6607a7bc47c47913bd74fd1e2b8bba76f7"
     },
     {
       "path": "transit-rail.bin",
-      "format": "timetable",
+      "format": "columns",
       "sizeBytes": 1124545,
       "sha256": "f7bdc9e2e9e4f72bc4286bae111d11462dd2e11c017377f8e6392952b28f1c69"
     },
     {
       "path": "transit-tram.bin",
-      "format": "timetable",
+      "format": "columns",
       "sizeBytes": 171141,
       "sha256": "ac7a95b8e0c5a36f23175cdfbe1918d05f1a9c158b8f6a9063cc42caff646484"
     },
@@ -490,6 +1006,36 @@
       "format": "json",
       "sizeBytes": 29651,
       "sha256": "56b3573bb56c2e0374d90f17eb247b5c7de0ce89852500e17f58527a67173ab1"
+    },
+    {
+      "path": "walks-230.bin",
+      "format": "columns",
+      "sizeBytes": 115421,
+      "sha256": "dbc62f95d6e973e3071793c993ab70e2147bc93aab39dfb95a2d29f66832622e"
+    },
+    {
+      "path": "walks-261.bin",
+      "format": "columns",
+      "sizeBytes": 382991,
+      "sha256": "c1a1f64c8b7106f0979e332257fc4f8b882f75f3da9ba25b2a4d4e897b5bc2bd"
+    },
+    {
+      "path": "walks-4021.bin",
+      "format": "columns",
+      "sizeBytes": 25047,
+      "sha256": "cf85038e20ef3f15084fc407e0ab65305c5d8c77f5e884f2928ef31fac375914"
+    },
+    {
+      "path": "walks-6300.bin",
+      "format": "columns",
+      "sizeBytes": 12719,
+      "sha256": "9c21ec34c72ed5c62379c3b5c9ac262d176145a1335153ff49b47c5b955bdd26"
+    },
+    {
+      "path": "walks.json",
+      "format": "json",
+      "sizeBytes": 5838,
+      "sha256": "8a1921ba0e1b544dc00664143473b6d5b98dd46d0d625fdcc98059277e75092a"
     }
   ]
 }
