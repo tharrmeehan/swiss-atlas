@@ -12,6 +12,9 @@ from atlas_geo.roads.config import Assumptions
 from atlas_geo.roads.graph import RoadNetwork
 from atlas_geo.roads.search import SHARE, Points
 
+# In thousandths of a street.
+_STEP = 25
+
 
 @dataclass(frozen=True)
 class Anchors:
@@ -38,7 +41,9 @@ class Anchors:
         known = high > low
         segment = np.where(known, self.segment[np.minimum(row, len(self.segment) - 1)], -1)
         along = uniform(seed, f"{step}/along", *keys)
-        share = np.round((self.margin + along * (1 - 2 * self.margin)) * SHARE).astype(np.int64)
+        share = self.margin + along * (1 - 2 * self.margin)
+        # Coarse steps, because millions of exact points would be a large part of the files.
+        share = np.round(share * SHARE / _STEP).astype(np.int64) * _STEP
         return Points(segment.astype(np.int64), share)
 
 

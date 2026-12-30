@@ -282,6 +282,7 @@ def check_records(folder: Path) -> tuple[PopulationManifest, dict[str, Any]]:
     assert {name for name in table if name.startswith(("person", "household"))} == {
         "householdSize",
         "householdWeight",
+        "householdPerson",
         "personAge",
         "personRole",
         "personWork",
@@ -292,12 +293,18 @@ def check_records(folder: Path) -> tuple[PopulationManifest, dict[str, Any]]:
     assert table["householdSize"].sum() == len(table["personAge"]) == manifest.resident_records
     assert table["personTrips"].sum() == len(table["tripZone"]) == manifest.trip_records
     assert (table["householdWeight"] > 0).all()
+    # Where the household begins among all residents of the model.
+    assert (np.diff(table["householdPerson"]) >= table["householdSize"][:-1]).all()
+    assert table["householdPerson"][-1] + table["householdSize"][-1] <= manifest.modelled_residents
+    assert manifest.household_records < manifest.modelled_households
 
     person = np.repeat(np.arange(len(table["householdSize"])), table["householdSize"])
     weight = table["householdWeight"][person].astype(np.int64)
     zone = np.repeat(np.arange(len(table["zoneNumber"])), table["zoneRecords"])[person]
     residents = np.bincount(zone, weight, len(table["zoneNumber"])) / 1000
-    assert residents == pytest.approx(table["zoneResidents"], abs=1.5)
+    # Whole households without fractional scaling can differ by a few people where cells are hidden.
+    assert residents == pytest.approx(table["zoneResidents"], abs=15)
+    assert residents.sum() == pytest.approx(table["zoneResidents"].sum(), rel=1e-3)
     assert round(weight.sum() / 1000) == manifest.weighted_residents
     assert round(np.dot(weight, table["personTrips"]) / 1000) == manifest.weighted_trips
     works = np.isin(table["personRole"], (config.COMMUTER, config.WORKING_STUDENT))
@@ -354,8 +361,8 @@ def test_residents_do_not_depend_on_what_else_is_built(built: Built) -> None:
 
     def generate(bfs: Any, seed: int) -> households.Population:
         place = replace(
-            make_zones(list(bfs), [16] * len(bfs)),
-            canton_code=["AI"] * len(bfs),
+            make_zones(list(bfs), [16 if number >= 3101 else 15 for number in bfs]),
+            canton_code=["AI" if number >= 3101 else "AR" for number in bfs],
             residents=np.full(len(bfs), 10**6),
         )
         assumptions = Assumptions()
@@ -363,11 +370,13 @@ def test_residents_do_not_depend_on_what_else_is_built(built: Built) -> None:
         return households.generate(place, wanted, assumptions, seed, Report())
 
     alone = generate(numbers[inner], config.SEED)
-    records = np.repeat(inner, table["zoneRecords"])
-    people = np.repeat(records, table["householdSize"])
-    assert (alone.household_size == table["householdSize"][records]).all()
-    assert (alone.household_weight == table["householdWeight"][records]).all()
-    assert (alone.age == table["personAge"][people]).all()
+    both = generate(numbers, config.SEED)
+    homes, people = inner[both.household_zone], inner[both.zone]
+    assert 0 < people.sum() < len(people)
+    assert (alone.household_size == both.household_size[homes]).all()
+    assert (alone.household_weight == both.household_weight[homes]).all()
+    assert (alone.age == both.age[people]).all()
+    assert (alone.key == both.key[people]).all()
 
     other = generate(numbers[inner], config.SEED + 1)
     assert (other.household_size == alone.household_size).all()
@@ -408,7 +417,8 @@ def test_published_population_covers_the_country() -> None:
     after_errand = table["tripActivity"][:-1] == config.ERRAND
     assert (table["tripPurpose"][1:][after_errand] == config.ERRAND).all()
     assert len(table["zoneNumber"]) == 2110
-    assert manifest.weighted_residents == pytest.approx(8_861_257, abs=10)
+    assert manifest.weighted_residents == pytest.approx(manifest.modelled_residents, abs=5)
+    assert manifest.modelled_residents == pytest.approx(8_861_257, rel=1e-3)
     assert manifest.seed == str(config.SEED)
     catalog = json.loads((paths.WEB_DATA / "catalog.json").read_text("utf-8"))
     known = {dataset["id"] for dataset in catalog["datasets"]}

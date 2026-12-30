@@ -46,7 +46,7 @@ _WALK_BUFFER_M = 200.0
 _ROAD_TAGS = frozenset(
     {
         "highway", "name", "ref", "oneway", "junction", "access", "vehicle", "motor_vehicle",
-        "motorcar", "maxspeed", "source", "tunnel", "bridge",
+        "motorcar", "maxspeed", "source", "tunnel", "bridge", "lanes",
     }
 )  # fmt: skip
 
@@ -158,7 +158,7 @@ def _streets(source: Path, commune: Any, layers: dict[str, gpd.GeoDataFrame]) ->
 
 def _roads(source: Path, area: Any) -> None:
     """Every road a car could be asked about, in the box the build reads, without unused tags."""
-    _, degrees = region_bbox(area, FIXTURE.driving.buffer_m)
+    degrees = region_bbox(area, FIXTURE.driving.buffer_m)
     data = osm.read(source, degrees)
     # Tracks and service roads are only counted. Without them the extract is a quarter as large.
     ways = [

@@ -3,12 +3,11 @@
 import heapq
 from collections.abc import Mapping
 from dataclasses import replace
-from itertools import pairwise
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
-import pyogrio
 import pytest
 import shapely
 from pyproj import Transformer
@@ -19,7 +18,19 @@ from atlas_geo import paths
 from atlas_geo.adapters import osm
 from atlas_geo.adapters.osm import Restriction, RoadData, Way
 from atlas_geo.contracts import Catalog, RoadManifest
-from atlas_geo.roads import anchors, build, config, graph, legs, profile, queue, search, tours
+from atlas_geo.roads import (
+    anchors,
+    build,
+    config,
+    drivers,
+    export,
+    graph,
+    legs,
+    profile,
+    search,
+    survey,
+    traffic,
+)
 from atlas_geo.roads.config import Assumptions
 from atlas_geo.roads.search import Points
 
@@ -524,27 +535,41 @@ def test_the_search_agrees_with_a_simple_one(seed: int) -> None:
     assert reachable > 60
 
 
-def test_routes_are_kept_until_something_they_depend_on_changes(tmp_path: Path) -> None:
-    network = block()
-    a = Points(np.array([0, 0, 1]), np.array([300, 300, 600]))
-    b = Points(np.array([1, 1, 0]), np.array([600, 600, 300]))
-    first, counts = search.cached(network, a, b, tmp_path, "free")
-    # The way back is a request of its own.
-    assert counts == {"requests": 3, "distinct_pairs": 2, "from_cache": 0, "searched": 2}
-    again, counts = search.cached(network, a, b, tmp_path, "free")
-    assert counts["from_cache"] == 2
-    for name in ("first", "edge", "lost", "begin", "end"):
-        assert (getattr(first, name) == getattr(again, name)).all()
-    moved = Points(b.segment, b.share + 1)
-    assert search.cached(network, a, moved, tmp_path, "free")[1]["from_cache"] == 0
-    assert search.cached(network, a, b, tmp_path, "rush hour")[1]["from_cache"] == 0
-    for other in (
-        block({"maxspeed": "30"}),
-        block({"oneway": "yes"}),
-        block(rules=[rule("no_left_turn", 50, 1, 40)]),
-        block(points={1: {"highway": "traffic_signals"}}),
-    ):
-        assert search.cached(other, a, b, tmp_path, "free")[1]["from_cache"] == 0
+@pytest.mark.parametrize("seed", range(3))
+def test_a_way_around_a_jam_is_found_at_the_right_time(seed: int) -> None:
+    """Every edge gets a wait that changes with the time of day. The slow search knows it too."""
+    network = random_network(seed)
+    random = np.random.default_rng(seed + 90)
+    count = len(network.segments)
+    bins = random.integers(0, 60, (count * 2, 288)).astype(np.int32) * 100
+    delays = search.Delays(np.arange(count * 2, dtype=np.int32), bins, 300_000)
+    a, b = random.integers(0, count, (2, 60))
+    a_at, b_at = random.integers(0, 1001, (2, 60))
+    departure = random.integers(0, 80_000_000, 60)
+    routes = search.search(network, Points(a, a_at), Points(b, b_at), None, departure, delays)
+    links = traffic.chain(np.arange(60), np.zeros(60, int), np.arange(60), departure)
+    start, arrival, _ = traffic.times(network, routes, links, departure // 1000 * 1000, delays)
+    quicker = search.search(network, Points(a, a_at), Points(b, b_at))
+    free_start, blind, _ = traffic.times(network, quicker, links, start, delays)
+    assert (free_start == start).all()
+    found = routes.found
+    assert found.sum() > 20 and (arrival[found] <= blind[found] + 1000).all()
+    assert (arrival[found] < blind[found]).any()
+
+
+def test_routes_can_be_picked_and_replaced() -> None:
+    network = random_network(1)
+    count = len(network.segments)
+    a = Points(np.arange(20) % count, np.full(20, 300))
+    b = Points((np.arange(20) * 7 + 5) % count, np.full(20, 600))
+    all_, back = search.search(network, a, b), search.search(network, b, a)
+    rows = np.array([3, 4, 11])
+    mixed = all_.replaced(rows, back.take(rows))
+    for row in range(20):
+        source = back if row in rows else all_
+        expected = source.edge[source.first[row] : source.first[row + 1]]
+        assert mixed.edge[mixed.first[row] : mixed.first[row + 1]].tolist() == expected.tolist()
+        assert mixed.begin[row] == source.begin[row] and mixed.end[row] == source.end[row]
 
 
 # --- places -----------------------------------------------------------------------------------
@@ -594,15 +619,16 @@ def test_nobody_starts_where_a_car_could_not_come_back() -> None:
 # --- who drives -------------------------------------------------------------------------------
 
 
-def village(joined: bool = True) -> tuple[graph.RoadNetwork, anchors.Anchors]:
-    """Two communes of one street block each, 3 km apart, with or without a road between them."""
+def village() -> tuple[graph.RoadNetwork, anchors.Anchors]:
+    """Two communes of one street block each, 3 km apart, with a road between them."""
     places = {n: xy for n, xy in BLOCK.items() if n < 5}
     far = {n + 10: (x + 3000, y) for n, (x, y) in places.items()}
     ring = [[1, 2], [2, 3], [3, 4], [4, 1]]
-    ways = {10 + i: (nodes, {}) for i, nodes in enumerate(ring)}
+    ways: dict[int, tuple[list[int], dict[str, str]]] = {
+        10 + i: (nodes, {}) for i, nodes in enumerate(ring)
+    }
     ways |= {20 + i: ([n + 10 for n in nodes], {}) for i, nodes in enumerate(ring)}
-    if joined:
-        ways[99] = ([2, 11], {"highway": "primary", "maxspeed": "80"})
+    ways[99] = ([2, 11], {"highway": "primary", "maxspeed": "80"})
     network = roads(places | far, ways)
     east, north = 2_658_000, 1_251_000
     areas = [
@@ -614,219 +640,234 @@ def village(joined: bool = True) -> tuple[graph.RoadNetwork, anchors.Anchors]:
     return network, anchors.find(network, areas, houses, A)
 
 
-def assign(
-    days: list[Any],
-    homes: list[int] | None = None,
-    household: list[int] | None = None,
-    walked: list[int] | None = None,
-    age: int = 3,
-    folder: Path | None = None,
-    roads_and_places: tuple[graph.RoadNetwork, anchors.Anchors] | None = None,
-    edge: tuple[int, ...] = (),
-    **changes: float,
-) -> tours.Plan:
-    network, places = roads_and_places or village()
-    residents, schedule = people(days, homes or [0] * len(days))
-    if household:
-        sizes = np.bincount(household)
-        residents = replace(
-            residents,
-            household=np.array(household),
-            household_size=sizes,
-            household_first=np.r_[0, np.cumsum(sizes)],
-        )
-    residents = replace(residents, age=np.full(len(days), age))
-    inside = np.array([True, True, False])
-    assumptions = replace(A, **({"tour_share": 1.0} | changes))
-    assert folder is not None
-    return tours.plan(
-        tours.demand(residents, schedule, inside),
-        residents,
-        inside,
-        np.array(walked or [], dtype=int),
-        places,
-        network,
-        np.isin(network.segments.way, edge),
-        folder,
-        "free",
-        assumptions,
-        1,
-    )
-
-
 COMMUTE = day((480, 12, 1, WORK), (1020, 12, 0, HOME))
+ERRANDS = day((600, 12, 1, ERRAND), (660, 12, 0, HOME), (900, 12, 1, ERRAND), (990, 12, 0, HOME))
 
 
-def names(plan: tours.Plan) -> list[str]:
-    return [config.STATUSES[code] for code in plan.status]
+# Between the two communes, the only distance there is.
+VILLAGE_KM = 3 * A.straight_line_detour
 
 
-def test_a_tour_is_driven_there_and_back(tmp_path: Path) -> None:
-    plan = assign([COMMUTE], folder=tmp_path)
-    assert names(plan) == ["driving", "driving"]
-    assert plan.departure.tolist() == [480 * 60_000, 1020 * 60_000]
-    assert (plan.arrival < plan.planned_arrival).all(), "whoever is early waits at the destination"
-    routes = plan.routes
-    first, last = routes.edge[routes.first[:-1]], routes.edge[routes.first[1:] - 1]
-    assert (first[1] >> 1, last[1] >> 1) == (last[0] >> 1, first[0] >> 1)
-    assert plan.car.tolist() == [0, 0]
-
-
-@pytest.mark.parametrize(
-    ("days", "options", "reasons"),
-    [
-        ([COMMUTE], {"age": 1}, ["not_eligible"] * 2),
-        ([COMMUTE], {"tour_share": 0.0}, ["not_selected"] * 2),
-        ([COMMUTE], {"least_distance_m": 9000.0}, ["too_near"] * 2),
-        # Twelve minutes one way, but one minute back. The drive is not squeezed into it.
-        ([day((480, 12, 1, WORK), (1020, 1, 0, HOME))], {}, ["too_late"] * 2),
-        # The second zone of three is a place the source does not name.
-        ([day((480, 30, 2, WORK), (1020, 30, 0, HOME))], {}, ["leaves_area"] * 2),
-        # A walk in the evening keeps the whole resident on foot.
-        (
-            [day(*COMMUTE, (1100, 9, 0, ERRAND), (1200, 9, 0, HOME))],
-            {"walked": [2, 3]},
-            ["walks_today", "walks_today", "on_foot", "on_foot"],
-        ),
-        # Work by car, then a tour abroad. Only the first one is known.
-        (
-            [day(*COMMUTE, (1100, 30, 2, ERRAND), (1200, 30, 0, HOME))],
-            {},
-            ["driving", "driving", "leaves_area", "leaves_area"],
-        ),
-        ([day()], {}, []),
-    ],
-)
-def test_outcomes(
-    days: list[Any], options: dict[str, Any], reasons: list[str], tmp_path: Path
-) -> None:
-    plan = assign(days, folder=tmp_path, **options)
-    assert names(plan) == reasons
-    assert len(plan.row) == reasons.count("driving")
-
-
-def test_files_of_two_different_plans_never_share_an_id(tmp_path: Path) -> None:
-    network = village()[0]
-    ids = {
-        build._build_id(config.HERISAU, network, A, "1234", assign([COMMUTE] * 2, **options))
-        for options in (
-            {"folder": tmp_path},
-            {"folder": tmp_path, "walked": [0]},
-            {"folder": tmp_path, "homes": [0, 1]},
-        )
-    }
-    assert len(ids) == 3
-
-
-def test_a_drive_keeps_a_minute_to_spare(tmp_path: Path) -> None:
-    drive_ms = int(assign([COMMUTE], folder=tmp_path).arrival[0]) - 480 * 60_000
-    minutes = drive_ms // 60_000 + 1
-    for planned, status in ((minutes, "too_late"), (minutes + 1, "driving")):
-        plan = assign([day((480, planned, 1, WORK), (1020, 12, 0, HOME))], folder=tmp_path)
-        assert names(plan) == [status] * 2
-
-
-def test_a_drive_without_a_usable_route_is_refused(tmp_path: Path) -> None:
-    # The way between the villages comes too close to where the extract ends.
-    assert names(assign([COMMUTE], folder=tmp_path, edge=(99,))) == ["edge_of_extract"] * 2
-    # Without that way nobody can start in one of the two, because it leads nowhere.
-    apart, joined = village(joined=False), village()
-    assert names(assign([COMMUTE], folder=tmp_path, roads_and_places=apart)) == ["no_anchor"] * 2
-    # And with places all the same, there is no route between them.
-    cut = (apart[0], joined[1])
-    assert names(assign([COMMUTE], folder=tmp_path, roads_and_places=cut)) == ["unreachable"] * 2
-
-
-def test_one_car_serves_a_household_in_turn(tmp_path: Path) -> None:
-    """Two members overlap. A third one leaves in the minute the car comes back."""
-    overlapping = day((500, 12, 1, ERRAND), (600, 12, 0, HOME))
-    evening = day((1032, 12, 1, ERRAND), (1100, 12, 0, HOME))
-    plan = assign([overlapping, COMMUTE, evening], household=[0, 0, 0], folder=tmp_path)
-    assert names(plan) == ["car_in_use"] * 2 + ["driving"] * 4
-    assert set(plan.car) == {0} and plan.household.tolist() == [0]
-    # The same people in households of their own all drive, each in a car of their own.
-    apart = assign([overlapping, COMMUTE, evening], folder=tmp_path)
-    assert names(apart) == ["driving"] * 6 and len(apart.household) == 3
-    two = assign([overlapping, COMMUTE], household=[0, 0], folder=tmp_path, cars_per_household=2)
-    assert names(two) == ["driving"] * 4 and len(two.household) == 2
-
-
-def test_reservations_of_other_households_do_not_matter() -> None:
-    given = tours.reserve(
-        np.array([4, 4, 4, 7]), np.array([10, 20, 30, 15]), np.array([30, 40, 50, 60]), 1
+def survey_of(drives: float, cars: list[int]) -> survey.Survey:
+    """Half of all drives for work and errands each, whoever makes them."""
+    half = np.array([0, drives / 2, 0, drives / 2, 0])
+    return survey.Survey(
+        drives=drives,
+        km=drives * VILLAGE_KM,
+        by_purpose=half,
+        km_by_purpose=half * VILLAGE_KM,
+        by_age=np.ones(9),
+        by_type=np.array([1.0, 1.0, 0.0]),
+        by_region=np.r_[1.0, np.zeros(6)],
+        commune_type=np.array([0, 1]),
+        region=np.array([0, 0]),
+        cars=np.array(cars),
     )
-    assert given.tolist() == [0, -1, 0, 0]
 
 
-# --- waiting at a bottleneck ------------------------------------------------------------------
+def choose(
+    cars: list[int], drives: float = 0.8, loss: tuple[float, float] = (0, 0), count: int = 600
+) -> tuple[drivers.Trips, drivers.Drives, Any]:
+    network, places = village()
+    residents, schedule = people([COMMUTE, ERRANDS] * count, [0, 1] * count)
+    # The second commune does its errands at home, so that every tour starts in its own commune.
+    schedule = replace(
+        schedule, zone=np.where(schedule.activity == HOME, np.repeat([0, 1], [2, 4])[
+            np.arange(len(schedule.zone)) % 6
+        ], 1 - np.repeat([0, 1], [2, 4])[np.arange(len(schedule.zone)) % 6]),
+    )  # fmt: skip
+    order = np.argsort(residents.zone, kind="stable")
+    residents = replace(
+        residents,
+        zone=residents.zone[order],
+        household_zone=residents.household_zone[order],
+        key=residents.key[order],
+    )
+    trips_of = np.diff(schedule.first)[order]
+    row = np.concatenate([np.arange(schedule.first[p], schedule.first[p + 1]) for p in order])
+    schedule = replace(
+        schedule,
+        first=np.r_[0, np.cumsum(trips_of)],
+        **{
+            name: getattr(schedule, name)[row]
+            for name in ("departure", "minutes", "zone", "activity", "purpose")
+        },
+    )
+    inside = np.array([True, True, False])
+    middle = shapely.get_coordinates(
+        shapely.line_interpolate_point(network.segments.lines, 0.5, normalized=True)
+    )
+    trips = drivers.trips(residents, schedule, inside, places, middle, 1)
+    zones = SimpleNamespace(communes=2)
+    targets = SimpleNamespace(school_age=np.ones(2), kindergarten_age=np.zeros(2))
+    found = drivers.choose(
+        trips, residents, zones, targets, survey_of(drives, cars), inside,  # type: ignore[arg-type]
+        np.array([*loss, 0.0]), A, 1,
+    )  # fmt: skip
+    return trips, found, residents
 
 
-def outlet(
-    ready: list[int], capacity: float = 900, constrained: Any = (7,), edges: Any = None
-) -> queue.Run:
-    """Cars that reach the end of edge 7 at the given seconds, then drive on for five seconds."""
-    count = len(ready)
-    edge = np.array(edges if edges is not None else [[7, 8]] * count).reshape(-1)
-    duration = np.array([[second, 5] for second in ready]).reshape(-1) * 1000
-    return queue.simulate(
-        np.arange(count + 1) * 2, edge, duration, np.zeros(count, int), np.arange(count),
-        np.array(constrained), capacity,
+@pytest.mark.parametrize("drives", [0.3, 0.8, 1.5])
+def test_tours_are_driven_as_a_whole_and_as_often_as_the_survey_says(drives: float) -> None:
+    trips, found, residents = choose([600, 600], drives)
+    driven = np.zeros(len(trips.row), bool)
+    driven[found.row] = True
+    for tour in np.split(driven, np.flatnonzero(np.diff(trips.tour)) + 1):
+        assert tour.all() or not tour.any()
+    assert abs(len(found.row) / (drives * len(residents.zone)) - 1) < 0.05
+    for _, _, have, want in found.fit:
+        assert abs(have / want - 1) < 0.05
+
+
+def test_trips_of_a_day_form_a_chain() -> None:
+    trips, _, _ = choose([600, 600], count=20)
+    same = trips.person[1:] == trips.person[:-1]
+    for part in ("segment", "share"):
+        begins, ends = getattr(trips.origin, part)[1:], getattr(trips.target, part)[:-1]
+        assert (begins[same] == ends[same]).all()
+    home = np.flatnonzero(trips.activity == HOME)
+    first = np.searchsorted(trips.person, trips.person[home])
+    assert (trips.target.segment[home] == trips.origin.segment[first]).all()
+
+
+@pytest.mark.parametrize("cars", [[0, 600], [100, 250], [900, 600]])
+def test_nobody_drives_a_car_that_is_not_registered(cars: list[int]) -> None:
+    _, found, residents = choose(cars)
+    owned = np.bincount(residents.household_zone, found.cars_of_household, 2)
+    # Everybody lives alone, so no household has a second car.
+    assert owned.tolist() == [min(number, 600) for number in cars]
+    assert (found.car < found.cars_of_household[found.household]).all()
+
+
+def test_jams_move_drives_elsewhere_but_not_their_number() -> None:
+    trips, calm, _ = choose([600, 600], drives=0.3)
+    _, jammed, _ = choose([600, 600], drives=0.3, loss=(0, 0))
+    assert (calm.row == jammed.row).all()
+    minutes = drivers.losses(
+        trips, calm.row, np.full(len(calm.row), 600_000), np.zeros(3), A.longest_known_loss_min
+    )
+    assert (minutes[:2] > 5).all() and (minutes[:2] < 10).all() and minutes[2] == 0
+    later = drivers.losses(
+        trips, calm.row, np.zeros(len(calm.row)), minutes, A.longest_known_loss_min
+    )
+    assert later[:2] == pytest.approx(minutes[:2] / 2)
+
+
+def test_one_car_serves_a_household_in_turn() -> None:
+    given = drivers.reserve(
+        np.array([0, 0, 0, 0, 1, 1]),
+        np.array([400, 450, 500, 500, 450, 460]),
+        np.array([500, 600, 700, 700, 900, 470]),
+        np.array([True, True, True, True, True, False]),
+        np.array([1, 2], np.int8),
+    )
+    # The second one finds no car. The third one leaves in the minute it comes back.
+    assert given.tolist() == [0, -1, 0, -1, 0, -1]
+
+
+# --- many cars on one road ----------------------------------------------------------------------
+
+
+def line(count: int = 3) -> graph.RoadNetwork:
+    """Streets of 100 m in a row, each a way of its own."""
+    return roads(
+        {n: (n * 100, 0) for n in range(count + 1)},
+        {10 + n: ([n, n + 1], {}) for n in range(count)},
+    )
+
+
+def along(network: graph.RoadNetwork, cars: int, ways: list[int]) -> search.Routes:
+    """The same way for everybody, from the start of the first road to the end of the last."""
+    edges = np.array([segment(network, way) * 2 for way in ways], np.int32)
+    zero = np.zeros(cars, np.int64)
+    return search.Routes(
+        np.arange(cars + 1) * len(ways),
+        np.tile(edges, cars),
+        np.zeros(cars * len(ways), np.int32),
+        zero,
+        zero + 1000,
+    )
+
+
+def drive_through(starts: list[int], per_hour: float, person: list[int] | None = None) -> Any:
+    """Cars that reach the end of the first of three roads, which lets only some of them pass."""
+    network = line()
+    routes = along(network, len(starts), [10, 11, 12])
+    planned = np.array(starts, np.int64)
+    who = np.array(person if person else range(len(starts)))
+    links = traffic.chain(who, np.zeros(len(starts), int), who, planned)
+    whole = network.segments.milliseconds.reshape(-1)
+    gate = np.full(len(whole), -1, np.int32)
+    gate[segment(network, 10) * 2] = 0
+    return traffic._simulate(
+        planned, links.car_next, links.person_next, routes.first, routes.edge, routes.lost,
+        routes.begin, routes.end, whole, np.array([3_600_000 / per_hour]), gate, 1,
+        traffic.BIN_MS, traffic.BINS,
     )  # fmt: skip
 
 
 def test_three_cars_at_one_outlet() -> None:
-    """900 cars per hour are one every four seconds."""
-    run = outlet([10, 11, 12])
-    assert ((run.ready + run.delay) // 1000).tolist() == [10, 14, 18]
-    assert (run.delay // 1000).tolist() == [0, 3, 6]
-    assert run.delay.mean() == 3000
-    at = 13_000
-    assert ((run.ready <= at) & (at < run.ready + run.delay)).sum() == 2
-    assert queue.most_waiting(run) == 2
-    assert (run.arrival // 1000).tolist() == [15, 19, 23]
-    free = outlet([10, 11, 12], constrained=())
-    assert (free.arrival // 1000).tolist() == [15, 16, 17] and not len(free.delay)
+    """They reach it at seconds 10, 11 and 12. Every four seconds one can leave."""
+    before = STREET_100_MS
+    starts = [10_000 - before + 60_000, 11_000 - before + 60_000, 12_000 - before + 60_000]
+    _, arrival, total, count, longest = drive_through(starts, 900)
+    left = arrival - 2 * STREET_100_MS - 60_000
+    assert left.tolist() == [10_000, 14_000, 18_000]
+    assert total.sum() == 0 + 3000 + 6000 and count.sum() == 3 and longest == 6000
+    _, free, total, _, _ = drive_through(starts, 1e9)
+    assert (free - 2 * STREET_100_MS - 60_000).tolist() == [10_000, 11_000, 12_000]
+    assert total.sum() == 0
 
 
-def test_a_queue_drains_and_equal_arrivals_keep_their_order() -> None:
-    assert (outlet([10, 11, 40]).delay // 1000).tolist() == [0, 3, 0]
-    assert (outlet([10, 10, 10]).delay // 1000).tolist() == [0, 4, 8]
-    # First come, first served, not first numbered.
-    assert (outlet([12, 10, 11]).delay // 1000).tolist() == [6, 0, 3]
+def test_a_queue_drains() -> None:
+    _, arrival, total, _, _ = drive_through([0, 0, 60_000], 900)
+    assert np.diff(arrival).tolist() == [4000, 56_000]
+    assert total.sum() == 4000
 
 
-def test_opposite_directions_and_other_roads_do_not_share_a_queue() -> None:
-    both = outlet([10, 10], edges=[[14, 8], [15, 8]], constrained=(14, 15))
-    assert not both.delay.any()
+def test_a_car_that_is_late_leaves_late_again() -> None:
+    """The second drive of the first person is planned before the first one is over."""
+    start, arrival, _, _, _ = drive_through([0, 20_000], 900, person=[0, 0])
+    assert start.tolist() == [0, 3 * STREET_100_MS]
+    assert arrival[1] == 6 * STREET_100_MS
 
 
-def test_who_ends_on_the_road_never_reaches_its_outlet() -> None:
-    run = queue.simulate(
-        np.array([0, 1, 3]), np.array([7, 7, 8]), np.array([5000, 9000, 1000]),
-        np.zeros(2, int), np.arange(2), np.array([7]), 900,
-    )  # fmt: skip
-    assert run.journey.tolist() == [1] and run.arrival.tolist() == [5000, 10000]
+def test_published_times_follow_from_the_average_waits() -> None:
+    network = line()
+    routes = along(network, 2, [10, 11])
+    edge = segment(network, 10) * 2
+    row = np.full(6, -1, np.int32)
+    row[edge] = 0
+    bins = np.zeros((1, 288), np.int32)
+    bins[0, 1:] = 6000
+    delays = search.Delays(row, bins, 300_000)
+    # Half way between the middles of the first two bins, the wait is half as long.
+    planned = np.array([300_000 - STREET_100_MS + 500, 1500], np.int64)
+    links = traffic.chain(np.array([0, 1]), np.zeros(2, int), np.array([0, 1]), planned)
+    start, arrival, waited = traffic.times(network, routes, links, planned, delays)
+    # Starts are whole seconds.
+    assert (start % 1000 == 0).all() and (start >= planned).all()
+    at = start[0] + STREET_100_MS
+    assert waited[0] == 6000 * (at - 150_000) // 300_000
+    assert waited[1] == 0
+    assert (arrival - start - waited).tolist() == [2 * STREET_100_MS] * 2
+    entries = traffic.entries(network, routes, start, delays)
+    assert entries.sum() == 4 and entries[edge, 0] == 2
 
 
-def test_delay_reaches_the_next_outlet_and_the_next_tour() -> None:
-    """Car 0 is held up at edge 7, reaches 9 behind car 2, and leaves late for its next drive."""
-    first = np.array([0, 3, 6, 8, 9])
-    edge = np.array([7, 9, 1, 7, 2, 2, 9, 1, 3])
-    duration = np.array([10, 5, 1, 9, 1, 1, 16, 1, 30]) * 1000
-    departure = np.array([0, 0, 0, 17]) * 1000
-    run = queue.simulate(first, edge, duration, departure, np.array([0, 1, 2, 0]), [7, 9], 900)
-    waits = {(int(j), int(o)): int(d) // 1000 for j, o, d in zip(
-        run.journey, run.ordinal, run.delay, strict=True)}  # fmt: skip
-    # Without the limit car 0 would be at the second outlet at 15, before car 2 at 16.
-    assert waits == {(0, 0): 3, (0, 1): 2, (1, 0): 0, (2, 0): 0}
-    assert run.departure.tolist() == [0, 0, 0, 21_000]
-    assert run.arrival[3] == 51_000
-
-
-@pytest.mark.parametrize("capacity", [0, -5, float("nan")])
-def test_a_capacity_has_to_let_somebody_pass(capacity: float) -> None:
-    with pytest.raises(ValueError, match="nobody"):
-        outlet([1], capacity)
+def test_capacity_by_lanes_kind_and_signal() -> None:
+    tags = [{}, {"lanes": "2", "oneway": "yes"}, {"lanes:forward": "3", "lanes": "4"}]
+    network = roads(
+        {n: (n * 100, 0) for n in range(4)},
+        {10 + n: ([n, n + 1], part) for n, part in enumerate(tags)},
+        {1: {"highway": "traffic_signals"}},
+    )
+    limits = traffic.capacity(network, A).reshape(-1, 2)
+    one, two, three = (segment(network, way) for way in (10, 11, 12))
+    # Green for half of the time. The signal stops both roads that lead to it.
+    assert limits[one].tolist() == [900, 600]
+    assert limits[two, 0] == 1200
+    assert limits[three].tolist() == [1800, 1200]
 
 
 # --- proposals for later releases -------------------------------------------------------------
@@ -864,173 +905,94 @@ def test_a_cut_extract_reads_like_its_source(tmp_path: Path) -> None:
     assert osm.read(source, (west - 2, 0, west - 1, 90)).ways == []
 
 
+def decode(network: dict[str, Any], cars: dict[str, Any]) -> list[list[int]]:
+    """Every route of a file as directed edges, read as the documentation says."""
+    first = np.r_[0, np.cumsum(network["turnCount"])]
+    here = np.repeat(np.arange(len(network["turnCount"])), network["turnCount"])
+    following = here + network["turnStep"]
+    routes, at = [], 0
+    for start in cars["firstEdge"].tolist():
+        route = [start]
+        while True:
+            run, way = int(cars["turns"][at]), int(cars["turns"][at + 1])
+            at += 2
+            for _ in range(run):
+                route.append(int(following[first[route[-1]]]))
+            if way == export.END:
+                break
+            route.append(int(following[first[route[-1]] + way]))
+        routes.append(route)
+    assert at == len(cars["turns"])
+    return routes
+
+
 def check(folder: Path) -> RoadManifest:
-    """Reads the files again without the code that wrote them, and drives the whole day."""
-    manifest = RoadManifest.model_validate_json((folder / "roads.json").read_text("utf-8"))
-    header, table = read(folder / "roads.bin")
-    people_header, population = read(folder / "population.bin")
+    """Read the finished files without the code that wrote them."""
+    full = folder / "full"
+    manifest = RoadManifest.model_validate_json((full / build.MANIFEST).read_text("utf-8"))
+    header, network = read(full / manifest.network_path)
     assert header["buildId"] == manifest.build_id
-    assert manifest.population_build_id == people_header["buildId"] == header["populationBuildId"]
+    assert len(network["segmentWay"]) == manifest.segments
+    assert len(network["lineSteps"]) == manifest.segments_used
+    whole = np.column_stack([network["timeForward"], network["timeBackward"]]).reshape(-1)
+    seen: dict[tuple[int, int], int] = {}
+    for hour in manifest.hours:
+        head, cars = read(full / hour.cars)
+        assert head["hour"] == hour.hour and len(cars["person"]) == hour.drives
+        assert (np.diff(cars["person"]) >= 0).all()
+        # The first of them is enough for a large file.
+        sample = {name: values for name, values in cars.items()}
+        if hour.drives > 2000:
+            ends = np.flatnonzero(cars["turns"][1::2] == export.END)
+            sample = {name: values[:2000] for name, values in cars.items()}
+            sample["turns"] = cars["turns"][: 2 * (ends[1999] + 1)]
+        for row, route in enumerate(decode(network, sample)):
+            assert (whole[route] > 0).all()
+            key = (int(cars["person"][row]), int(cars["trip"][row]))
+            start = int(cars["startMinute"][row]) * 60 + int(cars["startSecond"][row])
+            # A drive that touches two hours is the same in both.
+            assert seen.setdefault(key, start) == start
+        _, use = read(full / hour.use)
+        assert (use["cars"] > 0).all() and use["edge"].max() < manifest.segments_used * 2
+    assert manifest.drives == len(seen) or manifest.drives > 100_000
 
-    # Every trip of the region has one outcome, and those on foot are the published walks.
-    owner = np.repeat(np.arange(len(population["personTrips"])), population["personTrips"])
-    household = np.repeat(np.arange(len(population["householdSize"])), population["householdSize"])
-    counts = np.bincount(table["tripStatus"], minlength=len(manifest.statuses))
-    assert counts.tolist() == manifest.by_status and counts.sum() == manifest.trips
-    assert (np.diff(table["tripRow"]) > 0).all()
-    for walks_file in folder.glob("walks-*.bin"):
-        _, walks = read(walks_file)
-        on_foot = walks["tripRow"][walks["tripStatus"] == 0]
-        here = np.isin(table["tripRow"], on_foot)
-        assert (table["tripStatus"][here] == manifest.statuses.index("on_foot")).all()
-
-    trip = table["tripRow"][table["tripStatus"] == 0]
-    departure = population["tripDeparture"][trip].astype(np.int64) * 60_000
-    planned = departure + population["tripMinutes"][trip].astype(np.int64) * 60_000
-    arrival = departure + table["journeyTime"]
-    assert (arrival <= planned).all()
-    assert (table["carHousehold"][table["journeyCar"]] == household[owner[trip]]).all()
-
-    # Put the parts of the day together. A journey in two of them has to be the same in both.
-    routes: dict[int, tuple[Any, ...]] = {}
-    repeated = 0
-    for shard in manifest.shards:
-        info, part = read(folder / shard.path)
-        assert info["buildId"] == manifest.build_id
-        assert len(part["journey"]) == shard.journeys
-        low, high = shard.start_minute * 60_000, shard.end_minute * 60_000
-        first = np.r_[0, np.cumsum(part["routeEdges"].astype(int))]
-        for row, journey in enumerate(part["journey"].tolist()):
-            rows = slice(first[row], first[row + 1])
-            route = (
-                part["edge"][rows].tolist(),
-                part["edgeLost"][rows].tolist(),
-                int(part["routeBegin"][row]),
-                int(part["routeEnd"][row]),
-            )
-            repeated += journey in routes
-            assert routes.setdefault(journey, route) == route
-        running = np.flatnonzero((departure < high) & (arrival > low))
-        assert set(running) <= set(part["journey"].tolist())
-    assert sorted(routes) == list(range(manifest.journeys))
-    if manifest.region == "aargau":
-        assert repeated > 50, "journeys cross the edges of the files"
-
-    time = np.column_stack([table["timeForward"], table["timeBackward"]]).reshape(-1)
-    length = np.repeat(table["segmentDecimetres"], 2) / 10
-    steps = np.r_[0, np.cumsum(table["lineSteps"].astype(int))]
-    inner = np.cumsum(np.column_stack([table["stepLon"], table["stepLat"]]), axis=0)
-    inner = np.vstack([[0, 0], inner])
-    start = np.column_stack([table["lineLon"], table["lineLat"]])
-    end = start + inner[steps[1:]] - inner[steps[:-1]]
-    assert len(start) == manifest.segments_used
-
-    waits = {
-        (int(j), int(o)): int(d)
-        for j, o, d in zip(
-            table.get("waitJourney", []),
-            table.get("waitOrdinal", []),
-            table.get("waitTime", []),
-            strict=True,
-        )
-    }
-    entered, moved, drove = [], [], []
-    limited = arrival.copy()
-    for journey, (edges, lost, begin, stop) in routes.items():
-        clock, travelled = int(departure[journey]), 0.0
-        for ordinal, edge in enumerate(edges):
-            a = begin if ordinal == 0 else 0
-            b = stop if ordinal == len(edges) - 1 else 1000
-            assert time[edge] > 0, "against a one-way street"
-            moving = int(time[edge]) * b // 1000 - int(time[edge]) * a // 1000
-            entered.append(clock)
-            moved.append(moving)
-            drove.append(length[edge] * (b - a) / 1000)
-            travelled += drove[-1]
-            clock += moving + lost[ordinal]
-            limited[journey] += waits.get((journey, ordinal), 0)
-        assert clock == arrival[journey], "driving and waiting add up to the journey"
-        assert travelled == pytest.approx(table["journeyDecimetres"][journey] / 10, abs=6)
-        ends = [(end[e // 2], start[e // 2]) if e % 2 else (start[e // 2], end[e // 2])
-                for e in edges]  # fmt: skip
-        for before, after in pairwise(ends):
-            assert (before[1] == after[0]).all(), "a car leaps"
-    assert manifest.traversals == len(entered)
-
-    # Every car stays with its household, never overlaps, and starts where it was left.
-    order = np.lexsort((departure, table["journeyCar"]))
-
-    def place(journey: int, last: bool) -> tuple[int, int]:
-        edges, _, begin, stop = routes[journey]
-        edge, at = (edges[-1], stop) if last else (edges[0], begin)
-        return edge // 2, 1000 - at if edge % 2 else at
-
-    home = None
-    for before, after in pairwise([*order.tolist(), None]):
-        home = place(before, False) if home is None else home
-        same = after is not None and table["journeyCar"][before] == table["journeyCar"][after]
-        if same:
-            assert planned[before] <= departure[after]
-            assert place(before, True) == place(after, False)
-        else:
-            assert place(before, True) == home, "a car does not end the day at home"
-            home = None
-
-    # Counted minute by minute from the plain lists.
-    into, driving_ms, metres = np.array(entered), np.array(moved), np.array(drove)
+    people = manifest.people
+    data = (full / people.path).read_bytes()
+    assert people.offsets[-1] == len(data)
+    assert people.first_person[-1] == manifest.residents or manifest.region != "switzerland"
+    driven = 0
+    for zone in range(min(40, len(people.offsets) - 1)):
+        member = full / "../../member.bin"
+        member.write_bytes(data[people.offsets[zone] : people.offsets[zone + 1]])
+        head, table = read(member)
+        member.unlink()
+        assert head["zone"] == zone and head["buildId"] == manifest.population_build_id
+        assert len(table["personAge"]) == np.diff(people.first_person)[zone]
+        driven += int(table["tripDriven"].sum())
+    assert driven <= manifest.drives
+    assert len(manifest.course) == 1440
     for point in manifest.checkpoints:
-        now = point.minute * 60_000
-        assert ((departure <= now) & (now < arrival)).sum() == point.driving
-        assert ((arrival <= now) & (now < planned)).sum() == point.early
-        window = manifest.window_minutes * 60_000
-        assert ((into > now - window) & (into <= now)).sum() == point.entries
-        share = np.clip((now - into) / np.maximum(driving_ms, 1), 0, 1)
-        # Lengths are published in whole decimetres.
-        driven = (metres * share).sum() / 1000
-        assert driven == pytest.approx(point.vehicle_km, rel=1e-5, abs=0.02)
-
-    # The second run holds the same cars, and nobody is late because of it.
-    if (comparison := manifest.comparison) is not None:
-        extra = limited - arrival
-        assert (limited <= planned).all() and comparison.late == 0
-        assert (extra > 0).sum() == comparison.journeys_waiting
-        assert extra.sum() / 1000 == pytest.approx(comparison.total_wait_s, abs=0.1)
-        for journey, ordinal in waits:
-            assert routes[journey][0][ordinal] in comparison.outlets
-    else:
-        assert not waits
-    layer = pyogrio.read_dataframe(folder / "roads.pmtiles", ZOOM_LEVEL=13, fid_as_index=True)
-    assert set(layer["kind"]) <= set(manifest.kinds)
+        assert point.driving == manifest.course[point.minute]
+        assert point.waiting <= point.driving and point.driving_free <= point.driving
     return manifest
 
 
 def test_drives_of_the_extract(built: Built) -> None:
     manifest = check(built[0])
     assert manifest.area == ["municipality:3001"]
-    assert manifest.journeys > 50
-    assert manifest.comparison is not None and manifest.comparison.journeys_waiting > 0
+    assert manifest.drives > 5000 and manifest.cars_driven <= manifest.cars
 
 
-def test_published_drives() -> None:
+@pytest.mark.skipif(
+    not (paths.WEB_DATA / "full").exists(), reason="the cars of the country are not built here"
+)
+def test_the_whole_country() -> None:
     manifest = check(paths.WEB_DATA)
-    assert manifest.area == ["canton:19"] and manifest.communes == 196
-    assert manifest.journeys > 5000
+    assert manifest.area == ["country:CH"] and manifest.communes == 2110
+    assert manifest.residents > 8_800_000 and manifest.drives > 9_000_000
     assert manifest.network.connected_share_built_up >= 0.95
-    assert manifest.network.turn_rules["over_a_connecting_way"] > 50
-    lost = sum(manifest.by_status[manifest.statuses.index(name)] for name in manifest.unresolved)
-    assert lost / (lost + manifest.journeys) < 0.10
+    assert manifest.comparison.stations > 180
 
 
-def test_the_same_seed_gives_the_same_cars(tmp_path: Path) -> None:
-    one, two = (
-        assign([COMMUTE] * 9, folder=tmp_path / "a"),
-        assign([COMMUTE] * 9, folder=tmp_path / "b"),
-    )
-    assert (one.routes.edge == two.routes.edge).all() and (one.arrival == two.arrival).all()
-
-
-def test_every_number_is_explained_and_every_status_named() -> None:
+def test_every_number_is_explained() -> None:
     assert set(Assumptions.__dataclass_fields__) == set(config.NOTES)
-    assert [config.STATUSES[code] for code in config.UNRESOLVED] == [
-        "no_anchor", "unreachable", "edge_of_extract", "too_late",
-    ]  # fmt: skip

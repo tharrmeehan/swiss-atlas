@@ -5,8 +5,11 @@ what is done there; the person stays until the next trip. Times are whole minute
 """
 
 import math
+import os
 from collections.abc import Sequence
-from dataclasses import dataclass
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass, replace
+from multiprocessing import get_context
 from statistics import NormalDist
 from typing import Any, NamedTuple
 
@@ -257,7 +260,6 @@ def _leaves_home(targets: Targets, population: Population, role: Any, a: Assumpt
 
 
 def plan(
-    zones: Zones,
     targets: Targets,
     population: Population,
     role: Any,
@@ -267,20 +269,49 @@ def plan(
     seed: int,
     report: Report,
 ) -> Schedule:
-    draws = {name: uniform(seed, f"day/{name}", population.key).tolist() for name in _DRAWS}
-    leaves = _leaves_home(targets, population, role, assumptions).tolist()
-    first = [0]
+    """Every person is planned alone, so the work is split without any effect on the result."""
+    leaves = _leaves_home(targets, population, role, assumptions)
+    table = (population.key, population.zone, population.age, role, places.work, places.education)
+    parts = [
+        tuple(column[low : low + _PART] for column in (*table, leaves))
+        for low in range(0, len(population.key), _PART)
+    ]
+    shared = (replace(places, work=None, education=None), rhythm, assumptions, seed)
+    if len(parts) > 1:
+        # `spawn` starts clean processes. Copies of this one would inherit locks of its threads.
+        with ProcessPoolExecutor(
+            os.cpu_count(), get_context("spawn"), initializer=_share, initargs=shared
+        ) as pool:
+            done = list(pool.map(_plan_part, parts))
+    else:
+        _share(*shared)
+        done = [_plan_part(part) for part in parts]
+    counts = np.concatenate([part[0] for part in done])
+    trips = np.concatenate([part[1] for part in done])
+    dropped = sum(part[2] for part in done)
+    report.count("population_trips", trips=len(trips), outings_without_room=dropped)
+    return Schedule(np.r_[0, np.cumsum(counts)], *trips.T)
+
+
+_PART = 100_000
+_shared: tuple[Places, Rhythm, Assumptions, int]
+
+
+def _share(places: Places, rhythm: Rhythm, assumptions: Assumptions, seed: int) -> None:
+    global _shared
+    _shared = (places, rhythm, assumptions, seed)
+
+
+def _plan_part(part: tuple[Any, ...]) -> tuple[Any, Any, int]:
+    """Number of trips per person, the trips, and how many outings found no room."""
+    places, rhythm, assumptions, seed = _shared
+    key, *columns = part
+    draws = {name: uniform(seed, f"day/{name}", key).tolist() for name in _DRAWS}
+    counts: list[int] = []
     trips: list[Trip] = []
     dropped = 0
-    rows = zip(
-        population.zone.tolist(),
-        population.age.tolist(),
-        role.tolist(),
-        places.work.tolist(),
-        places.education.tolist(),
-        strict=True,
-    )
-    for person, (home, age, own_role, work, education) in enumerate(rows):
+    rows = zip(*(column.tolist() for column in columns), strict=True)
+    for person, (home, age, own_role, work, education, leaves) in enumerate(rows):
         planner = _Planner(
             home=home,
             draw={name: values[person] for name, values in draws.items()},
@@ -290,13 +321,13 @@ def plan(
         )
         planner.duty(own_role, age, work, education)
         if own_role != YOUNG_CHILD:
-            planner.free_time(leaves[person])
+            planner.free_time(leaves)
         trips.extend(planner.trips)
         dropped += planner.dropped
-        first.append(len(trips))
-    table = np.array(trips, dtype=np.int64).reshape(-1, len(Trip._fields))
-    report.count("population_trips", trips=len(trips), outings_without_room=dropped)
-    return Schedule(np.array(first), *table.T)
+        counts.append(len(planner.trips))
+    # Half the usual width. For the whole country that saves a gigabyte.
+    table = np.array(trips, dtype=np.int32).reshape(-1, len(Trip._fields))
+    return np.array(counts, dtype=np.int64), table, dropped
 
 
 class _Planner:

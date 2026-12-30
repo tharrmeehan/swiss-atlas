@@ -20,3 +20,6 @@ __pycache__/
 
 .DS_Store
 .env*
+
+# everybody and every car, about 200 MB, built by `pnpm data:build`
+apps/web/public/data/full/

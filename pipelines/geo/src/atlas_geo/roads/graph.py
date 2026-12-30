@@ -12,10 +12,11 @@ on such a way therefore exist once more, as a *state* that remembers where the c
 import hashlib
 from collections import Counter, defaultdict
 from collections.abc import Iterator, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from itertools import pairwise
 from typing import Any
 
+import geopandas as gpd
 import numba
 import numpy as np
 import shapely
@@ -44,9 +45,10 @@ class Segments:
     bridge: Any
     lines: Any
     length: Any
-    # Per direction [segment, 2]: allowed, mapped limit or -1, and milliseconds on a free road.
+    # Per direction [segment, 2]: allowed, mapped limit or -1, lanes, and ms on a free road.
     allowed: Any
     limit: Any
+    lanes: Any
     milliseconds: Any
 
     def __len__(self) -> int:
@@ -78,6 +80,8 @@ class RoadNetwork:
     lost: Any
     # Directed edges from which every other one of them can be reached.
     connected: Any
+    # Directed edges with a traffic signal at their end.
+    signal: Any
     # Changes whenever a route could.
     digest: str
     counts: dict[str, Any]
@@ -95,6 +99,7 @@ def build(data: RoadData, assumptions: Assumptions) -> RoadNetwork:
     place = np.column_stack([east, north])
 
     segments, ends, signal, blocked = _segments(ways, data, row, place, assumptions)
+    segments, ends, signal = _neighbours_together(segments, ends, signal)
     count = len(segments)
     unique, node = np.unique(ends, return_inverse=True)
     node = node.reshape(-1, 2)
@@ -132,6 +137,7 @@ def build(data: RoadData, assumptions: Assumptions) -> RoadNetwork:
         following=following,
         lost=lost,
         connected=connected,
+        signal=signal > 0,
         digest=digest.hexdigest(),
         counts={
             "ways": len(ways),
@@ -227,6 +233,7 @@ def _segments(
             table["length"].append(length)
             table["allowed"].append(allowed)
             table["limit"].append([-1 if limited is None else limited for limited in limits])
+            table["lanes"].append(profile.lanes(tags, kind, allowed))
             table["ms"].append([max(1, round(length * 3600 / speed)) for speed in speeds])
     segments = Segments(
         way=np.array(table["way"], dtype=np.int64),
@@ -241,9 +248,26 @@ def _segments(
         length=np.array(table["length"]),
         allowed=np.array(table["allowed"], dtype=np.bool_),
         limit=np.array(table["limit"], dtype=np.int64),
+        lanes=np.array(table["lanes"], dtype=np.int64),
         milliseconds=np.array(table["ms"], dtype=np.int64),
     )
     return segments, np.array(ends), np.array(lost, dtype=np.int64), len(blocked)
+
+
+def _neighbours_together(segments: Segments, ends: Any, signal: Any) -> tuple[Segments, Any, Any]:
+    """Number the segments along a curve that fills the plane.
+
+    A search then finds the roads around it next to each other in memory, and files compress better.
+    """
+    middle = shapely.line_interpolate_point(segments.lines, 0.5, normalized=True)
+    along = gpd.GeoSeries(middle, crs=LV95).hilbert_distance().to_numpy()
+    order = np.lexsort((segments.first, segments.way, along))
+
+    def sorted_(value: Any) -> Any:
+        return [value[row] for row in order] if isinstance(value, list) else value[order]
+
+    table = {field.name: sorted_(getattr(segments, field.name)) for field in fields(segments)}
+    return Segments(**table), ends[order], signal.reshape(-1, 2)[order].reshape(-1)
 
 
 # --- turns ----------------------------------------------------------------------------------------

@@ -21,6 +21,12 @@ class Report:
     def check(self, name: str, passed: bool, detail: str) -> None:
         self.checks.append({"name": name, "passed": bool(passed), "detail": detail})
 
+    def merge(self, document: dict[str, Any]) -> None:
+        """Take over what another report has written."""
+        for layer, values in document["counts"].items():
+            self.counts[layer].update(values)
+        self.checks += document["checks"]
+
     def raise_on_failure(self) -> None:
         failed = [check for check in self.checks if not check["passed"]]
         if failed:

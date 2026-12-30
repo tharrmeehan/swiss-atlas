@@ -1,112 +1,51 @@
 """The region, and every number of the road model that is chosen, not observed.
 
-`Assumptions` is written into `roads.json`, so the app shows exactly what the build used.
+`Assumptions` is written into `full.json`, so the app shows exactly what the build used.
 """
 
 from dataclasses import dataclass, field
-from typing import Literal
 
-# Bump when a rule changes, also one in `profile.py` or `graph.py`. Cached routes and exported keys
+# Bump when a rule changes, also one in `profile.py` or `graph.py`. Stored routes and exported keys
 # are only valid for one version.
-PROFILE_VERSION = "1"
-SCENARIO_VERSION = "1"
-
-Status = Literal[
-    "driving",
-    "on_foot",
-    "walks_today",
-    "leaves_area",
-    "not_eligible",
-    "not_selected",
-    "car_in_use",
-    "too_near",
-    "no_anchor",
-    "unreachable",
-    "edge_of_extract",
-    "too_late",
-]
-STATUSES: tuple[Status, ...] = (
-    "driving",
-    "on_foot",
-    "walks_today",
-    "leaves_area",
-    "not_eligible",
-    "not_selected",
-    "car_in_use",
-    "too_near",
-    "no_anchor",
-    "unreachable",
-    "edge_of_extract",
-    "too_late",
-)
-(
-    DRIVING,
-    ON_FOOT,
-    WALKS_TODAY,
-    LEAVES_AREA,
-    NOT_ELIGIBLE,
-    NOT_SELECTED,
-    CAR_IN_USE,
-    TOO_NEAR,
-    NO_ANCHOR,
-    UNREACHABLE,
-    EDGE_OF_EXTRACT,
-    TOO_LATE,
-) = range(len(STATUSES))
-# Wanted a car and got no usable route. The others were never meant to be driven here.
-UNRESOLVED = (NO_ANCHOR, UNREACHABLE, EDGE_OF_EXTRACT, TOO_LATE)
-
-
-@dataclass(frozen=True)
-class Bottleneck:
-    """Outlets with a limited capacity: every carriageway of one named place, by OSM way."""
-
-    name: str
-    ways: tuple[int, ...]
-    vehicles_per_hour: int
+PROFILE_VERSION = "2"
+SCENARIO_VERSION = "2"
 
 
 @dataclass(frozen=True)
 class Region:
-    """Whole cantons and single communes, by official number. Roads are read `buffer_m` further."""
+    """Where residents drive: whole cantons and communes by official number, or everywhere.
+
+    Roads are read `buffer_m` further than the region reaches.
+    """
 
     id: str
     buffer_m: float
     cantons: tuple[int, ...] = ()
     communes: tuple[int, ...] = ()
-    bottleneck: Bottleneck | None = None
+
+    @property
+    def everywhere(self) -> bool:
+        return not self.cantons and not self.communes
 
 
-# The three tubes of the motorway between Mägenwil and Baden. The limit is made up: it is low enough
-# for a queue among one car per record, and says nothing about the real tunnel.
-AARGAU = Region(
-    "aargau",
-    15_000.0,
-    cantons=(19,),
-    bottleneck=Bottleneck("the Baregg tunnel", (14999461, 132581198, 132581199), 40),
-)
-
+SWITZERLAND = Region("switzerland", 3_000.0)
 # The commune of the test extract.
-HERISAU = Region(
-    "herisau",
-    2_000.0,
-    communes=(3001,),
-    bottleneck=Bottleneck("Degersheimerstrasse", (157547784,), 40),
-)
+HERISAU = Region("herisau", 2_000.0, communes=(3001,))
 
 
 @dataclass(frozen=True)
 class Assumptions:
-    # Who drives
-    youngest_age_band: int = 2
-    tour_share: float = 0.5
-    cars_per_household: int = 1
-    least_distance_m: float = 500.0
-    reserve_s: float = 60.0
+    # Cars and drivers
+    second_car_reluctance: float = 2.4
+    most_cars_per_household: int = 4
+    adults_among_15_to_24: float = 0.7
+    most_likely: float = 0.95
 
     # Where a drive begins and ends
     building_distance_m: float = 75.0
     anchor_margin: float = 0.2
+    straight_line_detour: float = 1.3
+    least_distance_m: float = 300.0
 
     # Speed as a share of the limit, and km/h where no limit is mapped
     speed_share: dict[str, float] = field(
@@ -143,24 +82,45 @@ class Assumptions:
     turning_back_s: float = 15.0
     signal_s: float = 12.0
 
-    # A route that comes this close to the edge of the extract may only exist because of the cut
-    edge_strip_m: float = 1000.0
+    # Cars per hour and lane that can leave a road
+    lane_capacity: dict[str, float] = field(
+        default_factory=lambda: {
+            "motorway": 2000.0,
+            "expressway": 1900.0,
+            "ramp": 1500.0,
+            "primary": 1500.0,
+            "secondary": 1300.0,
+            "tertiary": 1000.0,
+            "minor": 800.0,
+            "residential": 600.0,
+            "living_street": 300.0,
+        }
+    )
+    saturation: float = 1800.0
+    green_share: float = 0.5
+
+    # How people get used to the jams
+    stages: int = 3
+    days_per_stage: int = 4
+    rerouted_share: float = 0.6
+    aversion_per_minute: float = 0.08
+    longest_known_loss_min: float = 30.0
 
 
 NOTES: dict[str, str] = {
-    "youngest_age_band": "Residents from this age class on may be given a car: 25 years and over. "
-    "It is the first class in which everybody is of legal age. Nothing is known about licences.",
-    "tour_share": "Share of the possible tours that is driven, drawn at random. An illustration, "
-    "not a share of people who drive.",
-    "cars_per_household": "Cars of a household that takes part. Real ownership is not in the "
-    "model. Whoever leaves first takes the car.",
-    "least_distance_m": "Tours with a shorter drive than this are left alone.",
-    "reserve_s": "Seconds a drive has to leave before the planned arrival, for parking and the way "
-    "to the door. Neither is modelled.",
+    "second_car_reluctance": "How much rarer each further car of a household is. Chosen so that "
+    "about 78% of the households have a car and 29% have two or more, as in the survey.",
+    "most_cars_per_household": "No household has more cars than this, nor more than residents aged "
+    "15 and over.",
+    "adults_among_15_to_24": "Share of this age class that is 18 or older and may drive.",
+    "most_likely": "Nobody is more likely than this to take the car.",
     "building_distance_m": "A street counts the ordinary buildings that have no closer street "
     "within this distance. More buildings make it more likely as a place to start or arrive.",
     "anchor_margin": "Cars start and arrive on the street itself, at a random point that keeps "
     "this share of its length from both ends. It is no address.",
+    "straight_line_detour": "Distances for the choice of the car are this much longer than the "
+    "straight line between both ends.",
+    "least_distance_m": "Nobody drives a shorter way than this.",
     "speed_share": "Modelled speed as a share of the mapped speed limit, by kind of road.",
     "speed_without_limit": "Modelled speed in km/h where OpenStreetMap has no limit.",
     "right_turn_s": "Seconds for turning right at a junction.",
@@ -168,21 +128,37 @@ NOTES: dict[str, str] = {
     "sharp_turn_s": "Seconds for a turn of more than 135 degrees.",
     "turning_back_s": "Seconds for turning back, which is only possible at the end of a road.",
     "signal_s": "Average seconds at a traffic signal. Phases are not modelled.",
-    "edge_strip_m": "A route that comes this close to the edge of the road extract is refused, "
-    "because a better one may lie outside.",
+    "lane_capacity": "Cars per hour that can leave one lane where there is no signal. Usual "
+    "planning values, not measured on these roads.",
+    "saturation": "Cars per hour that leave one lane while a signal is green, on any road.",
+    "green_share": "Share of the time in which a signal is green.",
+    "stages": "How often people decide anew whether to take the car, knowing the jams.",
+    "days_per_stage": "How often the day is repeated after each decision, so that drivers can find "
+    "a way around the jams.",
+    "rerouted_share": "Share of the drivers in a jam who look for a new way after the first day of "
+    "a stage. It falls from day to day.",
+    "aversion_per_minute": "How much less likely a tour is driven for each minute that the average "
+    "drive to or from its worst commune loses in jams. The totals of the survey still hold.",
+    "longest_known_loss_min": "Longer losses per drive count as this many minutes.",
 }
 
 RULES: tuple[str, ...] = (
-    "A drive is a trip the population already has. Nobody is added, and no planned time changes.",
-    "Only tours that begin and end at home, stay inside the region and contain no walk. The whole "
-    "tour is driven, or none of it.",
-    "A car leaves at the planned departure and drives freely. Who arrives early waits at the "
-    "destination until the planned arrival. A drive that leaves no reserve is refused.",
-    "A household has one car. It stands where it was left, and the next tour starts from there.",
-    "Every record is one simulated car, whatever its weight. Counts say nothing about real "
-    "traffic.",
+    "One car stands for one car, and one resident for one resident.",
+    "A drive is a trip the population already has. Nobody is added.",
+    "A tour goes from home and back home. It is driven as a whole or not at all, by one person.",
+    "How likely a tour is driven depends on purpose, age, region, kind of commune and distance. "
+    "These shares are fitted to the mobility survey for weekdays.",
+    "Private cars registered in a commune are spread over its households. A car can only leave "
+    "when it is there.",
+    "Cars leave within the planned minute, or when driver and car are back. Who is early waits at "
+    "the destination. Who is late shortens the stay.",
+    "Drivers know the usual jams and take the quickest way at their time of day. Where jams cost "
+    "much time, fewer people take the car, and more do elsewhere.",
+    "At the end of a road, cars leave one after the other, at most as many as its lanes let "
+    "through. Waiting cars take no room, so a jam does not block the roads behind it.",
     "One-way streets, turn bans, barriers and access rules are followed as mapped. Roads for "
     "destination traffic, private and service roads, and roads whose rule depends on the time are "
     "left out.",
-    "Speeds are modelled. Curves, slopes, weather, other cars and parking are missing.",
+    "Missing: lorries, vans, taxis, foreign cars, through traffic, tours that lead to an unnamed "
+    "commune or abroad, passengers, parking, slopes and weather.",
 )

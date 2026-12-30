@@ -45,8 +45,8 @@ def build(
     build_id: str,
     target: Path,
     report: Report,
-) -> tuple[WalkManifest, Any]:
-    """Write one file per region into `target`. Also returns the numbers of all trips on foot."""
+) -> WalkManifest:
+    """Write one file per region into `target`."""
     assumptions = Assumptions()
     kinds = sorted(set(tlm3d.STREET_KINDS.values()))
     names = municipalities.set_index("bfs")
@@ -67,7 +67,7 @@ def build(
         )
         for number in regions
     ]
-    manifest = WalkManifest(
+    return WalkManifest(
         schema_version="1.0",
         population_build_id=build_id,
         network_dataset_id=source.id,
@@ -83,9 +83,8 @@ def build(
             for name, value in asdict(assumptions).items()
         ],
         rules=list(config.RULES),
-        regions=[region for region, _ in described],
+        regions=described,
     )
-    return manifest, np.concatenate([walked for _, walked in described])
 
 
 def _region(
@@ -101,7 +100,7 @@ def _region(
     assumptions: Assumptions,
     target: Path,
     report: Report,
-) -> tuple[WalkRegion, Any]:
+) -> WalkRegion:
     area = commune.geometry
     around = shapely.buffer(area, assumptions.buffer_m)
     streets = tlm3d.streets(path, day, bbox=around.bounds, heights=True)
@@ -175,7 +174,7 @@ def _region(
     west, south, east, north = to_wgs84(
         gpd.GeoDataFrame(geometry=[area], crs=settlement.crs)
     ).total_bounds
-    region = WalkRegion(
+    return WalkRegion(
         number=number,
         path=name,
         bbox=(round(west, 5), round(south, 5), round(east, 5), round(north, 5)),
@@ -208,7 +207,6 @@ def _region(
             for minute in CHECKPOINTS
         ],
     )
-    return region, trips
 
 
 def _departure_zone(model: Model) -> Any:

@@ -171,6 +171,22 @@ def speed(kind: str, limited: int | None, assumptions: Assumptions) -> float:
     return limited * assumptions.speed_share[kind]
 
 
+def lanes(tags: Tags, kind: str, allowed: tuple[bool, bool]) -> tuple[int, int]:
+    """Lanes for cars in each direction. Without a tag, a motorway has two and other roads one."""
+    result = []
+    for direction in ("forward", "backward"):
+        tagged = tags.get(f"lanes:{direction}", "")
+        both = tags.get("lanes", "")
+        if tagged.isdigit():
+            count = int(tagged)
+        elif both.isdigit():
+            count = int(both) if sum(allowed) == 1 else int(both) // 2
+        else:
+            count = 2 if kind == "motorway" else 1
+        result.append(min(max(count, 1), 6))
+    return result[0], result[1]
+
+
 def turn_seconds(before: float, after: float, assumptions: Assumptions) -> float:
     """Time lost by turning at a junction. Headings are in degrees, clockwise."""
     turn = (after - before + 180) % 360 - 180

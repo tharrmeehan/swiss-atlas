@@ -324,6 +324,10 @@ class PopulationManifest(Contract):
     population_date: str
     # The model covers Monday to Friday except these dates.
     excluded_dates: list[str]
+    # Everybody in the model, one by one. The file holds a weighted sample of them.
+    modelled_households: int
+    modelled_residents: int
+    modelled_trips: int
     household_records: int
     resident_records: int
     trip_records: int
@@ -417,22 +421,6 @@ class WalkManifest(Contract):
     regions: list[WalkRegion]
 
 
-RoadStatus = Literal[
-    "driving",
-    "on_foot",
-    "walks_today",
-    "leaves_area",
-    "not_eligible",
-    "not_selected",
-    "car_in_use",
-    "too_near",
-    "no_anchor",
-    "unreachable",
-    "edge_of_extract",
-    "too_late",
-]
-
-
 class RoadExclusion(Contract):
     """Mapped roads that no simulated car may use."""
 
@@ -457,59 +445,93 @@ class RoadNetworkInfo(Contract):
     excluded: list[RoadExclusion]
 
 
-class RoadShard(Contract):
-    """Routes of all journeys that touch these minutes of the day. The end is exclusive."""
+class RoadHour(Contract):
+    """Files for one hour of the day. A drive is in the file of every hour it touches."""
+
+    hour: int
+    drives: int
+    cars: str
+    use: str
+
+
+class RoadPeople(Contract):
+    """Where everybody of a commune lies in one file, in the order of the population's communes."""
 
     path: str
-    start_minute: int
-    end_minute: int
-    journeys: int
+    # One entry more than there are communes: bytes, and numbers of people.
+    offsets: list[int]
+    first_person: list[int]
+
+
+class RoadFit(Contract):
+    """Drives on a weekday of one group of residents, in the model and by the survey."""
+
+    group: Literal["purpose", "age", "commune", "region"]
+    label: str
+    model: int
+    reference: int
+
+
+class RoadStation(Contract):
+    """A federal counting station. Cars of a weekday in both directions, without lorries."""
+
+    number: int
+    name: str
+    road: str
+    # Published numbers of the directed edges it counts.
+    edges: list[int]
+    counted: int
+    modelled: int
+    counted_evening: int
+    modelled_evening: int
 
 
 class RoadComparison(Contract):
-    """The same cars, routes and departures with a made-up limit at one place. Not a forecast."""
+    """All stations together. Ratios are model divided by count."""
 
-    name: str
-    vehicles_per_hour: int
-    headway_s: float
-    # Directed edges at whose end cars leave one at a time. The number is twice the one of the
-    # segment, plus 1 against the drawing.
-    outlets: list[int]
-    journeys: int
-    journeys_through: int
-    journeys_waiting: int
-    completed_free: int
-    completed_limited: int
-    late: int
-    moved_departures: int
-    # Extra time over all journeys, then over those that pass the place.
-    median_extra_s: float
-    p95_extra_s: float
-    median_extra_through_s: float
-    p95_extra_through_s: float
-    longest_wait_s: float
-    total_wait_s: float
-    most_waiting: int
+    stations: int
+    # Stations the counts name, also those whose road was not found.
+    published: int
+    total_ratio: float
+    median_ratio: float
+    ratio_25: float
+    ratio_75: float
+    correlation: float
+    morning_ratio: float
+    evening_ratio: float
+
+
+class RoadJams(Contract):
+    """What the waiting adds up to. Hours are hours of cars."""
+
+    rounds: int
+    roads: int
+    driving_h: float
+    waiting_h: float
+    # Share of the drives that wait at least a minute, and their waits in seconds.
+    drives_waiting: float
+    median_s: float
+    p95_s: float
+    # Share of the drives that arrive later than the population plans.
+    late_free: float
+    late: float
+    # Hours of waiting on each simulated day, from the first one without experience to the last.
+    by_round: list[float]
 
 
 class RoadCheckpoint(Contract):
-    """The state on free roads at one minute. For checking readers."""
+    """Cars at a minute, to check a reader against. `waiting` are those in a queue."""
 
     minute: int
     driving: int
-    # Arrived before the plan, and waiting at the destination.
-    early: int
-    # Times a car entered a road in the window up to this minute, and distance since midnight.
-    entries: int
-    vehicle_km: float
+    waiting: int
+    driving_free: int
 
 
 class RoadManifest(Contract):
-    """Drives of residents of `population.bin`. They are some of its trips, not additional ones."""
+    """Simulated cars of everybody in the population, one by one. Nothing here was measured."""
 
-    schema_version: Literal["1.0"]
-    path: str
-    # Numbers of segments, cars and journeys are only valid together with this id.
+    schema_version: Literal["2.0"]
     build_id: str
     population_build_id: str
     network_dataset_id: str
@@ -517,42 +539,45 @@ class RoadManifest(Contract):
     network_digest: str
     profile_version: str
     scenario_version: str
-    cost_policy: str
     seed: str
     classification: Literal["synthetic"]
     region: str
-    # Entities that make up the region, and how many communes that are.
+    # Entity ids of the areas whose residents may drive.
     area: list[str]
     communes: int
-    buffer_m: int
     bbox: BBox
-    # Middle of the places where drives begin.
     center: Position
-    # Names behind the codes in the files, by position.
-    statuses: list[RoadStatus]
-    # Statuses of trips that wanted a car and got no usable route.
-    unresolved: list[RoadStatus]
     kinds: list[str]
     dataset_ids: list[str]
     assumptions: list[PopulationAssumption]
     rules: list[str]
-    resident_records: int
+    residents: int
     trips: int
-    by_status: list[int]
-    cars: int
+    drives: int
     drivers: int
-    journeys: int
-    # Times a car uses a segment.
+    cars: int
+    cars_driven: int
+    households_with_a_car: float
+    households_with_two_cars: float
     traversals: int
     segments: int
+    # The first ones carry cars and have a shape in `network.bin`.
     segments_used: int
     vehicle_km: float
-    # 5, 50 and 95 percent of the journeys are at most this long.
+    # 5, 50 and 95%.
     distance_m: tuple[int, int, int]
     drive_s: tuple[int, int, int]
-    wait_s: tuple[int, int, int]
     network: RoadNetworkInfo
-    window_minutes: int
-    shards: list[RoadShard]
-    comparison: RoadComparison | None
+    fit: list[RoadFit]
+    comparison: RoadComparison
+    stations: list[RoadStation]
+    jams: RoadJams
+    # Cars on the road at every minute of the day, with and without jams.
+    course: list[int]
+    course_free: list[int]
+    network_path: str
+    delays_path: str
+    hours: list[RoadHour]
+    people: RoadPeople
     checkpoints: list[RoadCheckpoint]
+    artifacts: list[Artifact]

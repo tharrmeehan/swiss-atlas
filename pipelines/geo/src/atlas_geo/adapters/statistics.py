@@ -104,3 +104,21 @@ def employment(path: Path) -> pd.DataFrame:
 
 def classes(path: Path) -> pd.DataFrame:
     return _read(path)
+
+
+def car_drivers(path: Path) -> pd.DataFrame:
+    """Drives and kilometres at the wheel per person and day, by margin and group."""
+    table = pd.read_csv(path, dtype={"group": str}).set_index(["margin", "group"]).sort_index()
+    return table.rename(columns={"drives_per_person": "drives", "km_per_person": "km"})
+
+
+def private_cars(path: Path) -> pd.Series:
+    return pd.read_csv(path).set_index("unit")["private"]
+
+
+def commune_types(path: Path) -> pd.DataFrame:
+    return pd.read_csv(path).set_index("unit")
+
+
+def traffic_counts(path: Path) -> pd.DataFrame:
+    return pd.read_csv(path, dtype={"road": str})

@@ -6,7 +6,7 @@
 from dataclasses import dataclass, field, replace
 from typing import Literal
 
-MODEL_VERSION = "1.0"
+MODEL_VERSION = "2.0"
 SEED = 20241231
 YEAR = "2024"
 MATRIX_YEAR = "2020"
@@ -50,7 +50,8 @@ class Assumptions:
     """Grouped by the step that uses them. Shares are fractions, times are minutes."""
 
     # Sample
-    households_per_record: int = 50
+    households_per_record: int = 1
+    households_per_sampled_one: int = 50
     suppressed_cell: float = 2.0
 
     # Roles. No table splits people in education by age, so these shares are estimates.
@@ -95,8 +96,10 @@ class Assumptions:
 
 
 NOTES: dict[str, str] = {
-    "households_per_record": "One fictional household stands for about this many real ones. Small "
-    "communes keep at least one record per household size, with a smaller weight.",
+    "households_per_record": "One fictional household for each real one, and one resident "
+    "for each member.",
+    "households_per_sampled_one": "The map and its totals use every fiftieth of these households, "
+    "with a weight. Small communes keep at least one per household size, with a smaller weight.",
     "suppressed_cell": "The publisher hides counts from 1 to 3. The model puts 2 in their place "
     "and does not work the hidden number out from totals.",
     "education_age_shares": "How people aged 15 and over in education spread over the age classes.",

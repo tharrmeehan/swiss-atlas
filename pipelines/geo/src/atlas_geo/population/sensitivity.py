@@ -18,8 +18,11 @@ MIDDAY = 11 * 60
 EVENING = 20 * 60
 CITY = 261
 
+# Differences between the variants do not need every single household.
+BASE = {"households_per_record": 50}
 VARIANTS: dict[str, dict[str, Any]] = {
     "reference": {},
+    "every household": {"assumptions": {"households_per_record": 1}},
     "seed 1": {"seed": 1},
     "seed 2": {"seed": 2},
     "seed 3": {"seed": 3},
@@ -52,7 +55,7 @@ def run(
             settlement,
             Report(),
             national=True,
-            assumptions=Assumptions().but(**change.get("assumptions", {})),
+            assumptions=Assumptions().but(**BASE | change.get("assumptions", {})),
             seed=change.get("seed", config.SEED),
         )
         results[name] = summary(model)

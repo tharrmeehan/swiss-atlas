@@ -17,9 +17,10 @@ def main() -> None:
     check = commands.add_parser("verify", help="check published artifacts against their catalog")
     check.add_argument("--fixture", action="store_true")
     commands.add_parser("make-fixture", help="cut data/fixtures from the full sources")
-    commands.add_parser(
+    cut = commands.add_parser(
         "snapshot-statistics", help="cut the vendored statistics again from the official tables"
     )
+    cut.add_argument("table", nargs="*", help="file names; all tables without any")
     commands.add_parser(
         "population-sensitivity", help="repeat the population model with other seeds and numbers"
     )
@@ -54,7 +55,7 @@ def _dispatch(args: argparse.Namespace) -> None:
         case "population-sensitivity":
             build.population_sensitivity()
         case "snapshot-statistics":
-            snapshots.make()
+            snapshots.make(args.table)
         case "repin":
             today = dt.datetime.now(dt.UTC).date().isoformat()
             source = sources.repin(args.source, args.version, today)

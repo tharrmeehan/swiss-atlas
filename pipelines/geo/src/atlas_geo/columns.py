@@ -32,6 +32,9 @@ class Columns:
         self.arrays[name] = (stored.astype(np.dtype(dtype).newbyteorder("<")), delta)
 
     def write(self, path: Path, header: dict[str, Any]) -> None:
+        path.write_bytes(self.pack(header))
+
+    def pack(self, header: dict[str, Any], level: int = 9) -> bytes:
         entries, offset = [], 0
         for name, (array, delta) in self.arrays.items():
             entries.append(
@@ -54,15 +57,21 @@ class Columns:
             body += array.tobytes()
             body += bytes(_aligned(len(body)) - len(body))
         # A fixed time stamp keeps two builds from the same sources identical.
-        path.write_bytes(gzip.compress(bytes(body), compresslevel=9, mtime=0))
+        return gzip.compress(bytes(body), compresslevel=level, mtime=0)
 
 
-def add_lines(columns: Columns, name: str, lines: Any, tolerance_m: float, degree: int) -> None:
+def add_lines(
+    columns: Columns, name: str, lines: Any, tolerance_m: float | None, degree: int
+) -> None:
     """Lines as a first point and steps to the following ones, in parts of a degree.
 
     Thinning moves a line by at most `tolerance_m` and never its ends.
     """
-    thinned = shapely.simplify(lines, tolerance_m, preserve_topology=False)
+    thinned = (
+        lines
+        if tolerance_m is None
+        else shapely.simplify(lines, tolerance_m, preserve_topology=False)
+    )
     degrees = gpd.GeoSeries(thinned, crs=LV95).to_crs(WGS84).values
     points = np.round(shapely.get_coordinates(degrees) * degree).astype(np.int64)
     counts = shapely.get_num_points(thinned)

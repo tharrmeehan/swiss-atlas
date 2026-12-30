@@ -44,7 +44,7 @@ from atlas_geo.population import sensitivity
 from atlas_geo.report import Report
 from atlas_geo.roads import build as roads
 from atlas_geo.roads import export as road_files
-from atlas_geo.roads.config import AARGAU, HERISAU, Region
+from atlas_geo.roads.config import HERISAU, SWITZERLAND, Region
 from atlas_geo.tiles import MAX_ZOOM, MIN_ZOOM, TileLayer
 from atlas_geo.transit import build as transit
 from atlas_geo.walking import build as walking
@@ -63,6 +63,8 @@ LAKE_LABELS = "wikidata.lakes"
 # Documented by swisstopo in the release notes of the 2026 edition.
 POPULATION_DATE = "2024-12-31"
 COUNTRY_ID = "country:CH"
+# Everybody and every car. Too large for the repository, and under the ODbL as a whole.
+FULL_FOLDER = "full"
 COUNTRY_ALIASES = ["Schweiz", "Suisse", "Svizzera", "Svizra", "CH"]
 
 # The LV95 origin is the old observatory in Bern; its WGS84 position is published by swisstopo.
@@ -92,7 +94,7 @@ FULL = Profile(
     paths.WORK / "full",
     paths.REPORTS / "build.json",
     REGIONS,
-    AARGAU,
+    SWITZERLAND,
 )
 # Appenzell Ausserrhoden and Innerrhoden: small, adjacent, with exclaves and narrow-gauge rail.
 FIXTURE = Profile(
@@ -199,7 +201,7 @@ def run(profile: Profile) -> Catalog:
         # even when synthesis has to stop before it can produce any records.
         report.raise_on_failure()
         settlement = cover[cover["cover"] == "settlement"]
-        residents, model = population.build(
+        residents, model, everybody = population.build(
             inputs,
             manifest,
             geo.municipalities,
@@ -211,7 +213,7 @@ def run(profile: Profile) -> Catalog:
             report,
             national=profile.cantons is None,
         )
-        walks, walked = walking.build(
+        walks = walking.build(
             profile.walking,
             inputs,
             manifest[LANDSCAPE],
@@ -223,17 +225,17 @@ def run(profile: Profile) -> Catalog:
             staging,
             report,
         )
-        drives = roads.build(
+        roads.build(
             profile.driving,
             inputs,
             manifest,
             geo.municipalities,
             geo.country,
-            model,
+            everybody,
             residents.build_id,
-            walked,
+            lambda frame, target: _car_roads(frame, profile.work / "tiles", target),
             profile.work,
-            staging,
+            staging / FULL_FOLDER,
             report,
         )
         timetable, line_colors = transit.build(
@@ -253,7 +255,6 @@ def run(profile: Profile) -> Catalog:
     _write_json(staging / "colors.json", line_colors.model_dump(by_alias=True, exclude_none=True))
     _write_json(staging / "population.json", residents.model_dump(by_alias=True))
     _write_json(staging / "walks.json", walks.model_dump(by_alias=True))
-    _write_json(staging / "roads.json", drives.manifest.model_dump(by_alias=True))
 
     tilesets = {
         "geography": _geography_layers(geo),
@@ -273,14 +274,6 @@ def run(profile: Profile) -> Catalog:
         min_zoom=streets.MIN_ZOOM,
         max_zoom=streets.MAX_ZOOM,
     )
-    layer_info += _build_tileset(
-        "roads",
-        [_car_road_layer(drives.layer)],
-        profile.work / "tiles",
-        staging,
-        min_zoom=road_files.MIN_ZOOM,
-        max_zoom=road_files.MAX_ZOOM,
-    )
     _write_json(
         staging / "index.json",
         EntityIndex(schema_version="1.0", entities=entities).model_dump(
@@ -295,7 +288,7 @@ def run(profile: Profile) -> Catalog:
         population_date=POPULATION_DATE,
         datasets=[_dataset(source) for source in manifest.values()],
         layers=layer_info,
-        artifacts=[_artifact(path) for path in sorted(staging.iterdir())],
+        artifacts=[_artifact(path) for path in sorted(staging.iterdir()) if path.is_file()],
     )
     _write_json(staging / "catalog.json", catalog.model_dump(by_alias=True), indent=2)
 
@@ -329,7 +322,9 @@ def verify(output: Path) -> Catalog:
     """Re-read published artifacts and compare them with their catalog."""
     catalog = Catalog.model_validate_json((output / "catalog.json").read_text(encoding="utf-8"))
     listed = {artifact.path for artifact in catalog.artifacts} | {"catalog.json"}
-    present = {path.name for path in output.iterdir() if not path.name.startswith(".")}
+    present = {
+        path.name for path in output.iterdir() if path.is_file() and not path.name.startswith(".")
+    }
     if listed != present:
         raise sources.SourceError(f"artifacts differ from the catalog: {sorted(listed ^ present)}")
     for artifact in catalog.artifacts:
@@ -341,8 +336,27 @@ def verify(output: Path) -> Catalog:
     ColorRegistry.model_validate_json((output / "colors.json").read_text(encoding="utf-8"))
     PopulationManifest.model_validate_json((output / "population.json").read_text(encoding="utf-8"))
     WalkManifest.model_validate_json((output / "walks.json").read_text(encoding="utf-8"))
-    RoadManifest.model_validate_json((output / "roads.json").read_text(encoding="utf-8"))
+    if (output / FULL_FOLDER).exists():
+        _verify_cars(output)
     return catalog
+
+
+def _verify_cars(output: Path) -> None:
+    """The cars are too large for the repository, so a copy may lack them, but never in part."""
+    folder = output / FULL_FOLDER
+    cars = RoadManifest.model_validate_json((folder / roads.MANIFEST).read_text(encoding="utf-8"))
+    people = PopulationManifest.model_validate_json(
+        (output / "population.json").read_text(encoding="utf-8")
+    )
+    if cars.population_build_id != people.build_id:
+        raise sources.SourceError("the cars belong to another build of the population")
+    listed = {artifact.path for artifact in cars.artifacts} | {roads.MANIFEST}
+    present = {path.name for path in folder.iterdir() if not path.name.startswith(".")}
+    if listed != present:
+        raise sources.SourceError(f"files of the cars differ: {sorted(listed ^ present)}")
+    for artifact in cars.artifacts:
+        if sources.sha256(folder / artifact.path) != artifact.sha256:
+            raise sources.SourceError(f"{artifact.path} does not match its checksum")
 
 
 def _check_projection(report: Report) -> None:
@@ -762,19 +776,13 @@ def _street_layer(frame: gpd.GeoDataFrame) -> TileLayer:
     )
 
 
-def _car_road_layer(frame: gpd.GeoDataFrame) -> TileLayer:
-    return TileLayer(
-        "car_road",
-        frame,
-        [roads.ROADS],
-        [
-            "Only roads a simulated car may use, inside the region and where routes leave it",
-            "Cut at junctions, signals and barriers",
-            "The number of a line is its row in roads.bin",
-        ],
-        road_files.first_zoom,
-        numbered=True,
-    )
+def _car_roads(frame: gpd.GeoDataFrame, work: Path, target: Path) -> None:
+    """Roads a simulated car may use. The number of a line is its row in `network.bin`."""
+    layer = TileLayer("car_road", frame, [roads.ROADS], [], road_files.first_zoom, numbered=True)
+    tiles.build(
+        "roads", [layer], work, target / "roads.pmtiles",
+        min_zoom=road_files.MIN_ZOOM, max_zoom=road_files.MAX_ZOOM,
+    )  # fmt: skip
 
 
 def _build_tileset(

@@ -4,7 +4,7 @@ import datetime as dt
 import hashlib
 import json
 from collections.abc import Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +28,7 @@ from atlas_geo.population import (
     export,
     households,
     roles,
+    sample,
     targets,
 )
 from atlas_geo.population import zones as places
@@ -61,6 +62,8 @@ CHECKPOINTS = (0, 330, 460, 465, 615, 720, 1050, 1200, 1439)
 
 @dataclass(frozen=True)
 class Model:
+    """The whole population, or the sample of it that the map uses."""
+
     zones: places.Zones
     targets: targets.Targets
     population: Population
@@ -90,13 +93,23 @@ def simulate(
     role = roles.assign(zones, wanted, people, assumptions, seed, report)
     goals = destinations.choose(zones, wanted, flows, people, role, assumptions, seed, report)
     rhythm = activities.tune(zones, wanted, people, role, goals, assumptions, report)
-    schedule = activities.plan(
-        zones, wanted, people, role, goals, rhythm, assumptions, seed, report
-    )
+    schedule = activities.plan(wanted, people, role, goals, rhythm, assumptions, seed, report)
     measures, profiles = evaluate.Evaluation(
         zones, wanted, people, role, goals, schedule, flows, national=national
     ).run(report)
     return Model(zones, wanted, people, role, goals, schedule, measures, profiles)
+
+
+def sampled(model: Model, assumptions: Assumptions) -> tuple[Model, Any]:
+    """The sample, and the number of each of its people in the whole model."""
+    people, role, goals, schedule, person = sample.draw(
+        model.population, model.places, model.role, model.schedule,
+        assumptions.households_per_sampled_one, config.SEED,
+    )  # fmt: skip
+    return (
+        replace(model, population=people, role=role, places=goals, schedule=schedule),
+        person,
+    )
 
 
 def build(
@@ -111,9 +124,10 @@ def build(
     report: Report,
     *,
     national: bool,
-) -> tuple[PopulationManifest, Model]:
+) -> tuple[PopulationManifest, Model, Model]:
+    """Write the sample. Returns its description, the sample and the whole population."""
     assumptions = Assumptions()
-    model = simulate(
+    everybody = simulate(
         inputs,
         municipalities,
         canton_code,
@@ -123,6 +137,17 @@ def build(
         assumptions=assumptions,
     )
     identity = build_id(manifest, geography, assumptions, national=national)
+    model, person = sampled(everybody, assumptions)
+    full = everybody.population
+    # The weights of the sample have to give the same people as the whole.
+    gap = abs(int(model.population.weight.sum()) - int(full.weight.sum())) / WEIGHT_UNIT
+    report.check("the sample stands for everybody", gap < 1 + 1e-4 * len(full.age), f"{gap:.1f}")
+    report.count(
+        "population_sample",
+        household_records=len(model.population.household_size),
+        resident_records=len(person),
+        trips=len(model.schedule.departure),
+    )
     export.write(
         model.zones,
         model.targets,
@@ -130,6 +155,7 @@ def build(
         model.role,
         model.places,
         model.schedule,
+        person,
         identity,
         target / FILE,
     )
@@ -148,6 +174,9 @@ def build(
         excluded_dates=holidays(),
         household_records=len(people.household_size),
         resident_records=len(people.age),
+        modelled_households=len(full.household_size),
+        modelled_residents=len(full.age),
+        modelled_trips=len(everybody.schedule.departure),
         weighted_residents=round(int(people.weight.sum()) / WEIGHT_UNIT),
         weighted_households=round(int(people.household_weight.sum()) / WEIGHT_UNIT),
         residents_in_private_households=int(model.targets.residents.sum()),
@@ -167,7 +196,7 @@ def build(
         profiles=model.profiles,
         checkpoints=[_checkpoint(model, minute) for minute in CHECKPOINTS],
     )
-    return described, model
+    return described, model, everybody
 
 
 def _checkpoint(model: Model, minute: int) -> PopulationCheckpoint:

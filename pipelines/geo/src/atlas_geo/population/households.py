@@ -109,7 +109,11 @@ def generate(
                 continue
             records = max(1, round(real / assumptions.households_per_record))
             sizes = _sizes(column, targets.persons_in_large_households[zone] / real, records)
-            weight = round(WEIGHT_UNIT * people[zone, column] / sum(sizes))
+            # One record per household stands for itself, not for 1.0002 people.
+            single = assumptions.households_per_record == 1
+            weight = (
+                WEIGHT_UNIT if single else round(WEIGHT_UNIT * people[zone, column] / sum(sizes))
+            )
             share = fitted[zone, :, column] / fitted[zone, :, column].sum()
             draw = float(uniform(seed, "ages", bfs, column))
             ages = rounded(share * sum(sizes), draw)
@@ -120,7 +124,7 @@ def generate(
                 household_size.append(len(home))
                 household_weight.append(weight)
                 members.extend(home)
-                base = ((int(bfs) * 10 + column) * 100_000 + record) * 100
+                base = ((int(bfs) * 10 + column) * 1_000_000 + record) * 100
                 keys.extend(base + member for member in range(len(home)))
     size = np.array(household_size)
     household = np.repeat(np.arange(len(size)), size)

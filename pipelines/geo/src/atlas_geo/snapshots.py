@@ -10,9 +10,12 @@ publisher suppresses becomes `q`, never zero, and the code stops when a layout c
 import csv
 import io
 import json
-from collections.abc import Callable, Iterable
+import re
+import zipfile
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import Any
+from xml.etree import ElementTree
 
 import httpx
 import openpyxl
@@ -23,6 +26,13 @@ ASSET = "https://dam-api.bfs.admin.ch/hub/api/dam/assets/{}/master"
 SDMX = "https://disseminate.stats.swiss/rest/data/CH1.STATPOP,{}/{}"
 PXWEB = "https://www.pxweb.bfs.admin.ch/api/v1/de/{0}/{0}.px"
 DIRECTORY = "https://www.agvchapp.bfs.admin.ch/api/communes/correspondances"
+LEVELS = "https://www.agvchapp.bfs.admin.ch/api/communes/levels"
+FLEET = "https://disseminate.stats.swiss/rest/data/CH1.MFZ_IVS,DF_MFZ_0_COMMUNE,1.0.0/.N+J.100._T.A"
+FLEET_YEAR = "2025"
+COUNTS = (
+    "https://data.geo.admin.ch/ch.astra.strassenverkehrszaehlung-uebergeordnet/"
+    "strassenverkehrszaehlung-uebergeordnet/strassenverkehrszaehlung-uebergeordnet_2056.xtf.zip"
+)
 YEAR = "2024"
 
 SUPPRESSED = "q"
@@ -48,9 +58,14 @@ Row = list[Any]
 Table = tuple[list[str], list[Row]]
 
 
-def make() -> None:
+def make(only: Sequence[str] = ()) -> None:
+    """Cut all tables, or only the named ones."""
+    if unknown := set(only) - set(TABLES):
+        raise sources.SourceError(f"no such table: {sorted(unknown)}")
     with httpx.Client(timeout=300, follow_redirects=True) as client:
         for name, cut in TABLES.items():
+            if only and name not in only:
+                continue
             header, rows = cut(client)
             target = paths.SNAPSHOTS / name
             with target.open("w", encoding="utf-8", newline="") as handle:
@@ -403,6 +418,145 @@ def _mobile_persons(client: httpx.Client) -> Table:
     return ["group", "share"], result
 
 
+def _car_drivers(client: httpx.Client) -> Table:
+    """Drives and kilometres at the wheel per person and day. Only single margins are published."""
+    response = client.get(ASSET.format(24267703))
+    response.raise_for_status()
+    purposes = {
+        "ALL_REAS": "all",
+        "WORK": "work",
+        "SCHOOL": "education",
+        "SHOP": "shopping",
+        "LEISU": "leisure",
+        "SERV_ACC": "escort",
+        "BUSIN": "business",
+        "OTH_REAS": "other",
+    }
+    ages = {
+        "Y6T17": "6-17",
+        "Y18T24": "18-24",
+        "Y25T44": "25-44",
+        "Y45T64": "45-64",
+        "Y65T79": "65-79",
+        "Y_GE80": "80+",
+    }
+    kinds = {"URB_MUN": "urban", "INT_MUN": "intermediate", "RUR_MUN": "rural"}
+    cells: dict[tuple[str, str], dict[str, float]] = {}
+    for row in csv.DictReader(io.StringIO(response.text.lstrip("\ufeff")), delimiter=";"):
+        if row["TRANSPORT_MEAN"] != "CAR_DRIV":
+            continue
+        group, reason = row["SOCIO_DEMO_VARIABLE"], row["TRAVEL_REASON"]
+        if group == "MO_FR":
+            key = ("weekday", purposes[reason])
+        elif reason != "ALL_REAS":
+            continue
+        elif group == "CH":
+            key = ("all_days", "all")
+        elif group in ages:
+            key = ("age", ages[group])
+        elif group in kinds:
+            key = ("commune", kinds[group])
+        elif re.fullmatch(r"CH0[1-7]", group):
+            key = ("region", group[-1])
+        else:
+            continue
+        cells.setdefault(key, {})[row["UNIT_MEAS"]] = float(row["VALUE"])
+    if len(cells) != len(purposes) + 1 + len(ages) + len(kinds) + 7:
+        raise sources.SourceError("the synthesis table of the mobility survey changed its layout")
+    return (
+        ["margin", "group", "drives_per_person", "km_per_person"],
+        [[*key, cell["NBSTAGE"], cell["KM"]] for key, cell in cells.items()],
+    )
+
+
+# --- roads ------------------------------------------------------------------------------------
+
+
+def _cars(client: httpx.Client) -> Table:
+    """Registered passenger cars by commune and kind of holder."""
+    response = client.get(
+        FLEET,
+        params={
+            "startPeriod": FLEET_YEAR,
+            "endPeriod": FLEET_YEAR,
+            "dimensionAtObservation": "AllDimensions",
+        },
+        headers={"Accept": "application/vnd.sdmx.data+csv; charset=utf-8; labels=id"},
+    )
+    response.raise_for_status()
+    cells: dict[tuple[int, str], int] = {}
+    for row in csv.DictReader(io.StringIO(response.text)):
+        if not row["UV_KT_BEZ_GDE"].isdigit() or row["UV_KT_BEZ_GDE"] == "8100":
+            continue
+        cells[int(row["UV_KT_BEZ_GDE"]), row["UV_RV_OWNER_TYPE"]] = round(float(row["OBS_VALUE"]))
+    communes = sorted({unit for unit, _ in cells})
+    return (
+        ["unit", "private", "legal_entities"],
+        [[unit, cells.get((unit, "N"), 0), cells.get((unit, "J"), 0)] for unit in communes],
+    )
+
+
+def _commune_types(client: httpx.Client) -> Table:
+    """Urban, intermediate or rural, and the region of the survey."""
+    response = client.get(LEVELS, params={"date": "01-01-2026"})
+    response.raise_for_status()
+    rows = list(csv.DictReader(io.StringIO(response.text.lstrip("\ufeff"))))
+    if {row["STALAN2020"] for row in rows} != {"1", "2", "3"}:
+        raise sources.SourceError("unexpected classes in the typology of communes")
+    names = {"1": "urban", "2": "intermediate", "3": "rural"}
+    return (
+        ["unit", "type", "region"],
+        sorted([int(r["BfsCode"]), names[r["STALAN2020"]], int(r["REGCH"])] for r in rows),
+    )
+
+
+def _traffic_counts(client: httpx.Client) -> Table:
+    """Stations of the federal counts with the averages of the latest year, both directions."""
+    response = client.get(COUNTS)
+    response.raise_for_status()
+    with zipfile.ZipFile(io.BytesIO(response.content)) as bundle:
+        name = next(entry for entry in bundle.namelist() if entry.endswith(".xtf"))
+        root = ElementTree.fromstring(bundle.read(name))
+    space = "{http://www.interlis.ch/INTERLIS2.3}"
+    prefix = f"{space}RoadTrafficCensus_V1_1.RoadTrafficCensus."
+    places = {item.attrib["TID"]: item for item in root.iter(f"{prefix}MeasurementLocation")}
+
+    def text(item: Any, field: str) -> str:
+        found = item.find(f".//{space}{field}")
+        return "" if found is None or found.text is None else found.text.strip()
+
+    fields = {
+        "DTV": "all_days",
+        "DWV": "weekday",
+        "MSPW": "morning_peak",
+        "ASPW": "evening_peak",
+        "PrctHeavyTraffic": "heavy_percent",
+    }
+    rows: list[Row] = []
+    for item in root.iter(f"{prefix}Indicator"):
+        reference = item.find(f"{space}rMeasurementLocation")
+        if reference is None or not text(item, "DWV"):
+            continue
+        place = places[reference.attrib["REF"]]
+        rows.append(
+            [
+                int(text(place, "MLocNr")),
+                text(place, "MLocName"),
+                text(place, "StreetDesignation"),
+                round(float(text(place, "C1"))),
+                round(float(text(place, "C2"))),
+                int(text(item, "Year")),
+                *(text(item, field) for field in fields),
+            ]
+        )
+    if len({row[0] for row in rows}) != len(rows) or len(rows) < 200:
+        raise sources.SourceError("the traffic counts changed their layout")
+    return (
+        ["number", "name", "road", "east", "north", "year", *fields.values()],
+        sorted(rows),
+    )
+
+
 TABLES: dict[str, Callable[[httpx.Client], Table]] = {
     "bfs-households-2024.csv": _households,
     "bfs-persons-in-households-2024.csv": _persons,
@@ -417,6 +571,10 @@ TABLES: dict[str, Callable[[httpx.Client], Table]] = {
     "mzmv-weekday-trips-2021.csv": _weekday_trips,
     "mzmv-mobile-persons-2021.csv": _mobile_persons,
     "mzmv-education-trips-2021.csv": _education_trips,
+    "mzmv-car-drivers-2021.csv": _car_drivers,
+    "bfs-cars-2025.csv": _cars,
+    "bfs-commune-types-2026.csv": _commune_types,
+    "astra-traffic-counts-2025.csv": _traffic_counts,
 }
 
 
