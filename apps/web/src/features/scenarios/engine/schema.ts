@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { TransitMode } from "../../../domain/contracts";
 
 export const SCENARIO_SCHEMA_VERSION = 1;
-export const PLANNER_VERSION = "0.6.0-cp2";
+export const PLANNER_VERSION = "0.6.0";
 export const MAX_SCENARIO_BYTES = 256 * 1024;
 export const MAX_INTERVENTIONS = 32;
 /** Largest allowed custom delay in seconds (6 hours). */

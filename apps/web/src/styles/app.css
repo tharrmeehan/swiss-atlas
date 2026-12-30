@@ -1208,6 +1208,7 @@ a {
   display: grid;
   gap: var(--space-1);
   margin-bottom: var(--space-2);
+  min-width: 0;
 }
 
 .scenario-field span {
@@ -1215,7 +1216,8 @@ a {
   font-size: var(--text-s);
 }
 
-.scenario-field select {
+.scenario-field select,
+.scenario-field input {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-s);
@@ -1223,7 +1225,57 @@ a {
   font: inherit;
   font-size: var(--text-s);
   max-width: 100%;
+  min-width: 0;
   padding: 6px var(--space-2);
+  width: 100%;
+}
+
+.scenario-field input.scenario-num {
+  width: 68px;
+}
+
+.scenario-presets {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.scenario-chip {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  color: var(--ink);
+  font-size: var(--text-s);
+  padding: 4px 8px;
+}
+
+.scenario-chip[aria-pressed="true"] {
+  border-color: var(--ink);
+  font-weight: 600;
+}
+
+.scenario-num {
+  width: 68px;
+}
+
+.scenario-window {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: 1fr 1fr;
+}
+
+.scenario-list-head {
+  align-items: baseline;
+  display: flex;
+  justify-content: space-between;
+}
+
+.scenario-io-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .scenario-preview {

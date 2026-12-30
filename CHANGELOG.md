@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.6.0: Scenario Lab
+
+### Added
+
+- **Scenario Lab** workspace in the existing map (**Scenarios** tab) for hypothetical, advance-notice disruption experiments in the Baden–Mägenwil–Zürich corridor on `2027-01-13` (works statically even without gitignored `full/`).
+- **Three P0 interventions** over an immutable frozen baseline (`20261219:cb9317ac:baden-maegenwil-zurich-rail-v1`):
+  - Cancel one scheduled rail departure (`cancel_trip`) with zero scenario boardings and deterministic direct + 1-transfer replanning.
+  - Delay one scheduled service (`delay_trip`: +5/+10/+15 min presets, custom 1–360 min, uniform shift or intermediate departure hold preserving arrival and extending dwell) with missed-transfer accounting, newly feasible earlier-arrival detection, and non-mutating playback overrides (`Playback.setDelays`).
+  - Close one directed road segment over a half-open `[start, end)` window (`close_road`) for private cars only, preserving reverse edges, turn restrictions, buses and footpaths via time-dependent Dijkstra (`roads.ts`, `pilotRoads.ts`, `network.bin` adapter).
+- **Household car reconciliation** (`households.ts`) with deterministic member ordering, transactional tour commit/rollback, orphaned-return rejection, single-active-state verification and monotonic `RunGuard`.
+- **Paired ledgers & comparison metrics** (`replan.ts`): exhaustive outcome partitions, strict paired-completion denominators, separate unweighted/weighted summaries, positive delay vs earlier-arrival savings, primary-mode transitions, and bounded-search `unresolved` accounting.
+- **Compare, inspect & reproduce:** synchronized **Baseline / Scenario / Difference** toggle with dashed ghost baseline and solid authentic-colour replacement lines (`style.ts`), first-divergence jump, rejected alternatives with reason codes, one-click **Reset**, local versioned JSON export/import round trip (with stale-baseline rejection), formula-safe CSV export, and shipped example [`data/examples/scenario-baden-s19-cancel.json`](data/examples/scenario-baden-s19-cancel.json).
+- **Verification & scaling:** mandatory numerical Fixtures A–D + regressions (`tests/scenarios/fixtures.test.ts`), real published timetable & `network.bin` tests (`published.test.ts`), and standalone CLI scaling harness (`pnpm --filter @swiss-atlas/web benchmark:scenarios`) verified across `10,000`, `100,000` and `1,000,000` timed events with exact full-vs-indexed digest equality.
+
+### Known limits
+
+- Advance-notice assumption only (`noticePolicy: "advance"`); surprise mid-trip disruptions are out of scope.
+- No vehicle capacity limits, real crowding estimates, automatic delay recovery or block-level delay propagation.
+- Optional P1/P2 items (combined edits, extra departures, work-from-home demand reduction, external MATSim comparison) remain deferred pending explicit sign-off.
+
 ## 0.5.0: Every private car
 
 ### Added

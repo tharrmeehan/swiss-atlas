@@ -6,6 +6,7 @@
 import type { Timetable } from "../../mobility/data/timetable";
 import type { ServiceCalendar } from "../../mobility/engine/time";
 import { WEIGHT_UNIT, type PopulationRecords } from "../../population/data/records";
+import { PILOT_VALID_EDGE_KEYS } from "./pilotRoads";
 import { PLANNER_VERSION, type BaselineContext } from "./schema";
 import {
   buildPilotStopIndex,
@@ -304,6 +305,7 @@ export function buildPilotBaseline(
     lastDate: options.lastDate,
     plannerVersion: PLANNER_VERSION,
     validTripInstanceIds,
+    validEdgeKeys: PILOT_VALID_EDGE_KEYS,
   };
 
   return {

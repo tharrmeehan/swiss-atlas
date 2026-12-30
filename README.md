@@ -75,6 +75,19 @@ Open **Roads** and press **Follow a driver** (or **Busiest minute of the day**).
 
 The car files (`apps/web/public/data/full/`, 307 MB) are too large for Git and are created by `pnpm data:build`. Without that folder the atlas still runs and says that cars are not part of that copy.
 
+## Scenario Lab
+
+![Canceling morning peak S19 #19925 in Scenario Lab with ghost baseline and solid replacement route](docs/images/scenario-cancel.webp)
+
+Open **Scenarios** in the panel to run hypothetical, advance-notice disruption experiments in the Baden–Mägenwil–Zürich corridor on Wednesday `2027-01-13` — directly in the static web app, with zero backend services.
+
+- **Cancel a departure** or **delay a service** (uniform shift or intermediate stop hold) and watch affected synthetic commuters replan direct or 1-transfer connections, with missed transfers and rejected alternatives explained.
+- **Close a directed road segment** over a half-open `[start, end)` window for private cars only, leaving reverse traffic, buses and footpaths open.
+- Toggle **Baseline / Scenario / Difference** on the synchronized map and clock: dashed ghost lines show the former route beside the replacement in its published line colour.
+- Export and re-import versioned scenario JSON (see [`data/examples/scenario-baden-s19-cancel.json`](data/examples/scenario-baden-s19-cancel.json)), export formula-safe paired CSV outcomes, and **Reset** in one click without mutating the baseline.
+
+**These are hypothetical modelled responses, not predictions.** See [ADR 16](docs/architecture/adr-016-scenario-lab.md) and the [v0.6.0 release notes](docs/releases/v0.6.0.md).
+
 ## Run it
 
 You need Node 24 or newer and [pnpm](https://pnpm.io). The map data is part of the repository.
@@ -110,7 +123,8 @@ React, TypeScript, Vite and MapLibre GL JS in the browser. Python with GeoPandas
 - [Streets, paths and walks](docs/architecture/spatial-environment.md)
 - [Roads and simulated cars](docs/architecture/roads.md)
 - [Model card of the population](docs/model-card/population-v0.3.0.md)
-- [Release notes, measurements and runbook](docs/releases/v0.5.0.md)
+- [Scenario Lab decisions (ADR 16)](docs/architecture/adr-016-scenario-lab.md)
+- [Release notes, measurements and runbook](docs/releases/v0.6.0.md)
 - [Roadmap](docs/roadmap.md)
 
 ![Zürich in the morning with departures from the main station](docs/images/zurich-departures.webp)

@@ -77,6 +77,19 @@ export function RiderDetails({
               </span>
             </dd>
           </div>
+          {outcome.transfer.status !== "none" && (
+            <div>
+              <dt>Transfer margin</dt>
+              <dd>
+                {outcome.transfer.status.replaceAll("_", " ")}
+                <span className="fact-note">
+                  {outcome.transfer.hubStopName ? `At ${outcome.transfer.hubStopName}: ` : ""}
+                  baseline {formatSignedMinutes(outcome.transfer.originalMarginSeconds)} → scenario{" "}
+                  {formatSignedMinutes(outcome.transfer.revisedMarginSeconds)}
+                </span>
+              </dd>
+            </div>
+          )}
         </dl>
       )}
 

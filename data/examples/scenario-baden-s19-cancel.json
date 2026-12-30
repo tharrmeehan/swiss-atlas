@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "baselineId": "20261219:cb9317ac:baden-maegenwil-zurich-rail-v1",
+  "serviceDate": "2027-01-13",
+  "timeZone": "Europe/Zurich",
+  "noticePolicy": "advance",
+  "seed": 20241231,
+  "title": "Cancel morning peak S19 #19925 (06:53 Baden -> Pfaeffikon ZH)",
+  "interventions": [
+    {
+      "id": "edit-01",
+      "kind": "cancel_trip",
+      "tripInstanceId": "20261219:rail:30900:2027-01-13"
+    }
+  ]
+}

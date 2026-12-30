@@ -763,16 +763,8 @@ export function App() {
         >
           {state.scenarios.open ? (
             <ScenarioPanel
-              baseline={scenarios.baseline}
-              loading={scenarios.loading}
-              error={scenarios.error}
-              selectedServiceId={scenarios.selectedServiceId}
-              result={scenarios.result}
-              stale={scenarios.stale}
-              compareMode={scenarios.compareMode}
-              selectedDemandId={scenarios.selectedDemandId}
+              scenarios={scenarios}
               encoding={encoding}
-              onSelectService={scenarios.selectService}
               onRun={() => {
                 scenarios.run();
                 setLayersOpen(false);
@@ -780,7 +772,6 @@ export function App() {
               onReset={() => {
                 scenarios.reset();
               }}
-              onCompareMode={scenarios.setCompareMode}
               onSelectOutcome={(demandId) => {
                 scenarios.selectOutcome(demandId);
                 setLayersOpen(false);
@@ -789,9 +780,22 @@ export function App() {
                 );
                 if (found?.firstDivergence) playback.seek(found.firstDivergence.timeMs);
               }}
+              onSelectRoadOutcome={(demandId) => {
+                scenarios.selectRoadOutcome(demandId);
+                setLayersOpen(false);
+              }}
               onFocusDeparture={(service) => {
                 playback.pause();
                 playback.seek(service.firstBoardMs);
+              }}
+              onFocusSeconds={(seconds) => {
+                const cal = playback.view().calendar;
+                if (!cal) return;
+                const day = cal.dayIndex(scenarios.baseline?.serviceDate ?? "2027-01-13");
+                if (day !== null) {
+                  playback.pause();
+                  playback.seek(cal.midnight(day) + seconds * 1000);
+                }
               }}
             />
           ) : state.roads.open ? (

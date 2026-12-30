@@ -113,3 +113,21 @@ test("follows a driver on a phone and reads the use of a road", async ({ page })
   );
   expect(overflow).toBe(0);
 });
+
+test("runs a Scenario Lab cancellation on a phone without horizontal overflow", async ({
+  page,
+}) => {
+  await openAtlas(page, "#t=2027-01-13T07:30");
+  await page.getByRole("button", { name: "Map layers" }).click();
+  await page.getByRole("button", { name: "Scenarios", exact: true }).click();
+  await expect(page.getByTestId("scenario-target-preview")).toBeVisible();
+  await page.getByRole("button", { name: "Run scenario" }).click();
+  const rider = page.getByRole("region", { name: "Scenario rider comparison" });
+  await expect(rider).toBeVisible();
+  const sheet = await rider.boundingBox();
+  expect(sheet?.height).toBeLessThan(844 / 2);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
+});
