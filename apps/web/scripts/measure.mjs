@@ -7,7 +7,7 @@
  * a normal host would send are reported separately.
  */
 import { spawn } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { chromium } from "@playwright/test";
 
@@ -103,13 +103,17 @@ try {
     console.log(`${file}:`, kb(body.length), "raw,", kb(gzipSync(body).length), "gzip");
   }
   const packed = readdirSync("dist/data").filter((name) =>
-    /^(transit|population|walks|roads)/.test(name),
+    /^(transit|population|walks)/.test(name),
   );
   for (const file of packed) {
     const body = readFileSync(`dist/data/${file}`);
     const unpacked = file.endsWith(".bin") ? gunzipSync(body).length : body.length;
     const sent = file.endsWith(".bin") ? body.length : gzipSync(body).length;
     console.log(`${file}:`, kb(sent), "sent,", kb(unpacked), "unpacked");
+  }
+  const cars = "dist/data/full";
+  for (const file of existsSync(cars) ? readdirSync(cars) : []) {
+    console.log(`full/${file}:`, kb(statSync(`${cars}/${file}`).size), "sent");
   }
   const scripts = readdirSync("dist/assets").filter((file) => file.endsWith(".js"));
   for (const file of scripts) {
@@ -403,8 +407,13 @@ async function measureRoads(browser) {
     parts = [];
     page.on("requestfinished", async (request) => {
       const { responseBodySize } = await request.sizes();
-      const name = new URL(request.url()).pathname.split("/").at(-1);
-      if (/^(roads|population)/.test(name)) parts.push({ name, size: responseBodySize });
+      const path = new URL(request.url()).pathname;
+      const kind = path.includes("/full/")
+        ? "cars"
+        : path.includes("population")
+          ? "population"
+          : null;
+      if (kind) parts.push({ kind, size: responseBodySize });
     });
     // The busiest quarter of an hour, with the whole region in view.
     await timeToMap(page, "#map=10.6/47.42/8.2&t=2027-01-13T17:30");
@@ -416,7 +425,7 @@ async function measureRoads(browser) {
           .click();
         const shown = () => document.querySelector("[data-testid=cars-now]")?.textContent;
         while (!shown() || shown().includes("Loading")) {
-          if (performance.now() - start > 10000) throw new Error("Cars did not load");
+          if (performance.now() - start > 30000) throw new Error("Cars did not load");
           await new Promise((resolve) => requestAnimationFrame(resolve));
         }
         return performance.now() - start;
@@ -425,9 +434,9 @@ async function measureRoads(browser) {
   }
   await page.waitForTimeout(1500);
   console.log("roads opened, files to first counts (ms):", summary(loads));
-  for (const kind of ["population", "roads"]) {
-    const own = parts.filter(({ name }) => name.startsWith(kind));
-    console.log(`${kind} files for that:`, kb(sum(own)), `in ${own.length} requests`);
+  for (const wanted of ["population", "cars"]) {
+    const own = parts.filter(({ kind }) => kind === wanted);
+    console.log(`${wanted} files for that:`, kb(sum(own)), `in ${own.length} requests`);
   }
   console.log(await page.getByTestId("cars-now").innerText());
   await seeks(page, false, 60);
@@ -444,11 +453,12 @@ async function measureRoads(browser) {
   console.log("heap before and after 300 seeks (MB):", before, await heap());
 
   for (const [name, view] of [
+    ["country", "7.6/46.8/8.2"],
     ["region", "10.6/47.42/8.2"],
     ["town", "13.6/47.473/8.305"],
   ]) {
     await page.goto("about:blank");
-    await timeToMap(page, `#map=${view}&t=2027-01-13T17:00&roads=free`);
+    await timeToMap(page, `#map=${view}&t=2027-01-13T17:00&roads=jams`);
     await page.getByTestId("cars-now").waitFor();
     await page.getByRole("combobox", { name: "Speed" }).selectOption("60");
     await page.getByRole("button", { name: "Play" }).click();

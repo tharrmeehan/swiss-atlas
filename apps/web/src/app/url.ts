@@ -1,7 +1,7 @@
 /**
  * Shareable view state in the URL hash:
  * `#map=8.2/46.95/7.44&sel=canton:2&layers=rail,water&color=mode&t=2027-01-13T07:42&population=present`
- * or `roads=free` instead of the population.
+ * or `roads=jams` instead of the population.
  */
 import { ACTIVITIES, TRANSIT_MODES, type TransitMode } from "../domain/contracts";
 import { DEFAULT_COLOR_MODE, isColorMode, type ColorMode } from "../features/mobility/encoding";
@@ -28,8 +28,8 @@ export type LinkedTrip = { edition: string; mode: TransitMode; trip: number; day
 /** The same holds for the records of a build of the population. */
 export type LinkedPerson = { build: string; person: number };
 
-/** Cars and directed edges are numbered anew with every build of the drives. */
-export type LinkedCar = { build: string; car: number };
+/** Drivers and directed edges are only valid for one build of the cars. */
+export type LinkedCar = { build: string; driver: number };
 export type LinkedRoad = { build: string; edge: number };
 
 export type UrlState = {
@@ -65,7 +65,7 @@ export function parseHash(hash: string): UrlState {
   else if (person) state.person = person;
   else if (selected && !/^(trip|person|car|carroad):/.test(selected)) state.selectedId = selected;
   const car = parseNumbered("car", selected);
-  if (car) state.car = { build: car.build, car: car.number };
+  if (car) state.car = { build: car.build, driver: car.number };
   const road = parseNumbered("carroad", selected);
   if (road) state.road = { build: road.build, edge: road.number };
 
@@ -108,14 +108,14 @@ function parseNumbered(kind: string, value: string | null) {
   return name === kind && build && number ? { build, number: Number(number) } : undefined;
 }
 
-/** `free` or `limited`, then whatever differs from the start. */
+/** `jams` or `free`, then whatever differs from the start. */
 function parseRoads(value: string | null): RoadsState | undefined {
   const [run, ...changes] = (value ?? "").split(",");
-  if (run !== "free" && run !== "limited") return undefined;
+  if (run !== "free" && run !== "jams") return undefined;
   return {
     open: true,
     run,
-    use: !changes.includes("nouse"),
+    measure: changes.includes("plain") ? null : changes.includes("wait") ? "wait" : "use",
     cars: !changes.includes("nocars"),
     vehicles: changes.includes("vehicles"),
     walkers: changes.includes("walkers"),
@@ -124,7 +124,8 @@ function parseRoads(value: string | null): RoadsState | undefined {
 
 function formatRoads(roads: RoadsState): string {
   const changes = [
-    ...(["use", "cars"] as const).filter((key) => !roads[key]).map((key) => `no${key}`),
+    ...(roads.measure === "use" ? [] : [roads.measure ?? "plain"]),
+    ...(roads.cars ? [] : ["nocars"]),
     ...(["vehicles", "walkers"] as const).filter((key) => roads[key] !== defaultRoads[key]),
   ];
   return [roads.run, ...changes].join(",");
@@ -178,7 +179,7 @@ export function formatHash(state: UrlState): string {
   if (selectedId) parts.push(`sel=${encodeURIComponent(selectedId).replaceAll("%3A", ":")}`);
   if (trip) parts.push(`sel=trip:${trip.edition}/${trip.mode}/${trip.trip}/${trip.day}`);
   if (person) parts.push(`sel=person:${person.build}/${person.person}`);
-  if (car) parts.push(`sel=car:${car.build}/${car.car}`);
+  if (car) parts.push(`sel=car:${car.build}/${car.driver}`);
   if (road) parts.push(`sel=carroad:${road.build}/${road.edge}`);
   if (time) parts.push(`t=${time}`);
   if (population?.open) parts.push(`population=${formatPopulation(population)}`);

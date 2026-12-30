@@ -1,20 +1,19 @@
 import { useEffect, useRef } from "react";
-import { ROAD_STATUSES, type Catalog, type RoadManifest } from "../../../domain/contracts";
+import type { Catalog, RoadManifest } from "../../../domain/contracts";
 import { capitalise, formatCount, formatDate, formatMeasure } from "../../../domain/format";
 import type { Roads } from "../model";
-import { durationText, kilometres, STATUS_TEXT } from "./labels";
+import { durationText, kilometres, percent } from "./labels";
 import { useRoads } from "./useRoads";
 
 type Props = {
   roads: Roads;
   catalog: Catalog | null;
-  region: string;
   open: boolean;
   onClose: () => void;
 };
 
 /** How the simulated cars are made, who drives and who does not, and what this cannot say. */
-export function RoadsDialog({ roads, catalog, region, open, onClose }: Props) {
+export function RoadsDialog({ roads, catalog, open, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const manifest = useRoads(roads, (view) => view.manifest);
   useEffect(() => {
@@ -43,7 +42,7 @@ export function RoadsDialog({ roads, catalog, region, open, onClose }: Props) {
         </header>
         {open &&
           (manifest ? (
-            <Explanation manifest={manifest} catalog={catalog} region={region} />
+            <Explanation manifest={manifest} catalog={catalog} />
           ) : (
             <p role="status">The drives are not loaded yet.</p>
           ))}
@@ -61,65 +60,137 @@ const RULES: Record<string, string> = {
   without_effect: "without effect, because the movement is closed anyway",
 };
 
-function Explanation(props: { manifest: RoadManifest; catalog: Catalog | null; region: string }) {
-  const { manifest, catalog, region } = props;
-  const { network, comparison } = manifest;
+const AGES = ["0–14", "15–24", "25–34", "35–44", "45–54", "55–64", "65–74", "75–84", "85+"];
+const REGIONS = [
+  "Lake Geneva",
+  "Espace Mittelland",
+  "Northwestern Switzerland",
+  "Zurich",
+  "Eastern Switzerland",
+  "Central Switzerland",
+  "Ticino",
+];
+
+function groupLabel({ group, label }: RoadManifest["fit"][number]): string {
+  if (group === "age") return `Aged ${AGES[Number(label)] ?? label}`;
+  if (group === "region") return REGIONS[Number(label) - 1] ?? label;
+  if (group === "commune") return `${capitalise(label)} communes`;
+  return capitalise(label);
+}
+
+function Explanation({ manifest, catalog }: { manifest: RoadManifest; catalog: Catalog | null }) {
+  const { network, comparison, jams } = manifest;
+  const stations = manifest.stations.toSorted((a, b) => b.counted - a.counted);
   return (
     <>
       <p>
-        Roads, junctions and rules are mapped. Everything that moves on them is made up: a part of
-        the fictional residents of {region} drives the tours their plan already has. This shows how
-        trips use roads. It says nothing about real traffic.
+        Roads, junctions and rules are mapped. Everything that moves on them is made up: fictional
+        residents drive the tours their day already has, one car for each car. No car was tracked
+        and none was counted.
       </p>
       <dl className="model-numbers">
         <div>
-          <dt>Simulated cars</dt>
-          <dd>{formatCount(manifest.cars)}</dd>
+          <dt>Drives on a weekday</dt>
+          <dd>{formatCount(manifest.drives)}</dd>
         </div>
         <div>
-          <dt>Drives on a weekday</dt>
-          <dd>{formatCount(manifest.journeys)}</dd>
+          <dt>Cars that are driven</dt>
+          <dd>{formatCount(manifest.carsDriven)}</dd>
         </div>
         <div>
           <dt>Distance</dt>
-          <dd>{formatMeasure(manifest.vehicleKm)} km</dd>
+          <dd>{formatCount(Math.round(manifest.vehicleKm / 1e6))} million km</dd>
         </div>
       </dl>
       <article>
-        <h3>Who drives, and who does not</h3>
+        <h3>Who drives</h3>
         <p>
-          All {formatCount(manifest.trips)} trips of the {formatCount(manifest.residentRecords)}{" "}
-          fictional residents of {region}. Each has exactly one outcome. The share of drives follows
-          from the rules below. It is not the share of people who drive.
+          {formatCount(manifest.drivers)} of {formatCount(manifest.residents)} residents drive. The
+          mobility survey says how often people take the car, by purpose, age, region and kind of
+          commune. The model is fitted to these numbers, so they agree by design. What it adds is
+          who, when and where.
         </p>
         <div className="table-scroll coverage-table">
           <table>
-            <caption>Trip records by outcome</caption>
+            <caption>Drives on a weekday</caption>
             <thead>
               <tr>
-                <th scope="col">Outcome</th>
-                <th scope="col">Trips</th>
+                <th scope="col">Group</th>
+                <th scope="col">Model</th>
+                <th scope="col">Survey</th>
               </tr>
             </thead>
             <tbody>
-              {ROAD_STATUSES.map((status, index) => (
-                <tr key={status}>
-                  <th scope="row">
-                    {capitalise(STATUS_TEXT[status])}
-                    {manifest.unresolved.includes(status) && (
-                      <span className="fact-note">Wanted a car, got no route</span>
-                    )}
-                  </th>
-                  <td>{formatCount(manifest.byStatus[index] ?? 0)}</td>
+              {manifest.fit.map((row) => (
+                <tr key={`${row.group}/${row.label}`}>
+                  <th scope="row">{groupLabel(row)}</th>
+                  <td>{formatCount(row.model)}</td>
+                  <td>{formatCount(row.reference)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         <p>
-          Half of the drives are longer than {kilometres(manifest.distanceM[1])} and{" "}
-          {durationText(manifest.driveS[1] * 1000)}. In the middle, cars arrive{" "}
-          {durationText(manifest.waitS[1] * 1000)} before the plan and wait.
+          {formatCount(manifest.cars)} private cars are spread over the households of the communes
+          they are registered in. {percent(manifest.householdsWithACar)} of the households get one,{" "}
+          {percent(manifest.householdsWithTwoCars)} two or more. Half of the drives are longer than{" "}
+          {kilometres(manifest.distanceM[1])} and {durationText(manifest.driveS[1] * 1000)}.
+        </p>
+      </article>
+      <article>
+        <h3>Compared with real counts</h3>
+        <p>
+          The Federal Roads Office counts cars at {formatCount(comparison.published)} places.{" "}
+          {formatCount(comparison.stations)} of them could be matched with a road. Together, the
+          model has {percent(comparison.totalRatio)} of the cars counted there on a weekday, and
+          half of the stations lie between {percent(comparison.ratio25)} and{" "}
+          {percent(comparison.ratio75)}. The counts were not used to correct anything. Most of what
+          is missing is not in the model: foreign cars, through traffic, vans and taxis. At the
+          borders and in the Alps that is nearly everything.
+        </p>
+        <details>
+          <summary>All {stations.length} stations</summary>
+          <div className="table-scroll coverage-table">
+            <table>
+              <caption>Cars on a weekday in both directions, without lorries</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Station</th>
+                  <th scope="col">Model</th>
+                  <th scope="col">Counted</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stations.map(({ number, name, road, modelled, counted }) => (
+                  <tr key={number}>
+                    <th scope="row">
+                      {name}
+                      <span className="fact-note">{road}</span>
+                    </th>
+                    <td>{formatCount(modelled)}</td>
+                    <td>{formatCount(counted)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </article>
+      <article>
+        <h3>Jams</h3>
+        <p>
+          The day was simulated {jams.rounds} times. After each day, some drivers looked for a
+          quicker way around the jams they had met. On the last day, cars drive{" "}
+          {formatCount(Math.round(jams.drivingH))} hours and wait{" "}
+          {formatCount(Math.round(jams.waitingH))} hours behind others.{" "}
+          {percent(jams.drivesWaiting)} of the drives lose a minute or more, and{" "}
+          {percent(jams.late)} arrive later than planned.
+        </p>
+        <p>
+          How many cars a road lets through is a planning value for its kind and lanes. Waiting cars
+          take no room, so a jam never blocks the roads behind it. The model shows where queues are
+          likely, not how long they really are.
         </p>
       </article>
       <article>
@@ -144,12 +215,11 @@ function Explanation(props: { manifest: RoadManifest; catalog: Catalog | null; r
       <article>
         <h3>The road network</h3>
         <p>
-          {formatCount(network.lengthKm)} km of roads in and around {region}, up to{" "}
-          {formatMeasure(manifest.bufferM / 1000)} km beyond it.{" "}
-          {percent(network.connectedShareBuiltUp)} of the streets among buildings can be reached
-          from everywhere and left again. {percent(network.limitShare)} of the length has a mapped
-          speed limit; for the rest the kind of road decides. {formatCount(network.blockingPoints)}{" "}
-          bollards, gates and other barriers close a road.
+          {formatCount(network.lengthKm)} km of roads. {percent(network.connectedShareBuiltUp)} of
+          the streets among buildings can be reached from everywhere and left again.{" "}
+          {percent(network.limitShare)} of the length has a mapped speed limit; for the rest the
+          kind of road decides. {formatCount(network.blockingPoints)} bollards, gates and other
+          barriers close a road.
         </p>
         <p>Left out:</p>
         <ul>
@@ -168,24 +238,6 @@ function Explanation(props: { manifest: RoadManifest; catalog: Catalog | null; r
           ))}
         </ul>
       </article>
-      {comparison && (
-        <article>
-          <h3>The run with a limit</h3>
-          <p>
-            The same {formatCount(comparison.journeys)} drives with the same departures and roads.
-            Only the exits of {comparison.name} let through at most{" "}
-            {formatCount(comparison.vehiclesPerHour)} simulated cars an hour each. Whoever comes too
-            early waits in line, first come, first served. The number is made up. It is far below
-            what a real road carries, because one record stands for one car here.
-          </p>
-          <p>
-            {formatCount(comparison.journeysWaiting)} of {formatCount(comparison.journeysThrough)}{" "}
-            drives through {comparison.name} wait, {durationText(comparison.totalWaitS * 1000)}{" "}
-            altogether. Nobody arrives after the plan, so residents are in the same place in both
-            runs. How long a queue is and which roads it would block is not modelled.
-          </p>
-        </article>
-      )}
       <article>
         <h3>Sources</h3>
         <ul>
@@ -210,5 +262,3 @@ function Explanation(props: { manifest: RoadManifest; catalog: Catalog | null; r
     </>
   );
 }
-
-const percent = (share: number): string => `${formatMeasure(share * 100)}%`;

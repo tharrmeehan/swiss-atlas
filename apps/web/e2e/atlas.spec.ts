@@ -232,8 +232,8 @@ test("sources list licence and dates for every dataset", async ({ page }) => {
   await openAtlas(page);
   await page.getByRole("button", { name: "Data and sources" }).click();
   const dialog = page.getByRole("dialog", { name: "Data and sources" });
-  await expect(dialog.getByRole("article")).toHaveCount(29);
-  await expect(dialog.getByText("Licence", { exact: true })).toHaveCount(28);
+  await expect(dialog.getByRole("article")).toHaveCount(33);
+  await expect(dialog.getByText("Licence", { exact: true })).toHaveCount(32);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 });

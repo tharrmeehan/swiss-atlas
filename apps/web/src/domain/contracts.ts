@@ -277,6 +277,10 @@ export const populationManifestSchema = z.object({
   populationDate: z.iso.date(),
   /** The model covers Monday to Friday except these dates. */
   excludedDates: z.array(z.iso.date()),
+  /** Everybody in the model. The file holds a weighted sample of them. */
+  modelledHouseholds: z.number().int(),
+  modelledResidents: z.number().int(),
+  modelledTrips: z.number().int(),
   householdRecords: z.number().int(),
   residentRecords: z.number().int(),
   tripRecords: z.number().int(),
@@ -372,22 +376,6 @@ export const walkManifestSchema = z.object({
   ),
 });
 
-export const ROAD_STATUSES = [
-  "driving",
-  "on_foot",
-  "walks_today",
-  "leaves_area",
-  "not_eligible",
-  "not_selected",
-  "car_in_use",
-  "too_near",
-  "no_anchor",
-  "unreachable",
-  "edge_of_extract",
-  "too_late",
-] as const;
-export type RoadStatus = (typeof ROAD_STATUSES)[number];
-
 export const ROAD_KINDS = [
   "motorway",
   "ramp",
@@ -403,11 +391,10 @@ export type RoadKind = (typeof ROAD_KINDS)[number];
 
 const spread = z.tuple([z.number().int(), z.number().int(), z.number().int()]);
 
-/** Drives of residents of the population. They are some of its trips, not additional ones. */
+/** Simulated cars of everybody in the population, one by one. */
 export const roadManifestSchema = z.object({
-  schemaVersion: z.literal("1.0"),
-  path: z.string(),
-  /** Numbers of segments, cars and journeys are only valid together with this id. */
+  schemaVersion: z.literal("2.0"),
+  /** Numbers of segments are only valid together with this id, those of people with the other one. */
   buildId: z.string(),
   populationBuildId: z.string(),
   networkDatasetId: z.string(),
@@ -415,38 +402,33 @@ export const roadManifestSchema = z.object({
   networkDigest: z.string(),
   profileVersion: z.string(),
   scenarioVersion: z.string(),
-  costPolicy: z.string(),
   seed: z.string(),
   classification: z.literal("synthetic"),
   region: z.string(),
-  /** Entities that make up the region, and how many communes that are. */
+  /** Entities whose residents may drive, and how many communes that are. */
   area: z.array(z.string()).min(1),
   communes: z.number().int(),
-  bufferM: z.number().int(),
   bbox,
-  /** Middle of the places where drives begin. */
   center: position,
-  // The app explains every status and kind, so an unknown or reordered one must not pass.
-  statuses: z.tuple(ROAD_STATUSES.map((name) => z.literal(name)) as [z.ZodLiteral<RoadStatus>]),
-  /** Trips that wanted a car and got no usable route. */
-  unresolved: z.array(z.enum(ROAD_STATUSES)),
+  // The app names every kind, so an unknown or reordered one must not pass.
   kinds: z.tuple(ROAD_KINDS.map((name) => z.literal(name)) as [z.ZodLiteral<RoadKind>]),
   datasetIds: z.array(z.string()),
   assumptions: z.array(z.object({ id: z.string(), value: z.string(), note: z.string() })),
   rules: z.array(z.string()),
-  residentRecords: z.number().int(),
+  residents: z.number().int(),
   trips: z.number().int(),
-  byStatus: z.array(z.number().int()).length(ROAD_STATUSES.length),
-  cars: z.number().int(),
+  drives: z.number().int(),
   drivers: z.number().int(),
-  journeys: z.number().int(),
+  cars: z.number().int(),
+  carsDriven: z.number().int(),
+  householdsWithACar: z.number(),
+  householdsWithTwoCars: z.number(),
   traversals: z.number().int(),
   segments: z.number().int(),
   segmentsUsed: z.number().int(),
   vehicleKm: z.number(),
   distanceM: spread,
   driveS: spread,
-  waitS: spread,
   network: z.object({
     segments: z.number().int(),
     nodes: z.number().int(),
@@ -458,54 +440,92 @@ export const roadManifestSchema = z.object({
     turnRules: z.record(z.string(), z.number().int()),
     excluded: z.array(z.object({ reason: z.string(), lengthKm: z.number() })),
   }),
-  windowMinutes: z.number().int().positive(),
-  /** Routes by time of day. A journey is in every file whose minutes it touches. */
-  shards: z.array(
+  /** Drives on a weekday by group, in the model and by the survey. */
+  fit: z.array(
     z.object({
-      path: z.string(),
-      startMinute: z.number().int(),
-      endMinute: z.number().int(),
-      journeys: z.number().int(),
+      group: z.enum(["purpose", "age", "commune", "region"]),
+      label: z.string(),
+      model: z.number().int(),
+      reference: z.number().int(),
     }),
   ),
-  /** The same cars, routes and departures with a made-up limit at one place. Not a forecast. */
-  comparison: z
-    .object({
+  /** All counting stations together. Ratios are model divided by count. */
+  comparison: z.object({
+    stations: z.number().int(),
+    published: z.number().int(),
+    totalRatio: z.number(),
+    medianRatio: z.number(),
+    ratio25: z.number(),
+    ratio75: z.number(),
+    correlation: z.number(),
+    morningRatio: z.number(),
+    eveningRatio: z.number(),
+  }),
+  /** Cars of a weekday in both directions, without lorries. */
+  stations: z.array(
+    z.object({
+      number: z.number().int(),
       name: z.string(),
-      vehiclesPerHour: z.number().int().positive(),
-      headwayS: z.number(),
-      /** Directed edges at whose end cars leave one at a time. */
-      outlets: z.array(z.number().int()),
-      journeys: z.number().int(),
-      journeysThrough: z.number().int(),
-      journeysWaiting: z.number().int(),
-      completedFree: z.number().int(),
-      completedLimited: z.number().int(),
-      late: z.number().int(),
-      movedDepartures: z.number().int(),
-      medianExtraS: z.number(),
-      p95ExtraS: z.number(),
-      medianExtraThroughS: z.number(),
-      p95ExtraThroughS: z.number(),
-      longestWaitS: z.number(),
-      totalWaitS: z.number(),
-      mostWaiting: z.number().int(),
-    })
-    .nullable(),
+      road: z.string(),
+      edges: z.array(z.number().int()),
+      counted: z.number().int(),
+      modelled: z.number().int(),
+      countedEvening: z.number().int(),
+      modelledEvening: z.number().int(),
+    }),
+  ),
+  jams: z.object({
+    rounds: z.number().int(),
+    roads: z.number().int(),
+    drivingH: z.number(),
+    waitingH: z.number(),
+    drivesWaiting: z.number(),
+    medianS: z.number(),
+    p95S: z.number(),
+    lateFree: z.number(),
+    late: z.number(),
+    byRound: z.array(z.number()),
+  }),
+  /** Cars on the road at every minute of the day. */
+  course: z.array(z.number().int()).length(1440),
+  courseFree: z.array(z.number().int()).length(1440),
+  networkPath: z.string(),
+  delaysPath: z.string(),
+  hours: z.array(
+    z.object({
+      hour: z.number().int().min(0).max(23),
+      drives: z.number().int(),
+      cars: z.string(),
+      use: z.string(),
+    }),
+  ),
+  /** One file member per commune: where it begins, and the number of its first person. */
+  people: z.object({
+    path: z.string(),
+    offsets: z.array(z.number().int()),
+    firstPerson: z.array(z.number().int()),
+  }),
   checkpoints: z.array(
     z.object({
       minute: z.number().int(),
       driving: z.number().int(),
-      early: z.number().int(),
-      entries: z.number().int(),
-      vehicleKm: z.number(),
+      waiting: z.number().int(),
+      drivingFree: z.number().int(),
+    }),
+  ),
+  artifacts: z.array(
+    z.object({
+      path: z.string(),
+      format: z.string(),
+      sizeBytes: z.number().int(),
+      sha256: z.string(),
     }),
   ),
 });
 
 export type RoadManifest = z.infer<typeof roadManifestSchema>;
-export type RoadShardInfo = RoadManifest["shards"][number];
-export type RoadComparison = NonNullable<RoadManifest["comparison"]>;
+export type RoadPeople = RoadManifest["people"];
+export type RoadStation = RoadManifest["stations"][number];
 
 export type WalkManifest = z.infer<typeof walkManifestSchema>;
 export type WalkRegionInfo = WalkManifest["regions"][number];
@@ -539,10 +559,10 @@ export type Selection =
   | { kind: "street"; street: Street }
   /** One trip on one service day. Rows are only valid together with the feed version. */
   | { kind: "trip"; mode: TransitMode; trip: number; day: number }
-  /** A record of the fictional population. Only valid together with the id of its build. */
+  /** Somebody of the whole fictional population. Only valid together with the id of its build. */
   | { kind: "person"; person: number }
-  /** A simulated car. Only valid together with the build of the drives. */
-  | { kind: "car"; car: number }
+  /** The simulated car of a resident who drives. */
+  | { kind: "car"; driver: number }
   /** One direction of a piece of road: twice the segment, plus 1 against its drawing. */
   | { kind: "car_road"; edge: number };
 
@@ -561,7 +581,7 @@ export function selectionId(selection: Selection): string {
     case "person":
       return `person:${selection.person}`;
     case "car":
-      return `car:${selection.car}`;
+      return `car:${selection.driver}`;
     case "car_road":
       return `carroad:${selection.edge}`;
   }

@@ -14,7 +14,13 @@ export type SamplePerson = {
   education?: number;
   trips?: SampleTrip[];
 };
-export type SampleHousehold = { zone: number; weight: number; people: SamplePerson[] };
+export type SampleHousehold = {
+  zone: number;
+  weight: number;
+  people: SamplePerson[];
+  /** Number of the first member in the whole population. Without it, the sample is everybody. */
+  number?: number;
+};
 
 export const BUILD = "testbuild";
 export const [HOME, WORK, EDUCATION, ERRAND, LEISURE] = [0, 1, 2, 3, 4] as const;
@@ -31,7 +37,7 @@ export function encodeSample(households: SampleHousehold[], build = BUILD): Arra
     COMMUNES.map((_, zone) =>
       sorted.filter((h) => h.zone === zone).reduce((sum, h) => sum + value(h), 0),
     );
-  return encode({ schemaVersion: "1.0", buildId: build, unnamedCantons: 2 }, [
+  return encode({ schemaVersion: "2.0", buildId: build, unnamedCantons: 2 }, [
     ["zoneNumber", "uint16", COMMUNES],
     ["zoneLon", "int32", [854_000, 873_000, 744_000]],
     ["zoneLat", "int32", [4_738_000, 4_750_000, 4_695_000]],
@@ -40,6 +46,14 @@ export function encodeSample(households: SampleHousehold[], build = BUILD): Arra
     ["zoneRecords", "uint16", perZone(() => 1)],
     ["householdSize", "uint8", sorted.map((h) => h.people.length)],
     ["householdWeight", "uint32", sorted.map((h) => h.weight)],
+    [
+      "householdPerson",
+      "uint32",
+      sorted.map(
+        (h, row) =>
+          h.number ?? sorted.slice(0, row).reduce((sum, { people }) => sum + people.length, 0),
+      ),
+    ],
     ["personAge", "uint8", people.map((person) => person.age ?? 3)],
     ["personRole", "uint8", people.map((person) => person.role ?? 6)],
     ["personWork", "int16", people.map((person) => person.work ?? -1)],
@@ -68,6 +82,9 @@ export const manifest: PopulationManifest = {
   geographyVersion: "2026-01",
   populationDate: "2024-12-31",
   excludedDates: ["2027-01-06"],
+  modelledHouseholds: 150,
+  modelledResidents: 200,
+  modelledTrips: 300,
   householdRecords: 3,
   residentRecords: 4,
   tripRecords: 6,

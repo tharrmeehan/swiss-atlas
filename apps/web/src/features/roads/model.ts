@@ -1,110 +1,114 @@
 /**
  * Connects the simulated cars to the population, the playback clock and the map.
  *
- * Drives are trips the population already makes. This module adds which road they take, so no count
- * of people depends on it. There is no second clock and no routing: every state is read from files.
+ * Drives are trips the population already makes. The cars themselves live in a worker, which is asked
+ * for the next moment before the present one is over. There is no second clock and no routing.
  */
 import type { BBox, RoadManifest } from "../../domain/contracts";
-import { emptySnapshot, MOVING, type Place, type Snapshot } from "../mobility/engine/evaluate";
+import { DataError, dataUrl } from "../../domain/load";
+import { mercator, ORIGIN } from "../mobility/data/timetable";
+import { MOVING as MOVES, STANDING, type Place } from "../mobility/engine/evaluate";
 import type { Playback } from "../mobility/playback";
-import { degrees } from "../mobility/rendering/route";
+import type { Person } from "../population/engine/person";
 import type { Population } from "../population/model";
-import { loadRoadManifest, loadRoads, loadShard } from "./data/load";
-import { MINUTE_MS, type RoadRecords } from "./data/roads";
-import { course, DriveEvaluator, type EdgeUse, type Position, type RunName } from "./engine/drives";
+import { loadRoadManifest } from "./data/load";
+import { locate, type Drive, type Position } from "./engine/drive";
+import { MOVING, type Box, type Frame, type RunName } from "./engine/fleet";
+import type { Painted, RoadFacts, RoadMeasure } from "./engine/host";
+import { startWorker, type FleetService } from "./engine/remote";
 
-/** Below this zoom single cars would hide the roads they are on. */
-export const CAR_ZOOM = 10.5;
-/** Cars that entered one direction of a road within the window. The same scale at every time. */
-export const USE_BREAKS = [1, 2, 4, 8] as const;
-const STRIDE = 7919;
+export const MINUTE_MS = 60_000;
+export const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
 const VIEW_INTERVAL_MS = 200;
-/** Files are asked for this long before the clock reaches them, at the shown speed. */
-const AHEAD_MS = 10_000;
+/** Real time between two moments the worker is asked for. The map moves cars between them. */
+const TICK_MS = 100;
+/** The next hour is asked for this long before the clock reaches it, at the shown speed. */
+const AHEAD_MS = 15_000;
+/** A drive that should be over by the plan is still looked up for this long. */
+const LATE_MS = 45 * MINUTE_MS;
+/** Cars this far outside the map are kept ready, as a share of its size. */
+const MARGIN = 0.15;
+/** Waits change slowly, so their colours are renewed only this often in model time. */
+const WAIT_STEP_MS = 5 * MINUTE_MS;
 
 export type FileState = "loading" | "ready" | "failed";
 
-export type RoadsNow = {
-  driving: number;
-  /** In the queue at the limited place. */
-  queueing: number;
-  /** Arrived before the plan says so. */
-  early: number;
-  /** Driving, but their route could not be loaded. */
-  missing: number;
-  entries: number;
-  vehicleKm: number;
-  /** The window began before the modelled day, so it holds less than its length. */
-  partial: boolean;
-};
+export type RoadsNow = { driving: number; waiting: number };
 
 export type RoadsView = {
-  /** Of the roads and drives. The manifest is there earlier. */
-  status: "idle" | "loading" | "ready" | "failed";
+  /** `absent` when this copy of the atlas was published without the cars. */
+  status: "idle" | "loading" | "ready" | "failed" | "absent";
   manifest: RoadManifest | null;
-  /** By path of the file. */
-  files: Readonly<Record<string, FileState>>;
+  /** By hour of the day. */
+  hours: Readonly<Record<number, FileState>>;
   run: RunName;
-  /** `null` without a model for the day. */
+  /** `null` without a model for the day, or while the hour is not there. */
   now: RoadsNow | null;
   /** Why the day has no model, if it has none. */
   closed: "weekend" | "holiday" | null;
-  /** Everything the window needs is there. Without it, an empty road says nothing. */
+  /** The shown hour is there. Without it, an empty road says nothing. */
   known: boolean;
-  /** Cars waiting per outlet of the limited place. */
-  queues: readonly { edge: number; cars: number }[];
-  /** The map shows no part of the region. */
-  outside: boolean;
+  /** Grows whenever a single drive has arrived. */
+  drives: number;
 };
 
-/** Class per direction of a segment, 0 where nobody came by. */
-export type UseClasses = ReadonlyMap<number, readonly [forward: number, backward: number]>;
+/** Class per direction of a segment, 0 where nobody comes or waits. */
+export type RoadClasses = Painted;
 
 export interface RoadStage {
-  drawCars(snapshots: readonly Snapshot[], selected: Place | null): void;
-  paintRoads(classes: UseClasses | null): void;
+  drawCrowd(frame: Frame | null, now: number): void;
+  drawCar(place: Place | null): void;
+  paintRoads(classes: RoadClasses | null): void;
   zoom(): number;
   follow(place: Place): void;
 }
 
+/** One trip of a driver that is made by car, as the plan has it. Minutes of the day. */
+export type PlannedDrive = { trip: number; departure: number; arrival: number };
+
 export class Roads {
   readonly #playback: Playback;
   readonly #population: Population;
+  readonly #start: () => FleetService;
   readonly #listeners = new Set<() => void>();
   #view: RoadsView = {
     status: "idle",
     manifest: null,
-    files: {},
-    run: "free",
+    hours: {},
+    run: "jams",
     now: null,
     closed: null,
     known: false,
-    queues: [],
-    outside: false,
+    drives: 0,
   };
-  #evaluator: DriveEvaluator | null = null;
-  #courses: Record<RunName, Uint32Array> | null = null;
-  readonly #snapshot = emptySnapshot(256);
+  #service: FleetService | null = null;
   #stage: RoadStage | null = null;
   #abort: AbortController | null = null;
   #unsubscribe: (() => void)[] = [];
-  /** `manifest` is enough to know whether somebody lives in the region. */
   #wanted: "nothing" | "manifest" | "everything" = "nothing";
-  #manifestAsked = false;
+  #asked = false;
   #open = false;
   #cars = false;
-  #use = false;
-  #selected: number | null = null;
+  #measure: RoadMeasure | null = null;
+  #driver: number | null = null;
   #following = false;
-  #bounds: { box: BBox; zoom: number } | null = null;
+  #look: { box: BBox; zoom: number } | null = null;
+  #box: Box = WORLD;
   #turn = 0;
   #lastView = -Infinity;
-  /** What the map was painted for last. */
+  #frame: Frame | null = null;
+  #next: Frame | null = null;
+  #waiting = false;
+  /** Counts what makes frames useless: another view, run or part of the map. */
+  #epoch = 0;
   #painted: string | null = null;
+  readonly #drives = new Map<string, Drive | "loading" | "missing">();
 
-  constructor(playback: Playback, population: Population) {
+  constructor(playback: Playback, population: Population, start: () => FleetService = startWorker) {
     this.#playback = playback;
     this.#population = population;
+    this.#start = start;
   }
 
   // --- lifecycle ------------------------------------------------------------------------------
@@ -121,21 +125,27 @@ export class Roads {
   stop(): void {
     for (const unsubscribe of this.#unsubscribe) unsubscribe();
     this.#abort?.abort();
+    this.#service?.close();
+    this.#service = null;
+    this.#drives.clear();
+    this.#dropFrames();
     // A strict-mode restart has to be able to load again.
-    this.#manifestAsked = this.#view.manifest !== null;
+    this.#asked = this.#view.manifest !== null;
+    const { status } = this.#view;
     this.#publish({
-      files: keep(this.#view.files, "ready"),
-      ...(this.#view.status === "loading" ? { status: "idle" as const } : {}),
+      hours: {},
+      known: false,
+      ...(status === "loading" || status === "ready" ? { status: "idle" as const } : {}),
     });
   }
 
-  /** Learn which region has drives. */
+  /** Learn whether there are cars, and where everybody of the population is found. */
   prepare(): void {
     if (this.#wanted === "nothing") this.#wanted = "manifest";
     this.#advance();
   }
 
-  /** Load the drives as soon as the population is there. */
+  /** Load the roads as soon as the population is there. */
   open(): void {
     this.#wanted = "everything";
     this.#population.open();
@@ -145,8 +155,8 @@ export class Roads {
   /** Request whatever failed again. */
   retry(): void {
     this.#publish({
-      files: Object.fromEntries(
-        Object.entries(this.#view.files).filter(([, state]) => state !== "failed"),
+      hours: Object.fromEntries(
+        Object.entries(this.#view.hours).filter(([, state]) => state !== "failed"),
       ),
       ...(this.#view.status === "failed" ? { status: "idle" as const } : {}),
     });
@@ -159,7 +169,8 @@ export class Roads {
 
   attach(stage: RoadStage | null): void {
     if (!stage) {
-      this.#stage?.drawCars([], null);
+      this.#stage?.drawCrowd(null, 0);
+      this.#stage?.drawCar(null);
       this.#stage?.paintRoads(null);
     }
     this.#stage = stage;
@@ -168,32 +179,33 @@ export class Roads {
   }
 
   /** Whether the view is open, and what the map shows then. A selected car is shown in any case. */
-  show({ open, cars, use }: { open: boolean; cars: boolean; use: boolean }): void {
-    this.#open = open;
-    this.#cars = cars;
-    this.#use = use;
+  show(shown: { open: boolean; cars: boolean; measure: RoadMeasure | null }): void {
+    this.#open = shown.open;
+    this.#cars = shown.cars;
+    this.#measure = shown.measure;
     this.#painted = null;
+    this.#dropFrames();
     this.#refresh();
   }
 
   look(box: BBox, zoom: number): void {
-    this.#bounds = { box, zoom };
-    this.#checkOutside();
-    // Cars appear and vanish with the zoom, also while the clock stands still.
+    this.#look = { box, zoom };
+    this.#box = around(box);
+    // Frames hold only what was in view.
+    this.#dropFrames();
     this.#playback.redraw();
   }
 
-  /** The second run has the same cars, routes and departures. */
+  /** The other run has the same cars, starts and routes, but nobody is in the way. */
   setRun(run: RunName): void {
-    const wanted = this.#view.manifest?.comparison === null ? "free" : run;
-    if (wanted === this.#view.run) return;
-    this.#publish({ run: wanted });
-    this.#painted = null;
+    if (run === this.#view.run) return;
+    this.#publish({ run });
+    this.#dropFrames();
     this.#refresh();
   }
 
-  select(car: number | null): void {
-    this.#selected = car;
+  select(driver: number | null): void {
+    this.#driver = driver;
     this.#refresh();
   }
 
@@ -211,17 +223,10 @@ export class Roads {
 
   readonly view = (): RoadsView => this.#view;
 
-  get evaluator(): DriveEvaluator | null {
-    return this.#evaluator;
-  }
-
-  get records(): RoadRecords | null {
-    return this.#evaluator?.roads ?? null;
-  }
-
   /** Cars on the road by minute of the day. */
-  get course(): Uint32Array | null {
-    return this.#courses?.[this.#view.run] ?? null;
+  get course(): readonly number[] | null {
+    const { manifest, run } = this.#view;
+    return manifest && (run === "jams" ? manifest.course : manifest.courseFree);
   }
 
   /** Milliseconds since midnight of the modelled day, or `null` without a model. */
@@ -230,93 +235,68 @@ export class Roads {
     return minute === null ? null : Math.floor(minute * MINUTE_MS);
   }
 
-  /** Entity id of the commune a resident lives in. */
-  homeOf(person: number): string | null {
-    const loaded = this.#population.loaded;
-    const home = loaded?.records.person.home[person];
-    return loaded && home !== undefined ? (loaded.ids[home] ?? null) : null;
+  /** The drives of a resident, or `null` while the resident is not loaded. */
+  drivesOf(person: Person): PlannedDrive[] | null {
+    if (person.driven === null) return null;
+    let trip = -1;
+    return person.episodes.flatMap((episode) => {
+      if (episode.kind !== "trip") return [];
+      trip++;
+      return person.driven?.[trip]
+        ? [{ trip, departure: episode.start, arrival: episode.end }]
+        : [];
+    });
   }
 
-  /** Outcome of a trip of the population, or `null` when it is not one of the region. */
-  tripOf(trip: number): { status: number; journey: number } | null {
-    const trips = this.records?.trips;
-    if (!trips) return null;
-    const index = find(trips.row, trips.count, trip);
-    return index < 0 ? null : { status: trips.status[index]!, journey: trips.journey[index]! };
+  /** The drive that is under way, comes next, or was the last one, by the plan. */
+  driveAt(person: Person, clock: number | null): PlannedDrive | null {
+    const all = this.drivesOf(person) ?? [];
+    const next = all.find((planned) => {
+      const drive = this.#drives.get(`${person.person}/${planned.trip}`);
+      const end = planned.arrival * MINUTE_MS;
+      const over =
+        typeof drive === "object"
+          ? Math.max(end, drive[this.#view.run].arrival)
+          : // Until the drive is there, it may well be late.
+            end + (drive === "missing" ? 0 : LATE_MS);
+      return clock === null || clock < over;
+    });
+    return next ?? all.at(-1) ?? null;
   }
 
-  /** The car a resident drives today, or `null`. */
-  carOf(person: number): number | null {
-    const population = this.#population.loaded?.records;
-    const roads = this.records;
-    if (!population || !roads || person < 0 || person >= population.person.count) return null;
-    const { firstTrip } = population.person;
-    for (let trip = firstTrip[person]!; trip < firstTrip[person + 1]!; trip++) {
-      const journey = this.tripOf(trip)?.journey ?? -1;
-      if (journey >= 0) return roads.journeys.car[journey]!;
-    }
-    return null;
+  /** A drive in full, if it is there. */
+  drive(person: number, trip: number): Drive | null {
+    const drive = this.#drives.get(`${person}/${trip}`);
+    return typeof drive === "object" ? drive : null;
   }
 
-  driverOf(journey: number): number {
-    return this.#population.loaded!.records.trip.person[this.records!.journeys.trip[journey]!]!;
+  locate(drive: Drive, clock: number): Position {
+    return locate(drive, clock, this.#view.run);
   }
 
-  journeysOf(car: number): number[] {
-    const cars = this.records?.cars;
-    if (!cars || car < 0 || car >= cars.count) return [];
-    return Array.from(cars.journey.subarray(cars.first[car], cars.first[car + 1]));
+  road(edge: number, clock: number | null): Promise<RoadFacts | null> {
+    if (!this.#service) return Promise.resolve(null);
+    const hour = clock === null ? null : hourOf(clock);
+    return this.#service.road({ edge, hour, now: clock ?? 0 });
   }
 
-  /** The drive of a car that is under way, comes next, or was the last one. */
-  journeyAt(car: number, clock: number | null): number | null {
-    const roads = this.records;
-    if (!roads) return null;
-    const all = this.journeysOf(car);
-    // Until the planned arrival, the driver waits at the destination of this drive.
-    const { planned } = roads.journeys;
-    return all.find((journey) => clock === null || clock < planned[journey]!) ?? all.at(-1) ?? null;
-  }
-
-  locate(journey: number, clock: number): Position | null {
-    return this.#evaluator?.locate(journey, clock, this.#view.run) ?? null;
-  }
-
-  use(edge: number, clock: number): EdgeUse | null {
-    const { manifest, run } = this.#view;
-    return manifest && this.#evaluator
-      ? this.#evaluator.use(edge, clock, manifest.windowMinutes * MINUTE_MS, run)
-      : null;
-  }
-
-  /** The number to show a single car under. It is not a number plate. */
-  title(car: number): string {
-    return `Car ${String(car).padStart(4, "0")}`;
-  }
-
-  /**
-   * A car to follow: one under way, in view if possible, or else one of the next to leave. The choice
-   * goes through them in a fixed, mixed order, so it can be repeated and favours nobody.
-   */
-  another(instant: number): number | null {
+  /** Somebody on the road now, in view if possible. */
+  async another(instant: number): Promise<number | null> {
     const clock = this.clock(instant);
-    const evaluator = this.#evaluator;
-    if (!evaluator || clock === null) return null;
-    const { car } = evaluator.roads.journeys;
-    const under: number[] = [];
-    evaluator.forEachBetween(clock, clock, this.#view.run, (journey) => under.push(journey));
-    const near = this.#zoomedIn()
-      ? under.filter((journey) => this.#inView(evaluator.locate(journey, clock, this.#view.run)))
-      : [];
-    const pool =
-      near.length > 0 ? near : under.length > 0 ? under : evaluator.nextDepartures(clock);
-    if (pool.length === 0) return null;
-    const pick = () => car[pool[(this.#turn * STRIDE) % pool.length]!]!;
+    if (clock === null || !this.#service) return null;
+    const { box, zoom } = this.#look ?? {};
+    const query = {
+      hour: hourOf(clock),
+      run: this.#view.run,
+      now: clock,
+      box: box && zoom !== undefined && zoom >= 9 ? toBox(box) : null,
+    };
+    let found = await this.#service.pick({ ...query, turn: this.#turn++ });
     // Whoever is selected already would look like a button that does nothing.
-    if (pick() === this.#selected) this.#turn++;
-    const found = pick();
-    this.#turn++;
-    return found;
+    if (found?.person === this.#driver) {
+      found = await this.#service.pick({ ...query, turn: this.#turn++ });
+    }
+    return found?.person ?? null;
   }
 
   /** The minute with the most cars on the road. */
@@ -325,64 +305,50 @@ export class Roads {
     return course ? course.indexOf(Math.max(...course)) : 0;
   }
 
-  /** The drawn car nearest to a point, in Web Mercator units relative to `ORIGIN`. */
+  /** The driver of the drawn car nearest to a point, in Web Mercator units relative to `ORIGIN`. */
   pick(x: number, y: number, reach: number): number | null {
-    const roads = this.records;
-    if (!roads) return null;
+    const frame = this.#frame;
+    if (!frame || !this.#open || !this.#cars) return null;
+    const clock = this.clock(this.#playback.view().instant) ?? frame.from;
+    const mix = mixOf(frame, clock);
     let best = reach * reach;
     let found: number | null = null;
-    for (let row = 0; row < this.#snapshot.count; row++) {
-      const distance = (this.#snapshot.x[row]! - x) ** 2 + (this.#snapshot.y[row]! - y) ** 2;
+    for (let car = 0; car < frame.count; car++) {
+      const [x0, y0] = [frame.places[car * 4]!, frame.places[car * 4 + 1]!];
+      const dx = x0 + (frame.places[car * 4 + 2]! - x0) * mix - x;
+      const dy = y0 + (frame.places[car * 4 + 3]! - y0) * mix - y;
+      const distance = dx * dx + dy * dy;
       if (distance < best) {
         best = distance;
-        found = roads.journeys.car[this.#snapshot.trip[row]!]!;
+        found = frame.person[car]!;
       }
     }
     return found;
   }
 
-  #checkOutside(): void {
-    const box = this.#bounds?.box;
-    const region = this.#view.manifest?.bbox;
-    if (!box || !region) return;
-    const outside =
-      box[0] > region[2] || box[2] < region[0] || box[1] > region[3] || box[3] < region[1];
-    if (outside !== this.#view.outside) this.#publish({ outside });
-  }
-
-  #zoomedIn(): boolean {
-    return (this.#bounds?.zoom ?? 0) >= CAR_ZOOM;
-  }
-
-  #inView(position: Position | null): boolean {
-    const box = this.#bounds?.box;
-    if (!box || !position) return false;
-    const [lon, lat] = degrees(position.place.x, position.place.y);
-    return lon >= box[0] && lat >= box[1] && lon <= box[2] && lat <= box[3];
-  }
-
   // --- loading --------------------------------------------------------------------------------
 
   readonly #advance = (): void => {
-    const records = this.#population.loaded?.records;
+    const loaded = this.#population.loaded;
     const signal = this.#abort?.signal;
-    if (this.#wanted === "nothing" || !records || !signal || signal.aborted) return;
+    if (this.#wanted === "nothing" || !loaded || !signal || signal.aborted) return;
     const fail = (error: unknown) => {
       if (signal.aborted) return;
       console.error(error);
-      this.#manifestAsked = this.#view.manifest !== null;
+      this.#asked = this.#view.manifest !== null;
       this.#publish({ status: "failed" });
     };
     const { manifest, status } = this.#view;
     if (!manifest) {
-      if (this.#manifestAsked || status === "failed") return;
-      this.#manifestAsked = true;
-      loadRoadManifest(records, signal).then((loaded) => {
-        this.#publish({
-          manifest: loaded,
-          ...(loaded.comparison === null ? { run: "free" as const } : {}),
-        });
-        this.#checkOutside();
+      if (this.#asked || status === "failed" || status === "absent") return;
+      this.#asked = true;
+      loadRoadManifest(loaded.records, signal).then((found) => {
+        if (!found) {
+          this.#publish({ status: "absent" });
+          return;
+        }
+        this.#population.setEverybody(found.people);
+        this.#publish({ manifest: found });
         this.#advance();
       }, fail);
       return;
@@ -390,184 +356,284 @@ export class Roads {
     if (this.#wanted !== "everything" || status !== "idle") return;
     this.#publish({ status: "loading" });
     const load = async () => {
-      const roads = await loadRoads(manifest, records, signal);
+      const service = (this.#service ??= this.#start());
+      const opened = await service.open({
+        network: dataUrl(manifest.networkPath),
+        delays: dataUrl(manifest.delaysPath),
+      });
       signal.throwIfAborted();
-      this.#evaluator = new DriveEvaluator(roads);
-      this.#courses = { free: course(roads, "free"), limited: course(roads, "limited") };
-      this.#publish({ status: "ready", files: {} });
+      if (opened.buildId !== manifest.buildId || opened.segments !== manifest.segments) {
+        throw new DataError("the roads belong to another build of the cars");
+      }
+      this.#publish({ status: "ready" });
       this.#refresh();
     };
     load().catch(fail);
   };
 
-  /**
-   * Asks for the parts of the day that the window needs, and for the next one while time runs. A
-   * request for hours nobody looks at any more is given up. Returns whether everything is there.
-   */
-  #require(clock: number): boolean {
-    const { manifest, files } = this.#view;
-    if (!manifest || !this.#evaluator) return false;
-    const { playing, speed } = this.#playback.view();
-    const from = clock - manifest.windowMinutes * MINUTE_MS;
-    const until = clock + (playing ? AHEAD_MS * speed : 0);
-    // A selected car shows its whole day, also the drive home.
-    const own =
-      this.#selected === null
-        ? []
-        : this.journeysOf(this.#selected).map(
-            (journey) => this.records!.journeys.departure[journey]!,
-          );
-    let complete = true;
-    for (const info of manifest.shards) {
-      const [start, end] = [info.startMinute * MINUTE_MS, info.endMinute * MINUTE_MS];
-      const inWindow = start <= clock && end > from;
-      const wanted =
-        inWindow ||
-        (start <= until && end > from) ||
-        own.some((departure) => departure >= start && departure < end);
-      const state = files[info.path];
-      if (wanted && state === undefined) this.#loadShard(info);
-      else if (!wanted && state === "loading") this.#requests.get(info.path)?.abort();
-      if (inWindow && state !== "ready") complete = false;
-    }
-    return complete;
-  }
-
-  readonly #requests = new Map<string, AbortController>();
-
-  #loadShard(info: RoadManifest["shards"][number]): void {
-    const evaluator = this.#evaluator;
-    if (!evaluator) return;
-    const abort = new AbortController();
-    this.#requests.set(info.path, abort);
-    const signal = AbortSignal.any([abort.signal, this.#abort!.signal]);
-    this.#setFile(info.path, "loading");
-    loadShard(info, evaluator.roads, signal)
+  #require(hour: number): FileState | undefined {
+    const { manifest, hours, status } = this.#view;
+    const info = manifest?.hours.find((entry) => entry.hour === hour);
+    // Nobody drives in an hour without a file.
+    if (!info || status !== "ready" || !this.#service) return info ? undefined : "ready";
+    if (hours[hour] !== undefined) return hours[hour];
+    const signal = this.#abort?.signal;
+    const set = (state: FileState) => {
+      if (signal?.aborted) return;
+      this.#publish({ hours: { ...this.#view.hours, [hour]: state } });
+      this.#painted = null;
+      this.#refresh();
+    };
+    this.#publish({ hours: { ...hours, [hour]: "loading" } });
+    this.#service
+      .load({ hour, cars: dataUrl(info.cars), use: dataUrl(info.use) })
+      .then(() => this.#forget(hour))
       .then(
-        (shard) => {
-          if (signal.aborted) return;
-          evaluator.add(shard);
-          this.#setFile(info.path, "ready");
+        () => {
+          set("ready");
         },
         (error: unknown) => {
-          if (signal.aborted) return;
-          // One missing part of the day does not take the others along.
-          console.error(error);
-          this.#setFile(info.path, "failed");
+          if (!signal?.aborted) console.error(error);
+          set("failed");
         },
-      )
-      .finally(() => {
-        this.#requests.delete(info.path);
-        if (signal.aborted && this.#view.files[info.path] === "loading") {
-          this.#setFile(info.path, undefined);
-        }
-        this.#refresh();
-      });
+      );
+    return "loading";
   }
 
-  // --- frames ---------------------------------------------------------------------------------
+  /** Hours far from the clock make room for the one that has just arrived. */
+  async #forget(hour: number): Promise<void> {
+    const clock = this.clock(this.#playback.view().instant);
+    const now = clock === null ? hour : hourOf(clock);
+    const kept = await this.#service?.keep([hour, now, now + 1]);
+    if (!kept) return;
+    const { hours } = this.#view;
+    this.#publish({
+      hours: Object.fromEntries(
+        Object.entries(hours).filter(
+          ([key, state]) => state !== "ready" || kept.includes(Number(key)),
+        ),
+      ),
+    });
+  }
 
-  /** Draw and count again at the next frame. */
+  /** Ask for the selected drive. A car that came back late starts in a later hour than planned. */
+  #requireDrive(person: number, planned: PlannedDrive): void {
+    const key = `${person}/${planned.trip}`;
+    if (this.#drives.has(key) || !this.#service) return;
+    const first = hourOf(planned.departure * MINUTE_MS);
+    for (let hour = first; hour < Math.min(24, first + 4); hour++) {
+      const state = this.#require(hour);
+      if (state === "failed") continue;
+      if (state !== "ready") return;
+      if (this.#missing.has(`${key}@${hour}`)) continue;
+      this.#drives.set(key, "loading");
+      const service = this.#service;
+      service.drive({ hour, person, trip: planned.trip }).then(
+        (drive) => {
+          if (service !== this.#service) return;
+          if (drive) this.#drives.set(key, drive);
+          else {
+            this.#missing.add(`${key}@${hour}`);
+            this.#drives.delete(key);
+          }
+          this.#publish({ drives: this.#view.drives + 1 });
+          this.#playback.redraw();
+        },
+        (error: unknown) => {
+          console.error(error);
+        },
+      );
+      return;
+    }
+    this.#drives.set(key, "missing");
+    this.#publish({ drives: this.#view.drives + 1 });
+  }
+  readonly #missing = new Set<string>();
+
+  // --- drawing --------------------------------------------------------------------------------
+
   #refresh(): void {
     this.#lastView = -Infinity;
     this.#playback.redraw();
   }
 
-  readonly #onFrame = (instant: number): void => {
-    const evaluator = this.#evaluator;
-    if (!evaluator || !this.#view.manifest) return;
-    const active = this.#open || this.#selected !== null;
-    const clock = active ? this.clock(instant) : null;
-    const complete = clock !== null && this.#require(clock);
-    const { run } = this.#view;
-    const shown =
-      this.#open && this.#cars && this.#stage !== null && this.#stage.zoom() >= CAR_ZOOM;
-    const totals = clock === null ? null : evaluator.snapshot(clock, run, this.#snapshot);
-    // Without a model for the day, the cars of the last one must not stay behind.
-    if (!shown || !totals) this.#snapshot.count = 0;
-    const place = clock === null ? null : this.#selectedPlace(clock);
-    this.#stage?.drawCars(shown ? [this.#snapshot] : [], place);
-    // A parked car stays where it is, and so does the map.
-    if (place && this.#following && place.state === MOVING) this.#stage?.follow(place);
+  #dropFrames(): void {
+    this.#epoch++;
+    this.#next = null;
+    this.#waiting = false;
+  }
 
-    const { playing } = this.#playback.view();
-    const now = performance.now();
-    if (now - this.#lastView < VIEW_INTERVAL_MS && playing) return;
-    this.#lastView = now;
-    if (clock === null || !totals) {
-      this.#paint(null, "nothing");
-      this.#update({
-        now: null,
-        closed: this.#population.closedAt(instant),
-        known: false,
-        queues: [],
-      });
+  readonly #onFrame = (instant: number): void => {
+    const stage = this.#stage;
+    if (this.#view.status !== "ready") return;
+    const clock = this.clock(instant);
+    if (clock === null) {
+      this.#frame = null;
+      stage?.drawCrowd(null, 0);
+      stage?.drawCar(null);
+      if (this.#painted !== "") stage?.paintRoads(null);
+      this.#painted = "";
+      this.#tell(null, false, this.#population.closedAt(instant));
       return;
     }
-    const window = this.#view.manifest.windowMinutes * MINUTE_MS;
-    const minute = Math.floor(clock / MINUTE_MS);
-    let entries = 0;
-    const uses = new Map<number, number>();
-    evaluator.forEachEntry(clock - window, clock, run, (edge) => {
-      entries++;
-      uses.set(edge, (uses.get(edge) ?? 0) + 1);
-    });
-    if (this.#open && this.#use && complete) {
-      // While time runs, once per simulated minute is as often as anybody can see.
-      this.#paint(uses, `${run}/${playing ? minute : clock}`);
-    } else this.#paint(null, "nothing");
-    const outlets = run === "limited" ? (this.#view.manifest.comparison?.outlets ?? []) : [];
-    this.#update({
-      now: {
-        ...totals,
-        early: evaluator.early(clock, run),
-        entries,
-        vehicleKm: evaluator.metresBetween(clock - window, clock, run) / 1000,
-        partial: clock < window,
-      },
-      closed: null,
-      known: complete,
-      queues: [...evaluator.queues(outlets, clock)]
-        .map(([edge, waiting]) => ({ edge, cars: waiting.length }))
-        .filter(({ cars }) => cars > 0),
-    });
+    const hour = hourOf(clock);
+    const hasHour = this.#view.manifest?.hours.some((entry) => entry.hour === hour) ?? false;
+    const { playing, speed } = this.#playback.view();
+    const active = this.#open || this.#driver !== null;
+    const state = active ? this.#require(hour) : undefined;
+    const known = state === "ready";
+    if (active && playing && hourOf(clock + AHEAD_MS * speed) !== hour && hour < 23) {
+      this.#require(hour + 1);
+    }
+
+    if (this.#open && known && hasHour) this.#advanceCrowd(clock, playing ? speed : 0);
+    else {
+      this.#frame = null;
+      this.#dropFrames();
+    }
+    stage?.drawCrowd(this.#open && this.#cars ? this.#frame : null, clock);
+    this.#drawSelected(clock);
+    this.#paint(clock, known, hasHour);
+    this.#tell(
+      this.#open && known
+        ? hasHour
+          ? this.#frame && { driving: this.#frame.driving, waiting: this.#frame.waiting }
+          : { driving: 0, waiting: 0 }
+        : null,
+      known,
+      null,
+    );
   };
 
-  #selectedPlace(clock: number): Place | null {
-    if (this.#selected === null) return null;
-    const journey = this.journeyAt(this.#selected, clock);
-    if (journey === null) return null;
-    return this.#evaluator?.locate(journey, clock, this.#view.run)?.place ?? null;
+  /** Swap to the next pair of moments when the present one is over, and ask for the one after it. */
+  #advanceCrowd(clock: number, speed: number): void {
+    const fits = (frame: Frame | null) =>
+      frame !== null &&
+      clock >= frame.from &&
+      (frame.to > frame.from ? clock <= frame.to : clock === frame.from);
+    if (!fits(this.#frame) && fits(this.#next)) {
+      this.#frame = this.#next;
+      this.#next = null;
+    }
+    if (this.#waiting) return;
+    const step = speed * TICK_MS;
+    const current = this.#frame;
+    let from = clock;
+    if (fits(current) && this.#drawnEpoch === this.#epoch) {
+      if (speed === 0) return;
+      if (this.#next) return;
+      from = current!.to;
+      if (hourOf(from) !== hourOf(clock)) return;
+    }
+    const hour = hourOf(from);
+    // The files of an hour know nothing about the next one.
+    const to = Math.min(from + step, (hour + 1) * HOUR_MS - 1, DAY_MS - 1);
+    this.#request(hour, Math.floor(from), Math.floor(to));
+  }
+  #drawnEpoch = -1;
+
+  #request(hour: number, from: number, to: number): void {
+    const epoch = this.#epoch;
+    this.#waiting = true;
+    this.#service
+      ?.frame({ hour, run: this.#view.run, from, to, box: this.#cars ? this.#box : NOWHERE })
+      .then(
+        (frame) => {
+          if (epoch !== this.#epoch) return;
+          this.#waiting = false;
+          if (!frame) return;
+          if (this.#drawnEpoch === epoch && this.#frame && frame.from >= this.#frame.to) {
+            this.#next = frame;
+          } else {
+            this.#frame = frame;
+            this.#next = null;
+            this.#drawnEpoch = epoch;
+          }
+          // While the clock stands still, no later frame would tell the new numbers.
+          if (from === to) this.#refresh();
+          else this.#playback.redraw();
+        },
+        (error: unknown) => {
+          if (epoch === this.#epoch) this.#waiting = false;
+          console.error(error);
+        },
+      );
   }
 
-  #paint(uses: ReadonlyMap<number, number> | null, what: string): void {
-    if (this.#painted === what || !this.#stage) return;
-    this.#painted = what;
-    if (!uses) {
-      this.#stage.paintRoads(null);
+  #drawSelected(clock: number): void {
+    const stage = this.#stage;
+    const person = this.#driver === null ? null : this.#population.person(this.#driver);
+    const planned = person && this.driveAt(person, clock);
+    if (!person || !planned) {
+      stage?.drawCar(null);
       return;
     }
-    const classes = new Map<number, [number, number]>();
-    for (const [edge, count] of uses) {
-      const own = classes.get(edge >> 1) ?? [0, 0];
-      own[edge & 1] = classOfUse(count);
-      classes.set(edge >> 1, own);
+    const drive = this.drive(person.person, planned.trip);
+    if (!drive) {
+      this.#requireDrive(person.person, planned);
+      stage?.drawCar(null);
+      return;
     }
-    this.#stage.paintRoads(classes);
+    const position = this.locate(drive, clock);
+    const running = clock >= drive.start && clock < drive[this.#view.run].arrival;
+    const place: Place = {
+      x: position.x,
+      y: position.y,
+      heading: position.heading,
+      state: running && position.state === MOVING ? MOVES : STANDING,
+    };
+    stage?.drawCar(place);
+    if (this.#following && running) stage?.follow(place);
   }
 
-  /** Numbers that have not changed would only make everybody render again. */
-  #update(change: Pick<RoadsView, "now" | "closed" | "known" | "queues">): void {
+  #paint(clock: number, known: boolean, hasHour: boolean): void {
+    const stage = this.#stage;
+    if (!stage || !this.#service) return;
+    const measure = this.#open && known && hasHour ? this.#measure : null;
+    const step = measure === "wait" ? Math.floor(clock / WAIT_STEP_MS) : hourOf(clock);
+    const key =
+      measure === null
+        ? ""
+        : `${measure}/${step}/${this.#epoch}/${Math.floor(this.#look?.zoom ?? 0)}`;
+    if (key === this.#painted) return;
+    this.#painted = key;
+    if (measure === null) {
+      stage.paintRoads(null);
+      return;
+    }
+    this.#service
+      .paint({
+        hour: hourOf(clock),
+        measure,
+        now: clock,
+        box: this.#box,
+        zoom: this.#look?.zoom ?? 7,
+      })
+      .then(
+        (classes) => {
+          if (key === this.#painted && classes) stage.paintRoads(classes);
+        },
+        (error: unknown) => {
+          console.error(error);
+        },
+      );
+  }
+
+  #tell(now: RoadsNow | null, known: boolean, closed: RoadsView["closed"]): void {
+    const time = performance.now();
     const before = this.#view;
-    if (JSON.stringify(change) === JSON.stringify(pick(before))) return;
-    this.#publish(change);
-  }
-
-  #setFile(path: string, state: FileState | undefined): void {
-    const files = Object.fromEntries(
-      Object.entries(this.#view.files).filter(([name]) => name !== path),
-    );
-    this.#publish({ files: state ? { ...files, [path]: state } : files });
+    const changed =
+      known !== before.known ||
+      closed !== before.closed ||
+      (now === null) !== (before.now === null);
+    if (!changed && this.#playback.view().playing && time - this.#lastView < VIEW_INTERVAL_MS) {
+      return;
+    }
+    this.#lastView = time;
+    if (!changed && now?.driving === before.now?.driving && now?.waiting === before.now?.waiting) {
+      return;
+    }
+    this.#publish({ now, known, closed });
   }
 
   #publish(change: Partial<RoadsView>): void {
@@ -576,23 +642,28 @@ export class Roads {
   }
 }
 
-const pick = ({ now, closed, known, queues }: RoadsView) => ({ now, closed, known, queues });
+export const hourOf = (clock: number): number => Math.min(23, Math.floor(clock / HOUR_MS));
 
-const keep = (files: RoadsView["files"], wanted: FileState) =>
-  Object.fromEntries(Object.entries(files).filter(([, state]) => state === wanted));
+const mixOf = (frame: Frame, clock: number): number =>
+  frame.to > frame.from
+    ? Math.min(1, Math.max(0, (clock - frame.from) / (frame.to - frame.from)))
+    : 0;
 
-/** 0 for none, then the last of `USE_BREAKS` that is reached, from 1. */
-export const classOfUse = (count: number): number =>
-  USE_BREAKS.filter((limit) => count >= limit).length;
+const WORLD: Box = { left: -1, top: -1, right: 1, bottom: 1 };
+const NOWHERE: Box = { left: 9, top: 9, right: 9, bottom: 9 };
 
-function find(values: ArrayLike<number>, count: number, wanted: number): number {
-  let low = 0;
-  let high = count - 1;
-  while (low <= high) {
-    const middle = (low + high) >> 1;
-    if (values[middle] === wanted) return middle;
-    if (values[middle]! < wanted) low = middle + 1;
-    else high = middle - 1;
-  }
-  return -1;
+function toBox([west, south, east, north]: BBox): Box {
+  const [a, b] = [mercator(west, north), mercator(east, south)];
+  return {
+    left: a.x - ORIGIN.x,
+    top: a.y - ORIGIN.y,
+    right: b.x - ORIGIN.x,
+    bottom: b.y - ORIGIN.y,
+  };
+}
+
+function around(bounds: BBox): Box {
+  const { left, top, right, bottom } = toBox(bounds);
+  const [width, height] = [(right - left) * MARGIN, (bottom - top) * MARGIN];
+  return { left: left - width, top: top - height, right: right + width, bottom: bottom + height };
 }

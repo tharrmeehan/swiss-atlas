@@ -20,7 +20,9 @@ import type { CommuneStage } from "../population/model";
 import type { SelectedVehicle, ShownSnapshot, TripRef, VehicleStage } from "../mobility/playback";
 import { degrees } from "../mobility/rendering/route";
 import { VehicleLayer } from "../mobility/rendering/VehicleLayer";
-import type { RoadStage, UseClasses } from "../roads/model";
+import type { Frame } from "../roads/engine/fleet";
+import type { RoadClasses, RoadStage } from "../roads/model";
+import { CrowdLayer } from "../roads/rendering/CrowdLayer";
 import type { WalkerStage } from "../walking/model";
 import { toSelection } from "./pick";
 import { buildStyle, FIRST_LABEL, PICK_ORDER, STREET_LAYERS, type MapStyleState } from "./style";
@@ -64,7 +66,7 @@ export type VehiclePicker = (
 /** Number of the nearest fictional resident on foot. */
 export type WalkerPicker = (x: number, y: number, reach: number) => number | null;
 
-/** Number of the nearest simulated car. */
+/** Driver of the nearest simulated car. */
 export type CarPicker = (x: number, y: number, reach: number) => number | null;
 
 /** Space taken by panels, so that places are centred in the visible part of the map. */
@@ -84,10 +86,12 @@ export class MapController implements VehicleStage, CommuneStage, WalkerStage, R
   #pickVehicle: VehiclePicker = () => null;
   readonly #walkers: VehicleLayer;
   #pickWalker: WalkerPicker = () => null;
-  readonly #cars: VehicleLayer;
+  /** The selected car. All others are in the crowd. */
+  readonly #car: VehicleLayer;
+  readonly #crowd: CrowdLayer;
   #pickCar: CarPicker = () => null;
   /** Use of the roads that the map should show, and what it has been told, as one number each. */
-  #uses: UseClasses | null = null;
+  #uses: RoadClasses | null = null;
   readonly #paintedRoads = new Map<number, number>();
   /** Colour class per commune that the map should show, and the ones it has been told. */
   #classes: ReadonlyMap<string, number> | null = null;
@@ -105,7 +109,8 @@ export class MapController implements VehicleStage, CommuneStage, WalkerStage, R
     this.#style = style;
     this.#vehicles = new VehicleLayer("vehicles", style.theme);
     this.#walkers = new VehicleLayer("walkers", style.theme);
-    this.#cars = new VehicleLayer("cars", style.theme);
+    this.#car = new VehicleLayer("car", style.theme);
+    this.#crowd = new CrowdLayer(style.theme);
     this.#map = new MapLibre({
       container,
       style: buildStyle(style),
@@ -172,7 +177,8 @@ export class MapController implements VehicleStage, CommuneStage, WalkerStage, R
     this.#style = style;
     this.#vehicles.setTheme(style.theme);
     this.#walkers.setTheme(style.theme);
-    this.#cars.setTheme(style.theme);
+    this.#car.setTheme(style.theme);
+    this.#crowd.setTheme(style.theme);
     if (!this.#styleLoaded) return;
     this.#applyStyle();
     // The source of the roads comes and goes with their view, and takes its states along.
@@ -212,33 +218,39 @@ export class MapController implements VehicleStage, CommuneStage, WalkerStage, R
     this.#pickCar = picker;
   }
 
-  drawCars(snapshots: readonly Snapshot[], selected: Place | null): void {
-    this.#cars.update(
-      snapshots.map((snapshot) => ({ mode: "car", snapshot })),
-      selected && { mode: "car", place: selected },
-    );
+  drawCrowd(frame: Frame | null, now: number): void {
+    this.#crowd.update(frame, now);
   }
 
-  paintRoads(classes: UseClasses | null): void {
+  drawCar(place: Place | null): void {
+    this.#car.update([], place && { mode: "car", place });
+  }
+
+  paintRoads(classes: RoadClasses | null): void {
     this.#uses = classes;
     if (this.#styleLoaded) this.#paintUses();
   }
 
-  /** Most roads keep their class from one minute to the next, so only changes are sent. */
+  /** Most roads keep their class from one hour to the next, so only changes are sent. */
   #paintUses(): void {
     if (!this.#map.getSource("roads")) return;
     const target = { source: "roads", sourceLayer: "car_road" };
-    const wanted = this.#uses;
+    const wanted = new Map<number, number>();
+    if (this.#uses) {
+      const { segment, forward, backward } = this.#uses;
+      segment.forEach((id, row) => {
+        wanted.set(id, (forward[row] ?? 0) * 8 + (backward[row] ?? 0));
+      });
+    }
     for (const id of this.#paintedRoads.keys()) {
-      if (wanted?.has(id)) continue;
+      if (wanted.has(id)) continue;
       this.#paintedRoads.delete(id);
       this.#map.setFeatureState({ ...target, id }, { forward: 0, backward: 0 });
     }
-    for (const [id, [forward, backward]] of wanted ?? []) {
-      const code = forward * 8 + backward;
+    for (const [id, code] of wanted) {
       if (this.#paintedRoads.get(id) === code) continue;
       this.#paintedRoads.set(id, code);
-      this.#map.setFeatureState({ ...target, id }, { forward, backward });
+      this.#map.setFeatureState({ ...target, id }, { forward: code >> 3, backward: code & 7 });
     }
   }
 
@@ -377,7 +389,7 @@ export class MapController implements VehicleStage, CommuneStage, WalkerStage, R
     this.#map.setStyle(buildStyle(this.#style), { diff: true });
     // What moves is code, not data, so it cannot be part of the style. These layers are the only ones
     // added by hand. They are missing after a fresh style and stay when a style is updated.
-    for (const layer of [this.#cars, this.#vehicles, this.#walkers]) {
+    for (const layer of [this.#crowd, this.#car, this.#vehicles, this.#walkers]) {
       if (!this.#map.getLayer(layer.id)) this.#map.addLayer(layer, FIRST_LABEL);
     }
     const { signs } = this.#vehicles;
@@ -451,7 +463,7 @@ export class MapController implements VehicleStage, CommuneStage, WalkerStage, R
     const person = this.#walkerAt(point);
     if (person !== null) return { kind: "person", person };
     const car = this.#pickCar(...this.#target(point));
-    if (car !== null) return { kind: "car", car };
+    if (car !== null) return { kind: "car", driver: car };
     const vehicle = this.#vehicleAt(point);
     const features = this.#featuresAt(point);
     // A vehicle standing at a station covers it. The station lists the vehicle, not the reverse.

@@ -25,7 +25,7 @@ import { PlaybackBar } from "../features/mobility/ui/PlaybackBar";
 import { TimetableStatus } from "../features/mobility/ui/TimetableStatus";
 import { TripDetails, tripTitle } from "../features/mobility/ui/TripDetails";
 import { useView } from "../features/mobility/ui/useView";
-import { mainDestination } from "../features/population/engine/person";
+import { mainDestination, numberOf } from "../features/population/engine/person";
 import { Population } from "../features/population/model";
 import { CourseCurve } from "../features/population/ui/Composition";
 import { personTitle } from "../features/population/ui/labels";
@@ -35,11 +35,11 @@ import { PopulationPanel } from "../features/population/ui/PopulationPanel";
 import { TerritoryPopulation } from "../features/population/ui/TerritoryPopulation";
 import { usePopulation } from "../features/population/ui/usePopulation";
 import { Roads } from "../features/roads/model";
-import { boundsOf as driveBounds, drivePoints } from "../features/roads/rendering/route";
+import { boundsOf as driveBounds } from "../features/roads/rendering/route";
 import { CarDetails } from "../features/roads/ui/CarDetails";
 import { DriveSection } from "../features/roads/ui/DriveSection";
-import { runLabel } from "../features/roads/ui/labels";
-import { RoadDetails, roadTitle } from "../features/roads/ui/RoadDetails";
+import { RUN_LABEL } from "../features/roads/ui/labels";
+import { RoadDetails, RoadTitle } from "../features/roads/ui/RoadDetails";
 import { RoadsDialog } from "../features/roads/ui/RoadsDialog";
 import { CarCurve, RoadsPanel } from "../features/roads/ui/RoadsPanel";
 import { useRoads } from "../features/roads/ui/useRoads";
@@ -89,7 +89,7 @@ function initialState(): AppState {
       : fromUrl.person
         ? { kind: "person", person: fromUrl.person.person }
         : fromUrl.car
-          ? { kind: "car", car: fromUrl.car.car }
+          ? { kind: "car", driver: fromUrl.car.driver }
           : fromUrl.road
             ? { kind: "car_road", edge: fromUrl.road.edge }
             : fromUrl.selectedId
@@ -116,13 +116,15 @@ function initialState(): AppState {
   };
 }
 
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 const tripRef = ({ mode, trip, day }: TripRef): TripRef => ({ mode, trip, day });
 
 function createPlayback(): Playback {
   const { time } = parseHash(window.location.hash);
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const still = reducedMotion();
   // A link with a time shows exactly that moment, so it waits for the visitor to press play.
-  return new Playback({ at: time, autoplay: !reducedMotion && time === undefined, reducedMotion });
+  return new Playback({ at: time, autoplay: !still && time === undefined, reducedMotion: still });
 }
 
 /** Something to wait for that opens once. */
@@ -190,6 +192,8 @@ export function App() {
   }, [population, peopled, state.population.measure]);
   const populationStatus = usePopulation(population, (view) => view.status);
   const populationManifest = usePopulation(population, (view) => view.manifest);
+  // Changes when everybody of another commune has arrived.
+  const communes = usePopulation(population, (view) => view.communes);
   const roadManifest = useRoads(roads, (view) => view.manifest);
   const manifest = useView(playback, (view) => view.manifest);
   const modes = useView(playback, (view) => view.modes);
@@ -218,13 +222,13 @@ export function App() {
         ? populationManifest !== null &&
           ((state.selection === linkedSelection &&
             populationManifest.buildId !== linked.person?.build) ||
-            population.person(state.selection.person) === null)
+            state.selection.person >= populationManifest.modelledResidents)
         : state.selection?.kind === "car" || state.selection?.kind === "car_road"
           ? roadManifest !== null &&
             ((state.selection === linkedSelection &&
               roadManifest.buildId !== (linked.car ?? linked.road)?.build) ||
               (state.selection.kind === "car"
-                ? state.selection.car >= roadManifest.cars
+                ? state.selection.driver >= (populationManifest?.modelledResidents ?? Infinity)
                 : state.selection.edge >= roadManifest.segments * 2))
           : state.selection?.kind === "entity" &&
             atlas.data !== null &&
@@ -246,14 +250,22 @@ export function App() {
   }, [playback, selectedTrip, journey]);
   const routeColor =
     selectedTrip && journey ? encoding.way(journey.route, selectedTrip.mode) : null;
-  const person = useMemo(
+  const chosen =
+    selection?.kind === "person"
+      ? selection.person
+      : selection?.kind === "car"
+        ? selection.driver
+        : null;
+  // The resident who is selected, or who drives the selected car.
+  const resident = useMemo(
     () =>
-      selection?.kind === "person" && populationStatus === "ready"
-        ? population.person(selection.person)
+      chosen !== null && populationStatus === "ready" && communes >= 0
+        ? population.person(chosen)
         : null,
-    [population, populationStatus, selection],
+    [population, populationStatus, communes, chosen],
   );
-  const personOnMap = peopled ? (person?.person ?? null) : null;
+  const person = selection?.kind === "person" ? resident : null;
+  const personOnMap = peopled ? (person?.sampled ?? null) : null;
   const walkersShown = peopled ? state.population.walkers : state.roads.open && state.roads.walkers;
   useEffect(() => {
     walks.show(walkersShown);
@@ -291,11 +303,10 @@ export function App() {
   const drives = useDrives({
     roads,
     playback,
-    atlas: atlas.data,
     state: state.roads,
     population: state.population,
     selection,
-    person: peopled ? person : null,
+    resident: selection?.kind === "car" || peopled ? resident : null,
   });
   const visible = useMemo(() => shownLayers(state), [state]);
 
@@ -360,13 +371,17 @@ export function App() {
   }, [population, controller]);
   useEffect(() => {
     if (!controller || state.mapStatus !== "ready") return;
-    controller.onPickWalker((x, y, reach) => walks.pick(x, y, reach));
+    controller.onPickWalker((x, y, reach) => {
+      const row = walks.pick(x, y, reach);
+      const records = population.loaded?.records;
+      return row === null || !records ? null : numberOf(records, row);
+    });
     walks.attach(controller);
     walks.look(controller.bounds(), controller.zoom());
     return () => {
       walks.attach(null);
     };
-  }, [walks, controller, state.mapStatus]);
+  }, [walks, population, controller, state.mapStatus]);
   useEffect(() => {
     if (!controller || state.mapStatus !== "ready") return;
     controller.onPickCar((x, y, reach) => roads.pick(x, y, reach));
@@ -423,7 +438,7 @@ export function App() {
               ? {
                   car: {
                     build: roadManifest?.buildId ?? linked.car?.build ?? "",
-                    car: selection.car,
+                    driver: selection.driver,
                   },
                 }
               : selection?.kind === "car_road"
@@ -497,21 +512,45 @@ export function App() {
     const home = selectedPlace === null ? undefined : atlas.data.get(selectedPlace);
     if (person && home) controller.showArea(surroundings(home), panelPadding(true));
     if (route) controller.showArea(boundsOf(route), panelPadding(true));
-    if (selection?.kind === "car" && drives.route) {
-      controller.showArea(boundsOf(drives.route), wayPadding(), 15);
+    if (selection?.kind === "car" && drives.drive) {
+      controller.showArea(driveBounds(drives.drive), wayPadding(), 15);
     }
     const entity = selection?.kind === "entity" ? atlas.data.get(selection.id) : undefined;
     if (entity && peopled && entity.kind === "municipality") {
       controller.showArea(surroundings(entity), panelPadding(true));
     } else if (entity) controller.show(entity, panelPadding(true));
-  }, [controller, atlas.data, selection, route, person, selectedPlace, peopled, drives.route]);
+  }, [
+    controller,
+    atlas.data,
+    selection,
+    route,
+    person,
+    selectedPlace,
+    peopled,
+    drives.route,
+    drives.drive,
+  ]);
 
   const awaitsRoute = useRef(false);
+  /** Somebody was picked to go along with, but the drive is still on its way. */
+  const awaitsRide = useRef(false);
   useEffect(() => {
-    if (!awaitsRoute.current || !drives.route || !controller) return;
+    if (!awaitsRide.current || !drives.drive || !controller) return;
+    awaitsRide.current = false;
+    const clock = roads.clock(playback.view().instant);
+    const running =
+      clock !== null &&
+      clock >= drives.drive.start &&
+      clock < drives.drive[roads.view().run].arrival;
+    if (running && !reducedMotion()) {
+      controller.approach({ ...roads.locate(drives.drive, clock), state: 0 }, 14.5);
+    } else controller.showArea(driveBounds(drives.drive), wayPadding(), 16);
+  }, [controller, drives.drive, roads, playback]);
+  useEffect(() => {
+    if (!awaitsRoute.current || !drives.drive || !controller) return;
     awaitsRoute.current = false;
-    controller.showArea(boundsOf(drives.route), wayPadding(), 16);
-  }, [controller, drives.route]);
+    controller.showArea(driveBounds(drives.drive), wayPadding(), 16);
+  }, [controller, drives.drive]);
 
   // After choosing from a list, continue at the details. Clicks on the map leave focus alone.
   useEffect(() => {
@@ -523,6 +562,7 @@ export function App() {
   const select = (next: Selection | null) => {
     pendingFocus.current = false;
     awaitsRoute.current = false;
+    awaitsRide.current = false;
     wish.current++;
     follow(false);
     // Residents have their details in the view of the population, cars in the one of the roads.
@@ -559,7 +599,9 @@ export function App() {
     const next = await walks.another(commune);
     // The file of a commune can take a while. Whoever did something else meanwhile meant that.
     if (next === null || wish.current !== asked) return;
-    visitPerson(next);
+    const records = population.loaded?.records;
+    if (!records) return;
+    visitPerson(numberOf(records, next));
     const evaluator = walks.evaluatorOf(next);
     const minute = population.minuteAt(playback.view().instant) ?? 0;
     const all = evaluator?.walksOf(next) ?? [];
@@ -582,37 +624,24 @@ export function App() {
       (kind === "trip" && view !== "map" && !state[view].vehicles);
     if (lost) select(null);
   };
-  const visitCar = (car: number) => {
+  const visitCar = (driver: number) => {
     announceSelection.current = true;
-    select({ kind: "car", car });
+    select({ kind: "car", driver });
   };
-  const showRoute = (journey: number) => {
-    const points = roads.evaluator ? drivePoints(roads.evaluator, journey) : [];
+  const showRoute = () => {
     // The file with this route may still be on its way.
-    awaitsRoute.current = points.length < 2;
-    if (points.length > 1) controller?.showArea(driveBounds(points), wayPadding(), 16);
+    awaitsRoute.current = !drives.drive;
+    if (drives.drive) controller?.showArea(driveBounds(drives.drive), wayPadding(), 16);
   };
-  /** Pick a car and go along with it. One that has not left yet is shown with its route. */
-  const followDriver = () => {
-    const { instant } = playback.view();
-    const car = roads.another(instant);
-    const clock = roads.clock(instant);
-    if (car === null || clock === null) return;
-    visitCar(car);
-    const journey = roads.journeyAt(car, clock);
-    if (journey === null) return;
-    const position = roads.locate(journey, clock);
-    const { departure } = roads.records?.journeys ?? {};
-    const driving =
-      (departure?.[journey] ?? Infinity) <= clock &&
-      clock < (roads.evaluator?.arrival(journey, roads.view().run) ?? 0);
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!position || !driving || still) {
-      showRoute(journey);
-      return;
-    }
-    follow(true);
-    controller?.approach(position.place, 14.5);
+  /** Pick somebody on the road and go along. */
+  const followDriver = async () => {
+    const asked = ++wish.current;
+    const driver = await roads.another(playback.view().instant);
+    // Whoever did something else meanwhile meant that.
+    if (driver === null || wish.current !== asked) return;
+    visitCar(driver);
+    awaitsRide.current = true;
+    if (!reducedMotion()) follow(true);
   };
   /** Home and main destination of the selected resident. */
   const showPerson = () => {
@@ -704,13 +733,13 @@ export function App() {
               population={population}
               state={state.roads}
               theme={state.theme}
-              zoom={zoom}
-              region={drives.region}
               onChange={(change) => {
                 if (change.vehicles === false && selectedTrip) select(null);
                 dispatch({ type: "roads", change });
               }}
-              onFollowDriver={followDriver}
+              onFollowDriver={() => {
+                void followDriver();
+              }}
               onVisit={() => {
                 follow(false);
                 setLayersOpen(false);
@@ -867,19 +896,15 @@ export function App() {
                 showPerson();
               }}
               drives={
-                drives.resident && (
-                  <DriveSection
-                    roads={roads}
-                    playback={playback}
-                    person={person}
-                    onShowCar={(car) => {
-                      visitCar(car);
-                      const clock = roads.clock(playback.view().instant);
-                      const journey = roads.journeyAt(car, clock);
-                      if (journey !== null) showRoute(journey);
-                    }}
-                  />
-                )
+                <DriveSection
+                  roads={roads}
+                  playback={playback}
+                  person={person}
+                  onShowCar={() => {
+                    visitCar(person.person);
+                    awaitsRoute.current = true;
+                  }}
+                />
               }
               walks={
                 <WalkSection
@@ -892,13 +917,18 @@ export function App() {
                   onFollow={follow}
                   onShowWay={(walk) => {
                     follow(false);
-                    const evaluator = walks.evaluatorOf(person.person);
+                    const evaluator =
+                      person.sampled === null ? null : walks.evaluatorOf(person.sampled);
                     if (!evaluator) return;
                     const box = wayBounds(evaluator.region, walk.walk);
                     controller?.showArea(box, wayPadding(), 16);
                   }}
                   onAnother={() => {
-                    void visitWalker(walks.homeRegion(person.person)?.number);
+                    void visitWalker(
+                      person.sampled === null
+                        ? undefined
+                        : walks.homeRegion(person.sampled)?.number,
+                    );
                   }}
                 />
               }
@@ -915,7 +945,7 @@ export function App() {
       {selection?.kind === "car" && (
         <InspectorPanel
           label="Simulated car"
-          title={roads.title(selection.car)}
+          title={`Car of ${personTitle(selection.driver)}`}
           headingRef={heading}
           onClose={close}
         >
@@ -923,20 +953,21 @@ export function App() {
             roads={roads}
             population={population}
             playback={playback}
-            car={selection.car}
+            driver={selection.driver}
+            person={resident}
+            planned={drives.planned}
+            drive={drives.drive}
             atlas={atlas.data}
             following={following}
             onFollow={(on) => {
               follow(on);
               const clock = roads.clock(playback.view().instant);
-              const journey = roads.journeyAt(selection.car, clock);
-              if (!on || clock === null || journey === null) return;
-              const position = roads.locate(journey, clock);
-              if (position) controller?.approach(position.place, 14.5);
+              if (!on || clock === null || !drives.drive) return;
+              controller?.approach({ ...roads.locate(drives.drive, clock), state: 0 }, 14.5);
             }}
-            onShowRoute={(journey) => {
+            onShowRoute={() => {
               follow(false);
-              showRoute(journey);
+              showRoute();
             }}
             onSelectPerson={visitPerson}
           />
@@ -945,7 +976,7 @@ export function App() {
       {selection?.kind === "car_road" && (
         <InspectorPanel
           label="Selected road"
-          title={roadManifest ? roadTitle(roads, selection.edge) : "Road"}
+          title={<RoadTitle roads={roads} edge={selection.edge} />}
           headingRef={heading}
           onClose={close}
         >
@@ -997,7 +1028,7 @@ export function App() {
           </abbr>
           , <a href="https://data.sbb.ch/">data.sbb.ch</a>,{" "}
           <a href="https://opentransportdata.swiss/">opentransportdata.swiss</a>
-          {(state.roads.open || drives.car !== null) && (
+          {(state.roads.open || drives.drive !== null) && (
             <>
               , © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>
             </>
@@ -1035,7 +1066,6 @@ export function App() {
       <RoadsDialog
         roads={roads}
         catalog={catalog.data}
-        region={drives.region}
         open={roadsOpen}
         onClose={() => {
           setRoadsOpen(false);
@@ -1085,17 +1115,19 @@ function ModelCurve({ population, theme }: { population: Population; theme: AppS
 function RoadsLabel({ roads, population }: { roads: Roads; population: Population }) {
   const peopleFailed = usePopulation(population, (view) => view.status === "failed");
   const run = useRoads(roads, (view) => view.run);
+  const absent = useRoads(roads, (view) => view.status === "absent");
   const closed = useRoads(roads, (view) => view.closed);
   const failed = useRoads(roads, (view) => view.status === "failed");
-  const manifest = useRoads(roads, (view) => view.manifest);
   return (
     <span className="model-label">
       <strong>Simulated cars</strong> ·{" "}
       {failed || peopleFailed
         ? "not available"
-        : closed
-          ? "nobody drives on this day"
-          : runLabel(run, manifest)}
+        : absent
+          ? "not part of this copy"
+          : closed
+            ? "nobody drives on this day"
+            : RUN_LABEL[run]}
     </span>
   );
 }

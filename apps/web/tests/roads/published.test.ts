@@ -1,146 +1,99 @@
-/** Checks on the drives that ship with the app. */
-import { readFileSync } from "node:fs";
+/**
+ * Checks the reader against the pipeline with real files: the whole country if it was built here, or
+ * else the test extract. Neither is in the repository, so a fresh copy has nothing to check.
+ */
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { roadManifestSchema } from "../../src/domain/contracts";
-import { mercator, ORIGIN } from "../../src/features/mobility/data/timetable";
-import { emptySnapshot } from "../../src/features/mobility/engine/evaluate";
-import { parseRecords } from "../../src/features/population/data/records";
-import {
-  PresenceEvaluator,
-  STATES,
-  TRAVELLING,
-} from "../../src/features/population/engine/presence";
-import { MINUTE_MS, parseRoads } from "../../src/features/roads/data/roads";
-import { parseShard } from "../../src/features/roads/data/shard";
-import { DriveEvaluator } from "../../src/features/roads/engine/drives";
-import { catalog, entity } from "../published";
+import { parseCommune, parseRecords } from "../../src/features/population/data/records";
+import { describeResident, sampledRow } from "../../src/features/population/engine/person";
+import { parseCars } from "../../src/features/roads/data/cars";
+import { roadName } from "../../src/features/roads/data/names";
+import { parseDelays, parseNetwork, parseUse } from "../../src/features/roads/data/network";
+import { describeDrive } from "../../src/features/roads/engine/drive";
+import { Fleet } from "../../src/features/roads/engine/fleet";
 
-const file = (name: string) => readFileSync(join(import.meta.dirname, "../../public/data", name));
-const unpacked = (name: string) => new Uint8Array(gunzipSync(file(name))).buffer;
-const manifest = roadManifestSchema.parse(JSON.parse(file("roads.json").toString()));
-const records = parseRecords(unpacked("population.bin"));
-const roads = parseRoads(unpacked(manifest.path), records);
-const evaluator = new DriveEvaluator(roads);
-for (const info of manifest.shards) evaluator.add(parseShard(unpacked(info.path), roads, info));
-const window = manifest.windowMinutes * MINUTE_MS;
-const metre = 1 / (40_075_017 * Math.cos((47.4 * Math.PI) / 180));
+const FOLDERS = ["../../public/data", "../../../../data/work/fixture-out"].map((folder) =>
+  join(import.meta.dirname, folder),
+);
+const EVERYWHERE = { left: -1, top: -1, right: 1, bottom: 1 };
+const folder = FOLDERS.find((candidate) => existsSync(join(candidate, "full/full.json")));
 
-describe("published drives", () => {
-  it("belong to the population, a region and named sources", () => {
-    expect(manifest.populationBuildId).toBe(records.buildId);
-    for (const id of manifest.area) expect(entity(id).name).toBeTruthy();
-    const datasets = new Map(catalog.datasets.map((dataset) => [dataset.id, dataset]));
-    for (const id of manifest.datasetIds) expect(datasets.has(id)).toBe(true);
-    expect(datasets.get(manifest.networkDatasetId)?.attribution).toContain("OpenStreetMap");
-    expect(manifest.byStatus.reduce((sum, count) => sum + count, 0)).toBe(manifest.trips);
-  });
+describe.skipIf(folder === undefined)("the built cars", () => {
+  const read = (name: string) => readFileSync(join(folder!, name));
+  const unzip = (bytes: Uint8Array) => new Uint8Array(gunzipSync(bytes)).buffer;
+  const load = () => {
+    const manifest = roadManifestSchema.parse(JSON.parse(read("full/full.json").toString()));
+    const network = parseNetwork(unzip(read(`full/${manifest.networkPath}`)));
+    const delays = parseDelays(unzip(read(`full/${manifest.delaysPath}`)), network);
+    const hour = (number: number) => {
+      const info = manifest.hours.find((entry) => entry.hour === number);
+      return info && parseCars(unzip(read(`full/${info.cars}`)), network, number);
+    };
+    return { manifest, network, delays, hour };
+  };
 
-  it("agree with the pipeline at every checkpoint", () => {
-    const snapshot = emptySnapshot();
+  it("agree with the pipeline at every checkpoint, with and without jams", () => {
+    const { manifest, network, delays, hour } = load();
+    expect(network.segments).toBe(manifest.segments);
+    expect(network.used).toBe(manifest.segmentsUsed);
     for (const point of manifest.checkpoints) {
-      const now = point.minute * MINUTE_MS;
-      expect(evaluator.snapshot(now, "free", snapshot).driving).toBe(point.driving);
-      expect(evaluator.early(now, "free")).toBe(point.early);
-      let entries = 0;
-      evaluator.forEachEntry(now - window, now, "free", () => entries++);
-      expect(entries).toBe(point.entries);
-      const kilometres = evaluator.metresBetween(0, now, "free") / 1000;
-      expect(Math.abs(kilometres - point.vehicleKm)).toBeLessThan(0.02 + point.vehicleKm * 1e-5);
-    }
-  });
-
-  it("only move people whom the population counts as on the way, once each", () => {
-    const presence = new PresenceEvaluator(records);
-    const before = presence.at(465).residents.slice();
-    const snapshot = emptySnapshot();
-    const zones = Array.from(records.zone.number).flatMap((number, zone) => {
-      const commune = entity(`municipality:${number}`);
-      return manifest.area.includes(commune.parentId ?? "") ? [zone] : [];
-    });
-    expect(zones).toHaveLength(manifest.communes);
-    for (const minute of [465, 735, 1050]) {
-      for (const run of ["free", "limited"] as const) {
-        evaluator.snapshot(minute * MINUTE_MS, run, snapshot);
-        const people = Array.from(
-          snapshot.trip.subarray(0, snapshot.count),
-          (journey) => records.trip.person[roads.journeys.trip[journey]!]!,
-        );
-        expect(new Set(people).size).toBe(people.length);
-        const weight = people.reduce((sum, person) => sum + records.person.weight[person]!, 0);
-        const { residents } = presence.at(minute);
-        const travelling = zones.reduce(
-          (sum, zone) => sum + residents[zone * STATES + TRAVELLING]!,
-          0,
-        );
-        expect(weight).toBeGreaterThan(0);
-        expect(weight).toBeLessThan(travelling);
+      const now = point.minute * 60_000;
+      const cars = hour(Math.floor(point.minute / 60));
+      if (!cars) {
+        expect(point.driving).toBe(0);
+        continue;
       }
+      const jams = new Fleet(network, delays, cars, "jams").frame(now, now, EVERYWHERE);
+      expect(jams).toMatchObject({ driving: point.driving, waiting: point.waiting });
+      expect(jams.driving).toBe(manifest.course[point.minute]);
+      const free = new Fleet(network, delays, cars, "free").frame(now, now, EVERYWHERE);
+      expect(free).toMatchObject({ driving: point.drivingFree, waiting: 0 });
     }
-    // Cars change nothing about the population.
-    expect(presence.at(465).residents).toEqual(before);
-  });
+  }, 120_000);
 
-  it("stand still over midnight, all of them at home", () => {
-    const snapshot = emptySnapshot();
-    for (const minute of [0, 1439]) {
-      expect(evaluator.snapshot(minute * MINUTE_MS, "limited", snapshot).driving).toBe(0);
-    }
-    for (let car = 0; car < roads.cars.count; car += 97) {
-      const journeys = roads.cars.journey.subarray(
-        roads.cars.first[car],
-        roads.cars.first[car + 1],
+  it("name real drivers who planned the trip", () => {
+    const { manifest, network, delays, hour } = load();
+    const records = parseRecords(unzip(read("population.bin")));
+    const { offsets, firstPerson, path } = manifest.people;
+    const people = read(`full/${path}`);
+    const cars = hour(17)!;
+    const use = parseUse(unzip(read("full/use-17.bin")), network, 17);
+    for (let row = 0; row < cars.count; row += Math.ceil(cars.count / 200)) {
+      const number = cars.person[row]!;
+      const zone = firstPerson.findLastIndex((first) => first <= number);
+      const commune = parseCommune(
+        unzip(people.subarray(offsets[zone], offsets[zone + 1])),
+        records.buildId,
+        zone,
+        firstPerson[zone]!,
       );
-      const first = evaluator.locate(journeys[0]!, 0, "free")!.place;
-      const last = evaluator.locate(journeys.at(-1)!, 1439 * MINUTE_MS, "free")!.place;
-      expect(Math.hypot(first.x - last.x, first.y - last.y) / metre).toBeLessThan(0.5);
-    }
-  });
-
-  it("move without leaps and never faster than a motorway allows", () => {
-    // 60 times faster than life, a frame is one second. 120 km/h are 33 m.
-    for (let journey = 0; journey < roads.journeys.count; journey += 211) {
-      const { departure, arrival } = roads.journeys;
-      let before = evaluator.locate(journey, departure[journey]!, "free")!;
-      for (let now = departure[journey]! + 1000; now < arrival[journey]!; now += 1000) {
-        const next = evaluator.locate(journey, now, "free")!;
-        const distance = Math.hypot(next.place.x - before.place.x, next.place.y - before.place.y);
-        expect(distance / metre).toBeLessThan(34);
-        expect(next.metres).toBeGreaterThanOrEqual(before.metres);
-        before = next;
+      const person = describeResident(commune, records, number)!;
+      const trips = person.episodes.filter((episode) => episode.kind === "trip");
+      expect(person.driven?.[cars.trip[row]!]).toBe(true);
+      const drive = describeDrive(network, delays, cars, row, (segment) =>
+        roadName(network, segment),
+      );
+      // Nobody leaves before the plan.
+      expect(drive.start).toBeGreaterThanOrEqual(trips[cars.trip[row]!]!.start * 60_000);
+      expect(drive.jams.arrival).toBeGreaterThanOrEqual(drive.free.arrival);
+      const inHour = drive.jams.enter.findIndex((at) => at >= 17 * 3_600_000);
+      if (inHour >= 0 && drive.jams.enter[inHour]! < 18 * 3_600_000) {
+        expect(use[drive.edges[inHour]!]).toBeGreaterThan(0);
       }
     }
-  });
+  }, 120_000);
 
-  it("begin near the place the panel leads to", () => {
-    const { x, y } = mercator(...manifest.center);
-    const near = Array.from({ length: roads.journeys.count }, (_, journey) => journey).filter(
-      (journey) => {
-        const { place } = evaluator.locate(journey, 0, "free")!;
-        return Math.hypot(place.x + ORIGIN.x - x, place.y + ORIGIN.y - y) < 25_000 * metre;
-      },
-    );
-    expect(near.length / roads.journeys.count).toBeGreaterThan(0.5);
-  });
-
-  it("compare the same cars in both runs", () => {
-    const { comparison } = manifest;
-    if (!comparison) throw new Error("no comparison");
-    const { arrival, limitedArrival, planned } = roads.journeys;
-    const extra = Array.from(arrival, (value, journey) => limitedArrival[journey]! - value);
-    expect(extra.filter((value) => value > 0)).toHaveLength(comparison.journeysWaiting);
-    expect(Math.max(...extra) / 1000).toBeGreaterThanOrEqual(comparison.longestWaitS);
-    expect(limitedArrival.every((value, journey) => value <= planned[journey]!)).toBe(true);
-    let most = 0;
-    for (let minute = 300; minute < 1440; minute++) {
-      for (const second of [0, 15, 30, 45]) {
-        const now = minute * MINUTE_MS + second * 1000;
-        for (const cars of evaluator.queues(comparison.outlets, now).values()) {
-          most = Math.max(most, cars.length);
-        }
-      }
+  it("contain everybody the map shows", () => {
+    const { manifest } = load();
+    const records = parseRecords(unzip(read("population.bin")));
+    const last = manifest.people.firstPerson.at(-1)!;
+    for (let row = 0; row < records.household.count; row += 97) {
+      const number = records.household.number[row]!;
+      expect(number).toBeLessThan(last);
+      expect(sampledRow(records, number)).toBe(records.household.firstPerson[row]);
     }
-    expect(most).toBe(comparison.mostWaiting);
   });
 });

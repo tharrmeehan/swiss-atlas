@@ -6,6 +6,7 @@ import { formatCount, formatDate } from "../../../domain/format";
 import type { Palette } from "../../map/palette";
 import { STATES, sumOver, TRAVELLING } from "../engine/presence";
 import { demographics, examples, recordsIn } from "../engine/sample";
+import { numberOf } from "../engine/person";
 import type { LoadedPopulation, Population } from "../model";
 import { Composition } from "./Composition";
 import {
@@ -265,7 +266,8 @@ function Examples({
   const [page, setPage] = useState({ place: entity.id, number: 0 });
   const number = page.place === entity.id ? page.number : 0;
   const shown = useMemo(
-    () => examples(loaded.records, zones, number, EXAMPLES),
+    () =>
+      examples(loaded.records, zones, number, EXAMPLES).map((row) => numberOf(loaded.records, row)),
     [loaded, zones, number],
   );
   return (

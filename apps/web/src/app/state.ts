@@ -11,7 +11,8 @@ import {
 import type { Theme } from "../features/map/palette";
 import { DEFAULT_COLOR_MODE, type ColorMode } from "../features/mobility/encoding";
 import type { Measure } from "../features/population/measures";
-import type { RunName } from "../features/roads/engine/drives";
+import type { RunName } from "../features/roads/engine/fleet";
+import type { RoadMeasure } from "../features/roads/engine/host";
 
 export type MapStatus = "loading" | "ready" | "unsupported";
 
@@ -41,8 +42,8 @@ export type RoadsState = {
   /** The map shows simulated cars. Never open together with the population. */
   open: boolean;
   run: RunName;
-  /** Colour roads by the number of cars. */
-  use: boolean;
+  /** What the colours of roads mean, or `null` for none. */
+  measure: RoadMeasure | null;
   cars: boolean;
   /** Scheduled vehicles and fictional walkers on top of the cars. */
   vehicles: boolean;
@@ -51,8 +52,8 @@ export type RoadsState = {
 
 export const defaultRoads: RoadsState = {
   open: false,
-  run: "free",
-  use: true,
+  run: "jams",
+  measure: "use",
   cars: true,
   vehicles: false,
   walkers: false,

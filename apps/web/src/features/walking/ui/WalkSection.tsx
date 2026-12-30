@@ -30,9 +30,11 @@ export function WalkSection(props: Props) {
   const { walks, population, person, atlas } = props;
   const status = useWalks(walks, (view) => view.status);
   const manifest = useWalks(walks, (view) => view.manifest);
-  const region = manifest ? walks.homeRegion(person.person) : null;
+  // Walks are only known for the sample on the map.
+  const row = person.sampled;
+  const region = manifest && row !== null ? walks.homeRegion(row) : null;
   const state = useWalks(walks, (view) => (region ? view.regions[region.number] : undefined));
-  const evaluator = state === "ready" ? walks.evaluatorOf(person.person) : null;
+  const evaluator = state === "ready" && row !== null ? walks.evaluatorOf(row) : null;
   const name = (number: number) => atlas?.get(`municipality:${number}`)?.name ?? "";
 
   if (status === "failed" || state === "failed") {
@@ -49,6 +51,16 @@ export function WalkSection(props: Props) {
           >
             Load again
           </button>
+        </p>
+      </Section>
+    );
+  }
+  if (row === null) {
+    return (
+      <Section>
+        <p>
+          Ways on foot are only modelled for the sample on the map, one household in fifty. This
+          household is not part of it.
         </p>
       </Section>
     );
@@ -71,7 +83,7 @@ export function WalkSection(props: Props) {
       </Section>
     );
   }
-  return <Known {...props} evaluator={evaluator} />;
+  return <Known {...props} evaluator={evaluator} row={row} />;
 }
 
 function Section({ children }: { children: React.ReactNode }) {
@@ -92,14 +104,18 @@ function Another({ population, onAnother }: Pick<Props, "population" | "onAnothe
   );
 }
 
-function Known(props: Props & { evaluator: WalkEvaluator }) {
-  const { evaluator, population, playback, person, following, walks } = props;
+function Known(props: Props & { evaluator: WalkEvaluator; row: number }) {
+  const { evaluator, row, population, playback, person, following, walks } = props;
   // Whole seconds are enough for text and keep this from rendering more often than it changes.
   const instant = useView(playback, (view) => Math.floor(view.instant / 1000) * 1000);
   const minute = population.minuteAt(instant);
-  const all = useMemo(() => evaluator.walksOf(person.person), [evaluator, person]);
-  const without = useMemo(() => unrouted(evaluator, person), [evaluator, person]);
-  const here = walks.whereabouts(person.person, instant);
+  const all = useMemo(() => evaluator.walksOf(row), [evaluator, row]);
+  const firstTrip = population.loaded?.records.person.firstTrip[row] ?? 0;
+  const without = useMemo(
+    () => unrouted(evaluator, person, firstTrip),
+    [evaluator, person, firstTrip],
+  );
+  const here = walks.whereabouts(row, instant);
   const walking = here.state === "walking";
   const located = here.state !== "unknown";
   const stopFollowing = useEffectEvent(() => {
@@ -272,11 +288,15 @@ function nearestWalk(all: readonly Walk[], minute: number | null): Walk | undefi
   return all.find(({ departure }) => minute === null || departure > minute) ?? all.at(-1);
 }
 
-function unrouted(evaluator: WalkEvaluator, { episodes }: Person): [string, number][] {
+function unrouted(
+  evaluator: WalkEvaluator,
+  { episodes }: Person,
+  firstTrip: number,
+): [string, number][] {
   const counts = new Map<string, number>();
   for (const episode of episodes) {
     if (episode.kind !== "trip") continue;
-    const local = evaluator.localTrip(episode.trip);
+    const local = evaluator.localTrip(firstTrip + episode.trip);
     if (local === null || local.walk >= 0) continue;
     const reason = STATUS_TEXT[WALK_STATUSES[local.status] ?? "no_place"];
     counts.set(reason, (counts.get(reason) ?? 0) + 1);

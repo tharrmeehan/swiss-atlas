@@ -60,7 +60,7 @@ test("a click on a street tells what is mapped and what is not published", async
 test("a random walker can be followed along the way, forwards and backwards", async ({ page }) => {
   await openWalkers(page);
   await random(page).click();
-  await expect(resident(page).getByRole("heading", { name: /^Synth-\d{6}$/ })).toBeFocused();
+  await expect(resident(page).getByRole("heading", { name: /^Synth-\d{6,}$/ })).toBeFocused();
   await expect(now(page)).toHaveText(/^Walking, .* of /);
   await expect(walk(page)).toContainText("Synthetic, estimated");
   await expect(page).toHaveURL(/sel=person:\w+\/\d+/);
@@ -242,7 +242,7 @@ test("the model explains where walks are known and why most trips have none", as
   await openWalkers(page);
   await page.getByRole("button", { name: "How the population is made" }).click();
   const dialog = page.getByRole("dialog", { name: "How the population is made" });
-  await expect(dialog.getByRole("row", { name: /^Baden/ })).toContainText("104");
+  await expect(dialog.getByRole("row", { name: /^Baden/ })).toContainText("95");
   await expect(dialog).toContainText("The share with one is not a share of walking");
   await expect(dialog).toContainText("Weidmann");
 });

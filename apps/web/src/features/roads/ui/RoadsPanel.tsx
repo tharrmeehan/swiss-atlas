@@ -3,10 +3,12 @@ import type { RoadsState } from "../../../app/state";
 import { formatCount } from "../../../domain/format";
 import { palettes, type Palette, type Theme } from "../../map/palette";
 import type { Population } from "../../population/model";
-import { usePopulation } from "../../population/ui/usePopulation";
 import { dayText } from "../../population/ui/labels";
-import { CAR_ZOOM, USE_BREAKS, type Roads } from "../model";
-import { durationText, kilometres, runLabel } from "./labels";
+import { usePopulation } from "../../population/ui/usePopulation";
+import { BREAKS, type RoadMeasure } from "../engine/host";
+import type { Roads } from "../model";
+import { ABSENT } from "./CarDetails";
+import { MEASURE_LABEL, percent, RUN_LABEL } from "./labels";
 import { useRoads } from "./useRoads";
 
 type Props = {
@@ -14,31 +16,26 @@ type Props = {
   population: Population;
   state: RoadsState;
   theme: Theme;
-  zoom: number;
-  /** Name of the region. */
-  region: string;
   onChange: (change: Partial<RoadsState>) => void;
   onFollowDriver: () => void;
-  /** Go to the region, at a minute with many cars. */
+  /** Go to the moment with the most cars and show the country. */
   onVisit: () => void;
   onExplain: () => void;
 };
 
 /** Switches, legend and counts of the simulated cars. */
 export function RoadsPanel(props: Props) {
-  const { roads, population, state, theme, region, onChange } = props;
+  const { roads, population, state, theme, onChange } = props;
   const colors = palettes[theme];
   const status = useRoads(roads, (view) => view.status);
-  const files = useRoads(roads, (view) => view.files);
+  const hours = useRoads(roads, (view) => view.hours);
   const manifest = useRoads(roads, (view) => view.manifest);
-  const outside = useRoads(roads, (view) => view.outside);
   const people = usePopulation(population, (view) => view.status);
   const closed = useRoads(roads, (view) => view.closed);
   const now = useRoads(roads, (view) => view.now);
   const failed = status === "failed" || people === "failed";
-  const missing = Object.values(files).includes("failed");
+  const missing = Object.values(hours).includes("failed");
   const ready = status === "ready";
-  const comparison = manifest?.comparison ?? null;
   const again = (
     <button
       type="button"
@@ -50,18 +47,28 @@ export function RoadsPanel(props: Props) {
       Load again
     </button>
   );
+  if (status === "absent") {
+    return (
+      <div className="population-panel roads-panel">
+        <p>
+          <strong>Simulated cars.</strong> {ABSENT}
+        </p>
+      </div>
+    );
+  }
   return (
     <div className="population-panel roads-panel">
       <p>
-        <strong>Simulated cars.</strong> Some fictional residents of {region} drive their tours of
-        the day on mapped roads. No real car, driver or count is shown.
+        <strong>Simulated cars.</strong>{" "}
+        {manifest
+          ? `${formatCount(manifest.drives)} drives of ${formatCount(manifest.residents)} fictional residents on a weekday, one car for each car.`
+          : "Drives of the fictional residents on a weekday."}{" "}
+        Nothing here was measured on a road.
       </p>
-      {!ready && !failed && <p role="status">Loading roads and drives…</p>}
+      {!ready && !failed && <p role="status">Loading roads and cars…</p>}
       {failed && <p role="alert">The simulated cars could not be loaded. {again}</p>}
       {ready && missing && (
-        <p role="alert">
-          Routes for a part of the day could not be loaded, so some cars are missing. {again}
-        </p>
+        <p role="alert">The cars of an hour could not be loaded, so they are missing. {again}</p>
       )}
       {ready && closed && (
         <p className="model-day" data-modelled="false">
@@ -77,11 +84,6 @@ export function RoadsPanel(props: Props) {
           </button>
         </p>
       )}
-      {ready && outside && (
-        <p className="model-day" data-testid="roads-outside">
-          Roads mapped · No simulated trips for this area.
-        </p>
-      )}
       <div className="roads-actions">
         <button
           type="button"
@@ -92,31 +94,44 @@ export function RoadsPanel(props: Props) {
           Follow a driver
         </button>
         <button type="button" className="text-button" disabled={!ready} onClick={props.onVisit}>
-          Busiest minute in {region}
+          Busiest minute of the day
         </button>
       </div>
-      {ready && now && <Now roads={roads} />}
+      {ready && !closed && <Now roads={roads} />}
       <fieldset>
-        <legend>Show</legend>
-        <Option
-          checked={state.use}
-          onChange={(use) => {
-            onChange({ use });
+        <legend>Colour roads by</legend>
+        {(["use", "wait"] as const).map((measure) => (
+          <Choice
+            key={measure}
+            name="measure"
+            checked={state.measure === measure}
+            onChange={() => {
+              onChange({ measure });
+            }}
+          >
+            {MEASURE_LABEL[measure]}
+          </Choice>
+        ))}
+        <Choice
+          name="measure"
+          checked={state.measure === null}
+          onChange={() => {
+            onChange({ measure: null });
           }}
         >
-          Cars per road, last {manifest?.windowMinutes ?? 15} minutes
-        </Option>
-        {state.use && <UseScale colors={colors} minutes={manifest?.windowMinutes ?? 15} />}
+          Nothing
+        </Choice>
+        {state.measure && <RoadScale colors={colors} measure={state.measure} />}
+      </fieldset>
+      <fieldset>
+        <legend>Show</legend>
         <Option
           checked={state.cars}
           onChange={(cars) => {
             onChange({ cars });
           }}
         >
-          Cars
-          {state.cars && props.zoom < CAR_ZOOM && (
-            <span className="fact-note">Zoom in to see single cars</span>
-          )}
+          Every car
         </Option>
         <Option
           checked={state.vehicles}
@@ -135,42 +150,31 @@ export function RoadsPanel(props: Props) {
           Fictional walkers
         </Option>
       </fieldset>
-      {comparison && (
-        <fieldset>
-          <legend>Run</legend>
-          {(["free", "limited"] as const).map((run) => (
-            <label key={run} className="option">
-              <input
-                type="radio"
-                name="run"
-                checked={state.run === run}
-                onChange={() => {
-                  onChange({ run });
-                }}
-              />
-              {runLabel(run, manifest)}
-            </label>
-          ))}
-          <p className="fact-note">
-            The same {formatCount(comparison.journeys)} drives, roads and departures. In the second
-            run only one car every {durationText(comparison.headwayS * 1000)} leaves each tube of{" "}
-            {comparison.name}. The limit is made up to show how waiting works. It is no forecast.
-          </p>
-          <dl className="run-numbers" data-testid="comparison">
-            <Number label="Drives that pass" value={formatCount(comparison.journeysThrough)} />
-            <Number label="of them wait" value={formatCount(comparison.journeysWaiting)} />
-            <Number
-              label="Extra time, median and 95%"
-              value={`${durationText(comparison.medianExtraThroughS * 1000)}, ${durationText(comparison.p95ExtraThroughS * 1000)}`}
-            />
-            <Number label="Longest wait" value={durationText(comparison.longestWaitS * 1000)} />
-            <Number label="Most waiting at once" value={formatCount(comparison.mostWaiting)} />
-            <Number
-              label="Completed drives"
-              value={`${formatCount(comparison.completedFree)} and ${formatCount(comparison.completedLimited)}`}
-            />
-          </dl>
-        </fieldset>
+      <fieldset>
+        <legend>Jams</legend>
+        {(["jams", "free"] as const).map((run) => (
+          <Choice
+            key={run}
+            name="run"
+            checked={state.run === run}
+            onChange={() => {
+              onChange({ run });
+            }}
+          >
+            {RUN_LABEL[run]}
+          </Choice>
+        ))}
+        <p className="fact-note">
+          The same cars, starts and routes. On free roads nobody is in the way, so the difference is
+          what the jams cost.
+        </p>
+      </fieldset>
+      {manifest && (
+        <p className="fact-note" data-testid="count-comparison">
+          At {formatCount(manifest.comparison.stations)} federal counting stations, the model has{" "}
+          {percent(manifest.comparison.totalRatio)} of the cars counted on a weekday. It has only
+          residents: no foreign cars, deliveries or through traffic.
+        </p>
       )}
       <button type="button" className="text-button" onClick={props.onExplain}>
         How the cars are made
@@ -181,29 +185,15 @@ export function RoadsPanel(props: Props) {
 
 function Now({ roads }: { roads: Roads }) {
   const now = useRoads(roads, (view) => view.now);
-  const known = useRoads(roads, (view) => view.known);
   const run = useRoads(roads, (view) => view.run);
-  const manifest = useRoads(roads, (view) => view.manifest);
-  const failed = useRoads(roads, ({ files }) => Object.values(files).includes("failed"));
-  if (!now || !manifest) return null;
-  // Whatever needs the routes of this hour says so while they are not there. Zero would be a claim.
-  const unless = (value: string) => (known ? value : failed ? "Not loaded" : "Loading…");
+  const failed = useRoads(roads, ({ hours }) => Object.values(hours).includes("failed"));
+  // Zero would be a claim, so whatever is not there says so.
+  const none = failed ? "Not loaded" : "Loading…";
   return (
     <dl className="run-numbers" data-testid="cars-now" aria-label="Simulated cars now">
-      <Number label="Cars on the road" value={formatCount(now.driving)} />
-      {run === "limited" && (
-        <Number
-          label={`Waiting at ${manifest.comparison?.name ?? ""}`}
-          value={unless(formatCount(now.queueing))}
-        />
-      )}
-      <Number label="Arrived, waiting for the plan" value={formatCount(now.early)} />
-      <Number
-        label={`Vehicle-km in ${manifest.windowMinutes} min`}
-        value={unless(kilometres(now.vehicleKm * 1000))}
-      />
-      {now.partial && (
-        <p className="fact-note">The day began less than {manifest.windowMinutes} minutes ago.</p>
+      <Number label="Cars on the road" value={now ? formatCount(now.driving) : none} />
+      {run === "jams" && (
+        <Number label="Waiting in jams" value={now ? formatCount(now.waiting) : none} />
       )}
     </dl>
   );
@@ -218,11 +208,9 @@ function Number({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Option(props: {
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  children: ReactNode;
-}) {
+type ToggleProps = { checked: boolean; children: ReactNode };
+
+function Option(props: ToggleProps & { onChange: (checked: boolean) => void }) {
   return (
     <label className="option">
       <input
@@ -237,19 +225,37 @@ function Option(props: {
   );
 }
 
+function Choice(props: ToggleProps & { name: string; onChange: () => void }) {
+  return (
+    <label className="option">
+      <input type="radio" name={props.name} checked={props.checked} onChange={props.onChange} />
+      <span>{props.children}</span>
+    </label>
+  );
+}
+
 /** Wider as well as stronger, so that colour is not the only difference. */
-export function UseScale({ colors, minutes }: { colors: Palette; minutes: number }) {
+export function RoadScale({ colors, measure }: { colors: Palette; measure: RoadMeasure }) {
+  const breaks = BREAKS[measure];
+  const text = (value: number) =>
+    measure === "use" ? formatCount(value) : value < 60 ? `${value} s` : `${value / 60} min`;
   const steps = [
-    { label: "0", color: colors.carRoad, width: 1 },
-    ...USE_BREAKS.map((limit, index) => ({
-      label: index === USE_BREAKS.length - 1 ? `${limit}+` : String(limit),
-      color: colors.carUse[index] ?? colors.carRoad,
+    { label: measure === "use" ? "0" : "none", color: colors.carRoad, width: 1 },
+    ...breaks.map((limit, index) => ({
+      label: `${text(limit)}+`,
+      color: (measure === "use" ? colors.carUse : colors.carWait)[index] ?? colors.carRoad,
       width: 2 + index * 1.6,
     })),
   ];
   return (
     <div className="use-scale">
-      <ol aria-label={`Simulated cars per direction in ${minutes} minutes`}>
+      <ol
+        aria-label={
+          measure === "use"
+            ? "Simulated cars per direction in the hour shown"
+            : "Average wait at the end of a road"
+        }
+      >
         {steps.map(({ label, color, width }) => (
           <li key={label}>
             <svg viewBox="0 0 40 10" preserveAspectRatio="none" aria-hidden="true">
@@ -266,19 +272,19 @@ export function UseScale({ colors, minutes }: { colors: Palette; minutes: number
         </li>
       </ol>
       <p className="fact-note">
-        Simulated cars that entered each direction in the last {minutes} minutes. One car per
-        record, so this is how busy the model is, not real traffic. A busy road can still flow
-        freely.
+        {measure === "use"
+          ? "Simulated cars that enter each direction in the hour shown. A busy road can still flow freely."
+          : "How long the average car waits behind others at the end of a road, at the time shown."}
       </p>
     </div>
   );
 }
 
 /** Cars on the road through the day, behind the time slider. */
-export function CarCurve({ course }: { course: Uint32Array }) {
+export function CarCurve({ course }: { course: readonly number[] }) {
   const highest = Math.max(...course);
   if (highest === 0) return null;
-  const points = Array.from(course)
+  const points = course
     .map((count, minute) => `${minute} ${100 - (count / highest) * 100}`)
     .filter((_, minute) => minute % 5 === 0 || minute === course.length - 1);
   return (

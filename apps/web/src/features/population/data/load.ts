@@ -1,7 +1,11 @@
 import { unpack } from "../../../domain/container";
-import { populationManifestSchema, type PopulationManifest } from "../../../domain/contracts";
+import {
+  populationManifestSchema,
+  type PopulationManifest,
+  type RoadPeople,
+} from "../../../domain/contracts";
 import { DataError, dataUrl, load } from "../../../domain/load";
-import { parseRecords, type PopulationRecords } from "./records";
+import { parseCommune, parseRecords, type CommuneRecords, type PopulationRecords } from "./records";
 
 export function loadPopulationManifest(signal: AbortSignal): Promise<PopulationManifest> {
   return load("population.json", populationManifestSchema, signal);
@@ -25,4 +29,25 @@ export async function loadRecords(
   )
     throw new DataError("Population record counts differ from the manifest");
   return records;
+}
+
+/** Everybody of one commune. One file holds the whole country, so only a part of it is asked for. */
+export async function loadCommune(
+  people: RoadPeople,
+  buildId: string,
+  zone: number,
+  signal: AbortSignal,
+): Promise<CommuneRecords> {
+  const [from, to] = [people.offsets[zone]!, people.offsets[zone + 1]!];
+  const response = await fetch(dataUrl(people.path), {
+    signal,
+    headers: { Range: `bytes=${from}-${to - 1}` },
+  });
+  if (!response.ok) throw new DataError(`${people.path} returned HTTP ${response.status}`);
+  // A host without byte ranges sends everything.
+  const part =
+    response.status === 206
+      ? response
+      : new Response((await response.arrayBuffer()).slice(from, to));
+  return parseCommune(await unpack(part), buildId, zone, people.firstPerson[zone]!);
 }

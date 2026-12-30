@@ -1,14 +1,13 @@
 import type { FeatureCollection } from "geojson";
 import { useEffect, useMemo } from "react";
-import type { Atlas } from "../domain/atlas";
 import type { Selection } from "../domain/contracts";
 import type { RoadStyle } from "../features/map/style";
 import type { Playback } from "../features/mobility/playback";
-import { degrees } from "../features/mobility/rendering/route";
 import { useView } from "../features/mobility/ui/useView";
 import type { Person } from "../features/population/engine/person";
-import type { Roads } from "../features/roads/model";
-import { driveFeatures, drivePoints } from "../features/roads/rendering/route";
+import type { Drive } from "../features/roads/engine/drive";
+import type { PlannedDrive, Roads } from "../features/roads/model";
+import { driveFeatures } from "../features/roads/rendering/route";
 import { useRoads } from "../features/roads/ui/useRoads";
 import type { PopulationState, RoadsState } from "./state";
 
@@ -18,113 +17,82 @@ const STEPS = 50;
 type Query = {
   roads: Roads;
   playback: Playback;
-  atlas: Atlas | null;
   state: RoadsState;
   population: PopulationState;
   selection: Selection | null;
-  /** The selected resident, in the view of the population. */
-  person: Person | null;
+  /** The driver of the selected car, or the selected resident in the view of the population. */
+  resident: Person | null;
 };
 
 export type Drives = {
-  /** The selected car, or the one of the selected resident. */
-  car: number | null;
-  /** Whether the resident lives where drives are modelled. */
-  resident: boolean;
-  region: string;
-  /** Route of the drive that is under way, comes next, or was the last one. */
+  /** The drive that is under way, comes next, or was the last one, and its route if it is there. */
+  planned: PlannedDrive | null;
+  drive: Drive | null;
   route: FeatureCollection | null;
   style: RoadStyle | null;
 };
 
 /** Keeps the cars in step with what is open and selected, and says what the map has to draw. */
 export function useDrives(query: Query): Drives {
-  const { roads, playback, atlas, state, population, selection, person } = query;
+  const { roads, playback, state, population, selection, resident } = query;
   const status = useRoads(roads, (view) => view.status);
   const manifest = useRoads(roads, (view) => view.manifest);
   const known = useRoads(roads, (view) => view.known);
-  const queues = useRoads(roads, (view) => view.queues);
-  // Changes when the routes of another part of the day arrive.
-  const arrived = useRoads(
-    roads,
-    ({ files }) => Object.values(files).filter((state) => state === "ready").length,
-  );
+  // Changes when a drive has arrived.
+  const arrived = useRoads(roads, (view) => view.drives);
 
   const area = useMemo(() => manifest?.area ?? [], [manifest]);
-  const home = person === null ? undefined : atlas?.get(roads.homeOf(person.person) ?? "");
-  const resident =
-    home !== undefined && (area.includes(home.id) || area.includes(home.parentId ?? ""));
+  const chosen = selection?.kind === "person" || selection?.kind === "car";
+  const drives = resident?.driven?.includes(true) ?? false;
   useEffect(() => {
-    if (state.open || resident) roads.open();
-    else if (person !== null) roads.prepare();
-  }, [roads, state.open, resident, person]);
+    if (state.open || drives) roads.open();
+    // The manifest says where to find somebody who is not in the sample on the map.
+    else if (chosen || population.open) roads.prepare();
+  }, [roads, state.open, population.open, chosen, drives]);
   useEffect(() => {
-    roads.show({ open: state.open, cars: state.cars, use: state.use });
-  }, [roads, state.open, state.cars, state.use]);
+    roads.show({ open: state.open, cars: state.cars, measure: state.measure });
+  }, [roads, state.open, state.cars, state.measure]);
   useEffect(() => {
     // A resident has to be where the car is, so the choice also holds among the population.
-    roads.setRun(state.open || population.open ? state.run : "free");
+    roads.setRun(state.open || population.open ? state.run : "jams");
   }, [roads, state.open, population.open, state.run]);
-
-  const car =
-    status !== "ready"
-      ? null
-      : selection?.kind === "car" && state.open
-        ? selection.car
-        : person !== null && population.open
-          ? roads.carOf(person.person)
-          : null;
+  const driver = resident !== null && drives ? resident.person : null;
   useEffect(() => {
-    roads.select(car);
-  }, [roads, car]);
+    roads.select(driver);
+  }, [roads, driver]);
 
   const step = useView(playback, ({ instant }) => {
+    if (!resident || status !== "ready") return null;
     const clock = roads.clock(instant);
-    const journey = car === null ? null : roads.journeyAt(car, clock);
-    if (journey === null) return null;
-    const position = clock === null ? null : roads.locate(journey, clock);
-    const metres = roads.records?.journeys.metres[journey] ?? 0;
-    const done = position && metres > 0 ? position.metres / metres : 0;
-    return `${journey}/${Math.round(done * STEPS)}`;
+    const planned = roads.driveAt(resident, clock);
+    if (!planned) return null;
+    const drive = roads.drive(resident.person, planned.trip);
+    const total = drive?.metres.at(-1) ?? 0;
+    const done =
+      drive && clock !== null && total > 0 ? roads.locate(drive, clock).metres / total : 0;
+    return `${planned.trip}/${Math.round(done * STEPS)}`;
   });
-  const [journey, done] = step?.split("/").map(Number) ?? [];
-  const points = useMemo(() => {
-    const { evaluator } = roads;
-    return journey !== undefined && evaluator && arrived > 0 ? drivePoints(evaluator, journey) : [];
-  }, [roads, journey, arrived]);
-  const route = useMemo(
-    () => (points.length > 1 ? driveFeatures(points, (done ?? 0) / STEPS) : null),
-    [points, done],
+  const [trip, done] = step?.split("/").map(Number) ?? [];
+  const planned = useMemo(
+    () =>
+      resident && trip !== undefined
+        ? (roads.drivesOf(resident)?.find((candidate) => candidate.trip === trip) ?? null)
+        : null,
+    [roads, resident, trip],
   );
-
-  const waiting = useMemo<FeatureCollection | null>(() => {
-    const shapes = roads.records?.segments.shapes;
-    if (!shapes || queues.length === 0) return null;
-    return {
-      type: "FeatureCollection",
-      features: queues.map(({ edge, cars }) => {
-        const start = shapes.first[edge >> 1] ?? 0;
-        const end = (shapes.first[(edge >> 1) + 1] ?? 1) - 1;
-        const at = edge & 1 ? start : end;
-        return {
-          type: "Feature",
-          properties: { cars },
-          geometry: { type: "Point", coordinates: degrees(shapes.x[at] ?? 0, shapes.y[at] ?? 0) },
-        };
-      }),
-    };
-  }, [roads, queues]);
+  const drive = useMemo(
+    () =>
+      resident && trip !== undefined && arrived >= 0 ? roads.drive(resident.person, trip) : null,
+    [roads, resident, trip, arrived],
+  );
+  const route = useMemo(
+    () => drive && driveFeatures(drive, ((drive.metres.at(-1) ?? 0) * (done ?? 0)) / STEPS),
+    [drive, done],
+  );
   const selectedEdge = selection?.kind === "car_road" ? selection.edge : null;
   const style = useMemo<RoadStyle | null>(
-    () => (state.open ? { use: state.use, known, area, selectedEdge, queues: waiting } : null),
-    [state.open, state.use, known, area, selectedEdge, waiting],
+    () => (state.open && manifest ? { measure: state.measure, known, area, selectedEdge } : null),
+    [state.open, state.measure, manifest, known, area, selectedEdge],
   );
-  const names = area.flatMap((id) => atlas?.get(id)?.name ?? []);
-  return {
-    car,
-    resident,
-    region: names.length > 0 ? names.join(", ").replace(/, ([^,]*)$/, " and $1") : "the region",
-    route,
-    style,
-  };
+  return { planned, drive, route, style };
 }

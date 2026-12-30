@@ -2,19 +2,34 @@ import { gzipSync } from "node:zlib";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { defaultRoads, type RoadsState } from "../../src/app/state";
+import { defaultRoads } from "../../src/app/state";
+import { unpack } from "../../src/domain/container";
 import type { TransitManifest } from "../../src/domain/contracts";
-import type { Place, Snapshot } from "../../src/features/mobility/engine/evaluate";
+import type { Place } from "../../src/features/mobility/engine/evaluate";
 import { Playback } from "../../src/features/mobility/playback";
 import { Population } from "../../src/features/population/model";
-import { Roads, type RoadStage, type UseClasses } from "../../src/features/roads/model";
+import type { Frame } from "../../src/features/roads/engine/fleet";
+import { FleetHost } from "../../src/features/roads/engine/host";
+import { Roads, type RoadClasses, type RoadStage } from "../../src/features/roads/model";
 import { CarDetails } from "../../src/features/roads/ui/CarDetails";
 import { DriveSection } from "../../src/features/roads/ui/DriveSection";
 import { RoadDetails } from "../../src/features/roads/ui/RoadDetails";
 import { RoadsPanel } from "../../src/features/roads/ui/RoadsPanel";
 import { manifest as populationManifest } from "../population/sample";
 import { atlas } from "../published";
-import { IN_SHARD, populationFile, roadManifest, roadsFile, shardFile, SHARDS } from "./sample";
+import {
+  carsFile,
+  delaysFile,
+  DRIVER,
+  HOURS,
+  networkFile,
+  OUTSIDER,
+  PARTNER,
+  peopleFile,
+  populationFile,
+  roadManifest,
+  useFile,
+} from "./sample";
 
 const transit: TransitManifest = {
   schemaVersion: "1.0",
@@ -27,18 +42,23 @@ const transit: TransitManifest = {
   modes: [],
 };
 const zip = (buffer: ArrayBuffer) => new Response(gzipSync(new Uint8Array(buffer)));
+const MODEL_DAY = "2027-01-13";
 
 let requested: string[];
-let answers: Record<string, () => Response | Promise<Response>>;
+let answers: Record<string, (init: RequestInit) => Response>;
 let playback: Playback;
 let population: Population;
 let roads: Roads;
-let drawn: { count: number; selected: Place | null };
-let painted: UseClasses | null;
+let crowd: Frame | null;
+let car: Place | null;
+let painted: RoadClasses | null;
 let followed: Place[];
 const stage: RoadStage = {
-  drawCars: (snapshots: readonly Snapshot[], selected) => {
-    drawn = { count: snapshots.reduce((sum, { count }) => sum + count, 0), selected };
+  drawCrowd: (frame) => {
+    crowd = frame;
+  },
+  drawCar: (place) => {
+    car = place;
   },
   paintRoads: (classes) => {
     painted = classes;
@@ -47,41 +67,55 @@ const stage: RoadStage = {
   follow: (place) => followed.push(place),
 };
 
+/** The worker without its thread. */
+const inPlace = () => {
+  const host = new FleetHost(async (path) => {
+    const response = await fetch(path);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return unpack(response);
+  });
+  return Object.assign(host, { close: () => undefined });
+};
+
 beforeEach(async () => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   requested = [];
   followed = [];
-  drawn = { count: 0, selected: null };
-  painted = null;
+  [crowd, car, painted] = [null, null, null];
   answers = {
     "transit.json": () => Response.json(transit),
     "population.json": () =>
       Response.json({
         ...populationManifest,
-        householdRecords: 4,
-        residentRecords: 5,
-        tripRecords: 10,
+        householdRecords: 2,
+        residentRecords: 3,
+        tripRecords: 6,
       }),
     "population.bin": () => zip(populationFile()),
-    "roads.json": () => Response.json(roadManifest),
-    "roads.bin": () => zip(roadsFile()),
+    "full.json": () => Response.json(roadManifest),
+    "network.bin": () => zip(networkFile()),
+    "delays.bin": () => zip(delaysFile()),
+    "people.bin": ({ headers }) => {
+      const [, from, to] = /bytes=(\d+)-(\d+)/.exec(
+        (headers as Record<string, string>).Range ?? "",
+      )!;
+      return new Response(peopleFile.subarray(Number(from), Number(to) + 1), { status: 206 });
+    },
     ...Object.fromEntries(
-      SHARDS.map(({ path, startMinute }, index) => [
-        path,
-        () => zip(shardFile(startMinute, IN_SHARD[index] ?? [])),
+      Object.keys(HOURS).flatMap((hour) => [
+        [`cars-${hour}.bin`, () => zip(carsFile(Number(hour)))],
+        [`use-${hour}.bin`, () => zip(useFile(Number(hour)))],
       ]),
     ),
   };
-  vi.stubGlobal("fetch", async (url: string, { signal }: { signal?: AbortSignal } = {}) => {
+  vi.stubGlobal("fetch", (url: string, init: RequestInit = {}) => {
     const name = url.split("/").at(-1) ?? "";
     requested.push(name);
-    const response = await (answers[name]?.() ?? new Response(null, { status: 404 }));
-    signal?.throwIfAborted();
-    return response;
+    return Promise.resolve(answers[name]?.(init) ?? new Response(null, { status: 404 }));
   });
-  playback = new Playback({ at: "2027-01-13T07:59", autoplay: false, reducedMotion: false });
+  playback = new Playback({ at: `${MODEL_DAY}T16:40`, autoplay: false, reducedMotion: false });
   population = new Population(playback);
-  roads = new Roads(playback, population);
+  roads = new Roads(playback, population, inPlace);
   playback.start();
   population.start();
   roads.start();
@@ -100,419 +134,309 @@ afterEach(() => {
 });
 
 async function open(): Promise<void> {
-  roads.show({ open: true, cars: true, use: true });
+  roads.show({ open: true, cars: true, measure: "use" });
   roads.open();
   await vi.waitFor(() => {
-    expect(roads.view().status).toBe("ready");
+    expect(roads.view()).toMatchObject({ status: "ready", known: true });
   });
 }
-const known = () =>
-  vi.waitFor(() => {
-    expect(roads.view().known).toBe(true);
-  });
-const go = (text: string) => {
+const go = (text: string, seconds = 0) => {
   act(() => {
-    playback.seek(playback.view().calendar?.parse(text) ?? NaN);
+    playback.seek((playback.view().calendar?.parse(text) ?? NaN) + seconds * 1000);
   });
 };
-const shardsAsked = () => requested.filter((name) => /^roads-/.test(name));
+const now = (expected: object | null) =>
+  vi.waitFor(() => {
+    if (expected === null) expect(roads.view().now).toBeNull();
+    else expect(roads.view().now).toMatchObject(expected);
+  });
+const hoursAsked = () => requested.filter((name) => name.startsWith("cars-"));
 
-describe("loading drives", () => {
-  it("asks for nothing before the view is open, then only for the hours shown", async () => {
+describe("loading cars", () => {
+  it("asks for nothing before the view is open, then only for the hour shown", async () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(requested.filter((name) => name.startsWith("roads"))).toEqual([]);
+    expect(requested).not.toContain("full.json");
     await open();
-    await known();
-    expect(shardsAsked()).toEqual(["roads-00.bin"]);
-    expect(roads.view().now).toMatchObject({ driving: 2, missing: 0 });
-    // The window of 08:05 reaches back over the edge of two files. The first one is there.
-    go("2027-01-13T08:05");
-    await vi.waitFor(() => {
-      expect(shardsAsked()).toEqual(["roads-00.bin", "roads-08.bin"]);
-    });
-    await known();
-    expect(roads.view().now).toMatchObject({ driving: 0, entries: 4 });
-    go("2027-01-13T07:59");
-    await known();
-    expect(shardsAsked()).toHaveLength(2);
+    expect(hoursAsked()).toEqual(["cars-16.bin"]);
+    // 16:40:00 sees the outsider leave. The driver leaves five seconds later.
+    await now({ driving: 1, waiting: 0 });
+    go(`${MODEL_DAY}T07:59`);
+    await now({ driving: 0 });
+    go(`${MODEL_DAY}T08:01`);
+    await now({ driving: 2 });
+    go(`${MODEL_DAY}T07:59`);
+    await now({ driving: 0 });
+    expect(hoursAsked()).toEqual(["cars-16.bin", "cars-7.bin", "cars-8.bin"]);
   });
 
-  it("only learns the region until somebody in it is looked at", async () => {
-    population.open();
-    roads.prepare();
+  it("draws the cars of the shown run, and nobody without them", async () => {
+    await open();
+    go(`${MODEL_DAY}T08:02`, 10);
+    await now({ driving: 2, waiting: 1 });
     await vi.waitFor(() => {
-      expect(roads.view().manifest).not.toBeNull();
+      expect(crowd?.count).toBe(2);
     });
-    expect(requested).not.toContain("roads.bin");
-    expect(roads.homeOf(1)).toBe("municipality:230");
+    roads.setRun("free");
+    // Without the jam, one of them is there already.
+    await now({ driving: 1, waiting: 0 });
+    roads.show({ open: true, cars: false, measure: "use" });
+    await vi.waitFor(() => {
+      expect(crowd).toBeNull();
+    });
+    // They still count.
+    await now({ driving: 1 });
   });
 
-  it("gives up on hours nobody looks at any more, and asks again later", async () => {
-    let release: () => void = () => undefined;
-    const held = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const answer = answers["roads-00.bin"]!;
-    answers["roads-00.bin"] = async () => {
-      await held;
-      return answer();
-    };
+  it("colours roads by use or waiting, and only where it knows", async () => {
     await open();
     await vi.waitFor(() => {
-      expect(roads.view().files["roads-00.bin"]).toBe("loading");
+      expect(painted).not.toBeNull();
     });
-    expect(roads.view()).toMatchObject({ known: false, now: { driving: 2, missing: 2 } });
-    go("2027-01-13T16:41");
+    const classes = () =>
+      Array.from(painted!.segment, (id, row) => [
+        id,
+        painted!.forward[row],
+        painted!.backward[row],
+      ]);
+    expect(classes()).toEqual([
+      [0, 2, 0],
+      [1, 1, 0],
+    ]);
+    go(`${MODEL_DAY}T08:02`);
+    roads.show({ open: true, cars: true, measure: "wait" });
     await vi.waitFor(() => {
-      expect(roads.view()).toMatchObject({ known: true, now: { driving: 2, missing: 0 } });
+      expect(classes()).toEqual([[1, 1, 0]]);
     });
-    release();
+    roads.show({ open: true, cars: true, measure: null });
     await vi.waitFor(() => {
-      expect(roads.view().files["roads-00.bin"]).toBeUndefined();
-    });
-    go("2027-01-13T07:59");
-    await vi.waitFor(() => {
-      expect(shardsAsked().filter((name) => name === "roads-00.bin")).toHaveLength(2);
-    });
-    await known();
-    expect(roads.view().now).toMatchObject({ driving: 2, missing: 0 });
-  });
-
-  it("keeps the rest when a part of the day is missing, and can load it again", async () => {
-    const answer = answers["roads-00.bin"]!;
-    answers["roads-00.bin"] = () => new Response(null, { status: 503 });
-    await open();
-    await vi.waitFor(() => {
-      expect(roads.view().files["roads-00.bin"]).toBe("failed");
-    });
-    // Nobody drives by as far as anybody knows, which is not the same as nobody.
-    expect(roads.view()).toMatchObject({ known: false, now: { missing: 2 } });
-    expect(painted).toBeNull();
-    go("2027-01-13T16:41");
-    await known();
-    answers["roads-00.bin"] = answer;
-    roads.retry();
-    go("2027-01-13T07:59");
-    await vi.waitFor(() => {
-      expect(roads.view()).toMatchObject({ known: true, now: { driving: 2, missing: 0 } });
-    });
-  });
-
-  it("fails as a whole when the drives belong to another population", async () => {
-    answers["roads.bin"] = () => zip(roadsFile({ population: "other" }));
-    roads.open();
-    await vi.waitFor(() => {
-      expect(roads.view().status).toBe("failed");
-    });
-    answers["roads.bin"] = () => zip(roadsFile());
-    roads.retry();
-    await vi.waitFor(() => {
-      expect(roads.view().status).toBe("ready");
-    });
-  });
-});
-
-describe("what the map gets", () => {
-  it("draws cars and colours roads by direction", async () => {
-    await open();
-    await known();
-    await vi.waitFor(() => {
-      expect(drawn.count).toBe(2);
-    });
-    // Two cars on segment 0 going forwards.
-    expect(painted?.get(0)).toEqual([2, 0]);
-    expect(painted?.has(4)).toBe(false);
-    roads.show({ open: true, cars: false, use: false });
-    await vi.waitFor(() => {
-      expect(drawn.count).toBe(0);
       expect(painted).toBeNull();
     });
   });
 
-  it("shows a selected car also while cars are hidden, and stops following a parked one", async () => {
+  it("says that nobody drives on a weekend, and forgets the cars", async () => {
     await open();
-    await known();
-    roads.show({ open: true, cars: false, use: false });
-    roads.select(1);
-    roads.follow(true);
+    await now({ driving: 1 });
+    go("2027-01-16T16:40");
+    await now(null);
+    expect(roads.view()).toMatchObject({ closed: "weekend", known: false });
+    expect(crowd).toBeNull();
+  });
+
+  it("shows zero and clears the map in an hour without any drives", async () => {
+    await open();
+    await now({ driving: 1 });
     await vi.waitFor(() => {
-      expect(drawn).toMatchObject({ count: 0 });
-      expect(drawn.selected).not.toBeNull();
+      expect(painted).not.toBeNull();
+    });
+    go(`${MODEL_DAY}T01:30`);
+    await now({ driving: 0, waiting: 0 });
+    expect(roads.view()).toMatchObject({ known: true, closed: null });
+    expect(crowd).toBeNull();
+    expect(painted).toBeNull();
+  });
+
+  it("keeps an hour that fails unknown until it is asked for again", async () => {
+    const good = answers["cars-7.bin"]!;
+    answers["cars-7.bin"] = () => new Response(null, { status: 500 });
+    await open();
+    go(`${MODEL_DAY}T07:59`);
+    await vi.waitFor(() => {
+      expect(roads.view().hours[7]).toBe("failed");
+    });
+    expect(roads.view()).toMatchObject({ known: false, now: null });
+    answers["cars-7.bin"] = good;
+    roads.retry();
+    await vi.waitFor(() => {
+      expect(roads.view().known).toBe(true);
+    });
+  });
+
+  it("knows when this copy has no cars", async () => {
+    delete answers["full.json"];
+    roads.open();
+    await vi.waitFor(() => {
+      expect(roads.view().status).toBe("absent");
+    });
+    // Some hosts send their start page instead.
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("refuses cars of another population", async () => {
+    answers["full.json"] = () =>
+      Response.json({ ...roadManifest, populationBuildId: "somethingelse" });
+    roads.open();
+    await vi.waitFor(() => {
+      expect(roads.view().status).toBe("failed");
+    });
+  });
+});
+
+describe("drivers", () => {
+  const person = async (number: number) => {
+    await vi.waitFor(() => {
+      expect(population.person(number)?.driven).not.toBeNull();
+      expect(population.person(number)).not.toBeNull();
+    });
+    return population.person(number)!;
+  };
+
+  it("are found among everybody, also outside the sample on the map", async () => {
+    await open();
+    const outsider = await person(OUTSIDER);
+    expect(outsider).toMatchObject({ sampled: null, householdSize: 1, driven: [true, true] });
+    const partner = await person(PARTNER);
+    expect(partner).toMatchObject({ sampled: 2, household: [DRIVER, PARTNER] });
+    expect(requested.filter((name) => name === "people.bin")).toHaveLength(1);
+    expect(population.person(4)).toBeNull();
+  });
+
+  it("are drawn, followed, and left alone after their arrival", async () => {
+    await open();
+    await person(DRIVER);
+    roads.select(DRIVER);
+    roads.follow(true);
+    go(`${MODEL_DAY}T16:41`);
+    await vi.waitFor(() => {
+      expect(car).not.toBeNull();
       expect(followed.length).toBeGreaterThan(0);
     });
-    go("2027-01-13T12:00");
+    go(`${MODEL_DAY}T16:55`);
     await vi.waitFor(() => {
-      expect(roads.view().now?.driving).toBe(0);
+      expect(roads.view().known).toBe(true);
     });
-    const before = followed.length;
-    playback.redraw();
+    followed = [];
     await new Promise((resolve) => setTimeout(resolve, 60));
-    expect(followed).toHaveLength(before);
-    expect(drawn.selected).not.toBeNull();
+    expect(followed).toEqual([]);
+    expect(car).not.toBeNull();
   });
 
-  it("goes on counting while nothing is drawn", async () => {
+  it("can be picked from the map, or by chance", async () => {
     await open();
-    await known();
-    roads.show({ open: true, cars: false, use: false });
+    go(`${MODEL_DAY}T16:41`);
     await vi.waitFor(() => {
-      expect(drawn.count).toBe(0);
+      expect(crowd?.count).toBe(1);
+      expect(crowd?.person[0]).toBe(DRIVER);
     });
-    expect(roads.view()).toMatchObject({ closed: null, now: { driving: 2, entries: 2 } });
-    expect(roads.another(playback.view().instant)).not.toBeNull();
-  });
-
-  it("collapses the queue of the second run into a number", async () => {
-    await open();
-    await known();
-    act(() => {
-      playback.seek((playback.view().calendar?.parse("2027-01-13T07:59") ?? 0) + 40_000);
-    });
-    roads.setRun("limited");
-    await vi.waitFor(() => {
-      expect(roads.view().queues).toEqual([{ edge: 0, cars: 1 }]);
-    });
-    expect(drawn.count).toBe(1);
-    expect(roads.view().now).toMatchObject({ driving: 2, queueing: 1 });
-    roads.setRun("free");
-    await vi.waitFor(() => {
-      expect(roads.view().queues).toEqual([]);
-    });
+    const [x, y] = [crowd!.places[2]!, crowd!.places[3]!];
+    expect(roads.pick(x, y, 1e-6)).toBe(DRIVER);
+    expect(roads.pick(x + 1, y, 1e-6)).toBeNull();
+    go(`${MODEL_DAY}T08:01`);
+    await now({ driving: 2 });
+    const chosen = await roads.another(playback.view().instant);
+    expect([DRIVER, OUTSIDER]).toContain(chosen);
   });
 });
 
-describe("the panel", () => {
-  const panel = (state: Partial<RoadsState> = {}, onChange = vi.fn()) =>
+function Car({ driver, trip = 0 }: { driver: number; trip?: number }) {
+  const person = population.person(driver);
+  return (
+    <CarDetails
+      roads={roads}
+      population={population}
+      playback={playback}
+      driver={driver}
+      person={person}
+      planned={person && (roads.drivesOf(person)?.[trip] ?? null)}
+      drive={roads.drive(driver, trip)}
+      atlas={atlas}
+      following={false}
+      onFollow={() => undefined}
+      onShowRoute={() => undefined}
+      onSelectPerson={() => undefined}
+    />
+  );
+}
+
+describe("what is said", () => {
+  const ready = async (driver: number, time: string) => {
+    await open();
+    go(`${MODEL_DAY}T${time}`);
+    await vi.waitFor(() => {
+      expect(population.person(driver)?.driven).toBeTruthy();
+    });
+    roads.select(driver);
+    await vi.waitFor(() => {
+      expect(roads.drive(driver, 0)).not.toBeNull();
+    });
+  };
+
+  it("about a car in a jam: place, plan, delay and route", async () => {
+    await ready(DRIVER, "08:01");
+    render(<Car driver={DRIVER} />);
+    const status = screen.getByTestId("car-now");
+    // Half of the first road and two thirds of the second one.
+    expect(status).toHaveTextContent("Driving, 1.2 km of 1.8 km");
+    go(`${MODEL_DAY}T08:01`, 40);
+    expect(status.dataset.state).toBe("queue");
+    expect(status).toHaveTextContent("Waiting in a jam");
+    expect(screen.getByText("07:59 to 08:09")).toBeInTheDocument();
+    expect(screen.getByTestId("extra-time")).toHaveTextContent(/^\d+ s$/);
+    expect(screen.getByText("Route in words, 2 roads")).toBeInTheDocument();
+    go(`${MODEL_DAY}T08:07`);
+    expect(status).toHaveTextContent("Waits in Winterthur until 08:09, as planned");
+  });
+
+  it("about a car that is late", async () => {
+    await ready(OUTSIDER, "08:03");
+    render(<Car driver={OUTSIDER} />);
+    // The plan ends at 08:01.
+    expect(screen.getByTestId("car-now").dataset.state).not.toBe("early");
+    expect(screen.getByText(/later than planned/)).toBeInTheDocument();
+  });
+
+  it("about a resident who drives", async () => {
+    await ready(DRIVER, "08:01");
     render(
-      <RoadsPanel
-        roads={roads}
-        population={population}
-        state={{ ...defaultRoads, open: true, ...state }}
-        theme="light"
-        zoom={9}
-        region="Winterthur"
-        onChange={onChange}
-        onFollowDriver={vi.fn()}
-        onVisit={vi.fn()}
-        onExplain={vi.fn()}
-      />,
-    );
-
-  it("says what is counted, and that it is no traffic", async () => {
-    await open();
-    await known();
-    const onChange = vi.fn();
-    panel({}, onChange);
-    const now = screen.getByTestId("cars-now");
-    expect(now).toHaveTextContent("Cars on the road2");
-    expect(screen.getByText(/not real traffic/)).toBeInTheDocument();
-    expect(screen.getByText("Zoom in to see single cars")).toBeInTheDocument();
-    expect(screen.getByTestId("comparison")).toHaveTextContent("Longest wait20 s");
-    await userEvent.click(screen.getByRole("radio", { name: "Limit at the test tunnel" }));
-    expect(onChange).toHaveBeenCalledWith({ run: "limited" });
-  });
-
-  it("offers no second run when there is none", async () => {
-    answers["roads.json"] = () => Response.json({ ...roadManifest, comparison: null });
-    await open();
-    roads.setRun("limited");
-    expect(roads.view().run).toBe("free");
-    panel();
-    expect(screen.queryByRole("radio")).toBeNull();
-  });
-
-  it("explains weekends, other regions and missing files", async () => {
-    answers["roads-00.bin"] = () => new Response(null, { status: 404 });
-    await open();
-    panel();
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "part of the day could not be loaded",
-    );
-    act(() => {
-      roads.look([7.3, 46.8, 7.6, 47], 11);
-    });
-    expect(screen.getByTestId("roads-outside")).toHaveTextContent(
-      "Roads mapped · No simulated trips for this area.",
-    );
-    answers["roads-00.bin"] = () => zip(shardFile(0, IN_SHARD[0] ?? []));
-    act(() => {
-      roads.retry();
-    });
-    await vi.waitFor(() => {
-      expect(drawn.count).toBe(2);
-    });
-    go("2027-01-16T07:59");
-    expect(await screen.findByText(/Nobody drives/)).toBeInTheDocument();
-    // The cars of the last weekday must not stay behind.
-    await vi.waitFor(() => {
-      expect(drawn.count).toBe(0);
-    });
-    expect(roads.pick(0, 0, Infinity)).toBeNull();
-    await vi.waitFor(() => {
-      expect(roads.view().now).toBeNull();
-      expect(screen.getByRole("button", { name: "Follow a driver" })).toBeDisabled();
-    });
-  });
-});
-
-describe("inspectors", () => {
-  const car = (number: number, change: Partial<Parameters<typeof CarDetails>[0]> = {}) =>
-    render(
-      <CarDetails
-        roads={roads}
-        population={population}
-        playback={playback}
-        car={number}
-        atlas={atlas}
-        following={false}
-        onFollow={vi.fn()}
-        onShowRoute={vi.fn()}
-        onSelectPerson={vi.fn()}
-        {...change}
-      />,
-    );
-  const status = () => screen.getByTestId("car-now");
-
-  it("goes through the day of a car that two members of a household share", async () => {
-    await open();
-    await known();
-    roads.select(0);
-    const onSelectPerson = vi.fn();
-    car(0, { onSelectPerson });
-    expect(status()).toHaveAttribute("data-state", "driving");
-    await userEvent.click(screen.getByRole("button", { name: "Synth-000001" }));
-    expect(onSelectPerson).toHaveBeenCalledWith(1);
-    const drives = within(screen.getAllByRole("list")[0]!).getAllByRole("button");
-    expect(drives.map((button) => button.querySelector("time")?.textContent)).toEqual([
-      "07:59",
-      "16:40",
-      "17:00",
-      "18:20",
-    ]);
-    // The minute of the arrival is not part of the drive any more.
-    go("2027-01-13T08:01");
-    await vi.waitFor(() => {
-      expect(status()).toHaveAttribute("data-state", "early");
-    });
-    expect(status()).toHaveTextContent("Waits in Winterthur until 08:09");
-    await userEvent.click(screen.getByRole("button", { name: "Return trip, 16:40" }));
-    await vi.waitFor(() => {
-      expect(status()).toHaveAttribute("data-state", "driving");
-    });
-    expect(screen.getByRole("button", { name: "Way there, 07:59" })).toBeEnabled();
-    // The evening belongs to the other member.
-    await userEvent.click(screen.getByRole("button", { name: /^17:00/ }));
-    expect(await screen.findByRole("button", { name: "Synth-000002" })).toBeInTheDocument();
-    go("2027-01-13T23:00");
-    await vi.waitFor(() => {
-      expect(status()).toHaveAttribute("data-state", "parked");
-    });
-  });
-
-  it("does not call an unknown position zero", async () => {
-    answers["roads-00.bin"] = () => new Response(null, { status: 503 });
-    await open();
-    await vi.waitFor(() => {
-      expect(roads.view().files["roads-00.bin"]).toBe("failed");
-    });
-    car(0);
-    expect(status()).toHaveAttribute("data-state", "unknown");
-    expect(status()).not.toHaveTextContent("0 km");
-    expect(screen.queryByRole("progressbar")).toBeNull();
-    act(() => {
-      roads.setRun("limited");
-    });
-    render(
-      <RoadsPanel
-        roads={roads}
-        population={population}
-        state={{ ...defaultRoads, open: true, run: "limited" }}
-        theme="light"
-        zoom={12}
-        region="Winterthur"
-        onChange={vi.fn()}
-        onFollowDriver={vi.fn()}
-        onVisit={vi.fn()}
-        onExplain={vi.fn()}
-      />,
-    );
-    const now = screen.getByTestId("cars-now");
-    expect(now).toHaveTextContent("Waiting at the test tunnelNot loaded");
-    expect(now).toHaveTextContent("Vehicle-km in 15 minNot loaded");
-  });
-
-  it("shows the additional time of the second run", async () => {
-    await open();
-    await known();
-    car(1);
-    expect(screen.getByTestId("extra-time")).toHaveTextContent("20 s longer with the limit");
-    act(() => {
-      roads.setRun("limited");
-      playback.seek((playback.view().calendar?.parse("2027-01-13T07:59") ?? 0) + 40_000);
-    });
-    await vi.waitFor(() => {
-      expect(status()).toHaveTextContent("Waiting at the test tunnel");
-    });
-  });
-
-  it("tells directions of a road apart and never invents a limit", async () => {
-    await open();
-    await known();
-    const onTurn = vi.fn();
-    const view = render(<RoadDetails roads={roads} playback={playback} edge={0} onTurn={onTurn} />);
-    const use = () => screen.getByTestId("road-use");
-    expect(use()).toHaveTextContent("On this piece now2 simulated cars");
-    expect(use()).toHaveTextContent("Speed limit50 km/h");
-    expect(use()).toHaveTextContent("Piece11/0-3");
-    expect(screen.getByText(/Towards the east/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Show the other direction" }));
-    expect(onTurn).toHaveBeenCalledWith(1);
-    view.rerender(<RoadDetails roads={roads} playback={playback} edge={1} onTurn={onTurn} />);
-    expect(use()).toHaveTextContent("Entries in the last 15 min0");
-    expect(use()).toHaveTextContent("Piece11/3-0");
-    // Segment 2 may only be driven one way, and has no mapped limit.
-    view.rerender(<RoadDetails roads={roads} playback={playback} edge={4} onTurn={onTurn} />);
-    expect(screen.queryByRole("button")).toBeNull();
-    expect(use()).toHaveTextContent("Speed limitNot mapped");
-    go("2027-01-16T07:59");
-    await vi.waitFor(() => {
-      expect(use()).toHaveTextContent("On this piece nowNo model for this day");
-    });
-  });
-
-  it("agrees with the resident, whose other trips keep their reason", async () => {
-    await open();
-    await known();
-    const person = (number: number) => population.person(number)!;
-    const onShowCar = vi.fn();
-    const section = (number: number) => (
       <DriveSection
         roads={roads}
         playback={playback}
-        person={person(number)}
-        onShowCar={onShowCar}
-      />
+        person={population.person(DRIVER)!}
+        onShowCar={() => undefined}
+      />,
     );
-    const view = render(section(1));
-    expect(screen.getByTestId("drive-now")).toHaveAttribute("data-state", "driving");
-    await userEvent.click(screen.getByRole("button", { name: "Show car 0000" }));
-    expect(onShowCar).toHaveBeenCalledWith(0);
-    view.rerender(section(4));
-    expect(screen.getByText("No trip of this plan is driven.")).toBeInTheDocument();
-    expect(screen.getByText(/2 × on foot/)).toBeInTheDocument();
+    expect(screen.getByText(/07:59 to 08:09/)).toHaveTextContent("with jams");
+    expect(screen.getByRole("button", { name: "Show the simulated car" })).toBeEnabled();
   });
 
-  it("picks a driver under way, then another one, and offers the next departure at night", async () => {
+  it("about a road, with the count of the station there", async () => {
     await open();
-    await known();
-    const now = playback.view().instant;
-    const first = roads.another(now);
-    roads.select(first);
-    const second = roads.another(now);
-    expect(new Set([first, second])).toEqual(new Set([0, 1]));
-    go("2027-01-13T23:30");
-    expect(roads.another(playback.view().instant)).not.toBeNull();
-    go("2027-01-16T12:00");
-    expect(roads.another(playback.view().instant)).toBeNull();
+    const { rerender } = render(
+      <RoadDetails roads={roads} playback={playback} edge={2} onTurn={() => undefined} />,
+    );
+    const use = await screen.findByTestId("road-use");
+    expect(within(use).getByText("Cars from 16:00 to 17:00")).toBeInTheDocument();
+    expect(use).toHaveTextContent("0.4% of the 500");
+    expect(use).toHaveTextContent("Average wait at its end nowNone");
+    expect(screen.queryByTestId("station")).toBeNull();
+    rerender(<RoadDetails roads={roads} playback={playback} edge={7} onTurn={() => undefined} />);
+    const station = await screen.findByTestId("station");
+    expect(station).toHaveTextContent("50’000 cars".replace("’", "'"));
+    expect(station).toHaveTextContent("72% of the count");
+    // Nobody may drive against it, so there is no other direction to offer.
+    expect(screen.queryByRole("button", { name: /other direction/ })).toBeNull();
+  });
+
+  it("in the panel: size of the model, state of the roads, and the counts", async () => {
+    await open();
+    await now({ driving: 1 });
+    const onChange = vi.fn();
+    render(
+      <RoadsPanel
+        roads={roads}
+        population={population}
+        state={{ ...defaultRoads, open: true }}
+        theme="light"
+        onChange={onChange}
+        onFollowDriver={() => undefined}
+        onVisit={() => undefined}
+        onExplain={() => undefined}
+      />,
+    );
+    expect(screen.getByTestId("cars-now")).toHaveTextContent("Cars on the road1Waiting in jams0");
+    expect(screen.getByTestId("count-comparison")).toHaveTextContent("72% of the cars counted");
+    await userEvent.click(screen.getByRole("radio", { name: "Waiting in jams" }));
+    expect(onChange).toHaveBeenCalledWith({ measure: "wait" });
+    await userEvent.click(screen.getByRole("radio", { name: "Free roads" }));
+    expect(onChange).toHaveBeenCalledWith({ run: "free" });
   });
 });

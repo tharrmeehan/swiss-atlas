@@ -1,4 +1,9 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
+
+/** The simulated cars are not in Git, so a fresh copy and the hosted checks do not have them. */
+export const hasCars = existsSync(join(import.meta.dirname, "../dist/data/full/full.json"));
 
 export async function openAtlas(page: Page, hash = ""): Promise<void> {
   await page.goto(`/${hash}`);

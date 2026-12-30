@@ -21,7 +21,15 @@ export async function load<T extends z.ZodType>(
   const response = await fetch(dataUrl(file), { signal, priority: until ? "low" : "auto" });
   await until;
   if (!response.ok) throw new DataError(`${file} returned HTTP ${response.status}`);
-  const parsed = schema.safeParse(await response.json());
+  return parseJson(file, schema, await response.json());
+}
+
+export function parseJson<T extends z.ZodType>(
+  file: string,
+  schema: T,
+  document: unknown,
+): z.infer<T> {
+  const parsed = schema.safeParse(document);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     throw new DataError(

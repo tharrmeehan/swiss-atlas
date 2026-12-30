@@ -41,11 +41,11 @@ describe("shareable links", () => {
 
   it("restores simulated cars, one of them and one direction of a road", () => {
     const roads = { ...defaultRoads, open: true };
-    expect(formatHash({ roads })).toBe("#roads=free");
-    const changed = { ...roads, run: "limited" as const, use: false, vehicles: true };
-    const car = { build: "63dd95a4", car: 1231 };
+    expect(formatHash({ roads })).toBe("#roads=jams");
+    const changed = { ...roads, run: "free" as const, measure: "wait" as const, vehicles: true };
+    const car = { build: "63dd95a4", driver: 1231 };
     const hash = formatHash({ car, roads: changed });
-    expect(hash).toBe("#sel=car:63dd95a4/1231&roads=limited,nouse,vehicles");
+    expect(hash).toBe("#sel=car:63dd95a4/1231&roads=free,wait,vehicles");
     expect(parseHash(hash)).toEqual({ car, roads: changed });
     const road = { build: "63dd95a4", edge: 37891 };
     expect(parseHash(formatHash({ road, roads }))).toEqual({ road, roads });
@@ -53,13 +53,14 @@ describe("shareable links", () => {
     // Among the population, only a run that moves residents is worth a word.
     const population = { ...defaultPopulation, open: true };
     expect(formatHash({ population, roads: defaultRoads })).toBe("#population=present");
-    expect(formatHash({ population, roads: { ...defaultRoads, run: "limited" } })).toBe(
-      "#population=present&roads=limited",
+    expect(formatHash({ population, roads: { ...defaultRoads, run: "free" } })).toBe(
+      "#population=present&roads=free",
     );
   });
 
   it.each([
     "#roads=jam",
+    "#roads=limited",
     "#sel=car:63dd95a4",
     "#population=everyone",
     "#sel=person:x",

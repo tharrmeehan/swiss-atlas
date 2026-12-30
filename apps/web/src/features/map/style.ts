@@ -18,6 +18,7 @@ import type { FeatureCollection } from "geojson";
 import { dataUrl } from "../../domain/load";
 import type { LayerId, Opacities } from "../layers/registry";
 import type { Measure } from "../population/measures";
+import type { RoadMeasure } from "../roads/engine/host";
 import { DENSITY_BREAKS, palettes, type Palette, type Theme } from "./palette";
 
 /**
@@ -25,15 +26,13 @@ import { DENSITY_BREAKS, palettes, type Palette, type Theme } from "./palette";
  * reaches the map as feature states `forward` and `backward`, classes from 0 to 4.
  */
 export type RoadStyle = {
-  /** Colour roads by use. */
-  use: boolean;
-  /** The use is known. Otherwise roads are dashed, because an empty one would claim that nobody came. */
+  /** What the colours of roads mean, or `null` for none. */
+  measure: RoadMeasure | null;
+  /** The hour is loaded. Otherwise roads are dashed, because an empty one would claim that nobody came. */
   known: boolean;
   /** Entities that make up the region. */
   area: readonly string[];
   selectedEdge: number | null;
-  /** Cars waiting at outlets, one point with a `cars` count each. */
-  queues: FeatureCollection | null;
 };
 
 export type MapStyleState = {
@@ -123,7 +122,6 @@ export function buildStyle(state: MapStyleState): StyleSpecification {
       ...flowLayers(state, colors),
       ...journeyLayers(state, colors),
       ...pointLayers(state, colors),
-      ...queueLayers(state, colors),
       ...labelLayers(state, colors),
     ],
   };
@@ -158,8 +156,8 @@ function sources(state: MapStyleState): Record<string, SourceSpecification> {
     },
   };
   // Numbered like the streets.
-  if (state.roads) result.roads = { type: "vector", url: `pmtiles://${dataUrl("roads.pmtiles")}` };
-  if (state.roads?.queues) result.queues = { type: "geojson", data: state.roads.queues };
+  if (state.roads)
+    result.roads = { type: "vector", url: `pmtiles://${dataUrl("full/roads.pmtiles")}` };
   if (state.journey) result.journey = { type: "geojson", data: state.journey };
   // The direction of an arc is a gradient along it, which needs measured lines.
   if (state.flows) result.flows = { type: "geojson", data: state.flows, lineMetrics: true };
@@ -659,14 +657,17 @@ function carRoadLayers({ roads }: MapStyleState, colors: Palette): LayerSpecific
       id: `car-road-${name}`,
       type: "line",
       ...source,
-      minzoom: 8,
+      minzoom: 6,
       filter: ["in", ["get", "direction"], ["literal", ["both", name]]],
       layout: { "line-join": "round" },
       paint: {
         "line-color": [
           "match",
           level,
-          ...colors.carUse.flatMap((color, index) => [index + 1, color]),
+          ...(roads.measure === "wait" ? colors.carWait : colors.carUse).flatMap((color, index) => [
+            index + 1,
+            color,
+          ]),
           colors.carRoad,
         ] as unknown as ExpressionSpecification,
         "line-opacity": ["case", [">", level, 0], 1, 0],
@@ -675,6 +676,8 @@ function carRoadLayers({ roads }: MapStyleState, colors: Palette): LayerSpecific
           "interpolate",
           ["linear"],
           ["zoom"],
+          6,
+          width(0.1, 0.22),
           9,
           width(0.6, 0.45),
           13,
@@ -707,50 +710,19 @@ function carRoadLayers({ roads }: MapStyleState, colors: Palette): LayerSpecific
       id: "car-road",
       type: "line",
       ...source,
-      minzoom: 8,
+      minzoom: 6,
       layout: { "line-join": "round" },
       paint: {
         "line-color": colors.carRoad,
-        "line-opacity": roads.use ? 0.75 : 0.4,
-        "line-width": byZoom(8, 0.4, 13, 1, 17, 2),
-        ...(roads.use && !roads.known ? { "line-dasharray": [2, 3] } : {}),
+        "line-opacity": roads.measure ? 0.75 : 0.4,
+        "line-width": byZoom(6, 0.2, 8, 0.4, 13, 1, 17, 2),
+        ...(roads.measure && !roads.known ? { "line-dasharray": [2, 3] } : {}),
       },
     },
     // Invisible without the use of roads, but still there for clicks.
     direction("forward"),
     direction("backward"),
     ...(roads.selectedEdge === null ? [] : [selected("casing"), selected("line")]),
-  ];
-}
-
-/** Waiting cars as a number at the place they wait at. No tailback: its length is not modelled. */
-function queueLayers({ roads }: MapStyleState, colors: Palette): LayerSpecification[] {
-  if (!roads?.queues) return [];
-  return [
-    {
-      id: "queue",
-      type: "circle",
-      source: "queues",
-      paint: {
-        "circle-color": colors.halo,
-        "circle-radius": byZoom(8, 7, 14, 12),
-        "circle-stroke-color": colors.standing,
-        "circle-stroke-width": 3,
-      },
-    },
-    {
-      id: "queue-count",
-      type: "symbol",
-      source: "queues",
-      layout: {
-        "text-field": ["to-string", ["get", "cars"]],
-        "text-font": SEMIBOLD,
-        "text-size": ["interpolate", ["linear"], ["zoom"], 8, 10, 14, 14],
-        "text-allow-overlap": true,
-        "text-ignore-placement": true,
-      },
-      paint: { "text-color": colors.text },
-    },
   ];
 }
 

@@ -132,7 +132,7 @@ export function Inspector(props: Props) {
 
 type PanelProps = {
   label: string;
-  title: string;
+  title: ReactNode;
   headingRef: Ref<HTMLHeadingElement>;
   onClose: () => void;
   children: ReactNode;

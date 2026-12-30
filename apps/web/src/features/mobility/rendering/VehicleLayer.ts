@@ -457,13 +457,13 @@ export class VehicleLayer implements CustomLayerInterface {
 }
 
 /** MapLibre draws very large windows at a lower resolution than the screen has. */
-function pixelRatio(gl: Gl): number {
+export function pixelRatio(gl: Gl): number {
   const { clientWidth } = gl.canvas as HTMLCanvasElement;
   return clientWidth > 0 ? gl.drawingBufferWidth / clientWidth : 1;
 }
 
 /** Flat on top of the map, for colours that are already multiplied with their opacity. */
-function blend(gl: Gl): void {
+export function blend(gl: Gl): void {
   gl.disable(gl.DEPTH_TEST);
   gl.disable(gl.STENCIL_TEST);
   gl.enable(gl.BLEND);
@@ -490,7 +490,7 @@ export function atZoom(sizes: readonly number[], zoom: number): number {
  * The map's matrix, moved to `ORIGIN` in 64-bit numbers. Positions relative to it then fit the 32-bit
  * numbers of the graphics card without vehicles trembling at high zoom.
  */
-function fromOrigin(input: CustomRenderMethodInput): Float32Array {
+export function fromOrigin(input: CustomRenderMethodInput): Float32Array {
   const matrix = Array.from(input.defaultProjectionData.mainMatrix as ArrayLike<number>);
   for (let row = 0; row < 4; row++) {
     matrix[12 + row]! += matrix[row]! * ORIGIN.x + matrix[4 + row]! * ORIGIN.y;
@@ -500,7 +500,7 @@ function fromOrigin(input: CustomRenderMethodInput): Float32Array {
 
 const parsed = new Map<string, [number, number, number]>();
 
-function rgb(hex: string): [number, number, number] {
+export function rgb(hex: string): [number, number, number] {
   let color = parsed.get(hex);
   if (!color) {
     const value = Number.parseInt(hex.slice(1), 16);
@@ -510,7 +510,7 @@ function rgb(hex: string): [number, number, number] {
   return color;
 }
 
-function compile(gl: Gl, vertex: string, fragment: string): WebGLProgram {
+export function compile(gl: Gl, vertex: string, fragment: string): WebGLProgram {
   const program = gl.createProgram();
   for (const [type, source] of [
     [gl.VERTEX_SHADER, vertex],

@@ -5,13 +5,13 @@
  * every state is computed from the instant of the playback.
  */
 import type { Atlas } from "../../domain/atlas";
-import type { PopulationManifest } from "../../domain/contracts";
+import type { PopulationManifest, RoadPeople } from "../../domain/contracts";
 import type { Playback } from "../mobility/playback";
-import { loadPopulationManifest, loadRecords } from "./data/load";
-import type { PopulationRecords } from "./data/records";
+import { loadCommune, loadPopulationManifest, loadRecords } from "./data/load";
+import type { CommuneRecords, PopulationRecords } from "./data/records";
 import { modelDay, nearestModelDay, type ModelDay } from "./engine/day";
 import { FlowIndex } from "./engine/flows";
-import { describePerson, type Person } from "./engine/person";
+import { describeResident, describeSampled, sampledRow, type Person } from "./engine/person";
 import { PresenceEvaluator, type Presence } from "./engine/presence";
 import { classOf, measureInfo, measureValues, residentWeights, type Measure } from "./measures";
 
@@ -24,7 +24,12 @@ export type PopulationView = {
   day: ModelDay | null;
   /** The state at the minute of `day`. The object is new for every minute. */
   presence: Presence | null;
+  /** Grows whenever everybody of another commune has arrived, or failed to. */
+  communes: number;
 };
+
+/** Communes whose residents are all kept in memory. */
+const KEPT_COMMUNES = 12;
 
 /** What the map has to colour: a class per commune, or `null` to clear all colours. */
 export interface CommuneStage {
@@ -47,7 +52,15 @@ export type LoadedPopulation = {
 export class Population {
   readonly #playback: Playback;
   readonly #listeners = new Set<() => void>();
-  #view: PopulationView = { status: "idle", manifest: null, day: null, presence: null };
+  #view: PopulationView = {
+    status: "idle",
+    manifest: null,
+    day: null,
+    presence: null,
+    communes: 0,
+  };
+  #everybody: RoadPeople | null = null;
+  readonly #communes = new Map<number, CommuneRecords | "loading" | "failed">();
   #loaded: LoadedPopulation | null = null;
   #excluded: ReadonlySet<string> = new Set();
   #abort: AbortController | null = null;
@@ -152,8 +165,68 @@ export class Population {
     return this.#loaded;
   }
 
+  /** Where to find everybody, once that is known. Until then, only the sample is there. */
+  setEverybody(people: RoadPeople): void {
+    this.#everybody = people;
+    this.#publish({ communes: this.#view.communes + 1 });
+  }
+
+  /**
+   * Anybody, by the number in the whole population. The first question about a commune asks for its
+   * file; until it is there, only somebody of the sample is known.
+   */
   person(number: number): Person | null {
-    return this.#loaded && describePerson(this.#loaded.records, number);
+    const records = this.#loaded?.records;
+    if (!records || !Number.isInteger(number) || number < 0) return null;
+    const zone = this.#zoneOf(number);
+    const commune = zone === null ? undefined : this.#commune(zone);
+    if (typeof commune === "object") return describeResident(commune, records, number);
+    const row = sampledRow(records, number);
+    return row === null ? null : describeSampled(records, row);
+  }
+
+  /** Whether somebody may still turn up, because a file is on its way. */
+  expects(number: number): boolean {
+    if (this.#view.status !== "ready") return this.#view.status !== "failed";
+    const zone = this.#zoneOf(number);
+    return zone !== null && this.#communes.get(zone) === "loading";
+  }
+
+  #zoneOf(person: number): number | null {
+    const first = this.#everybody?.firstPerson;
+    if (!first || person >= first.at(-1)!) return null;
+    let [low, high] = [0, first.length - 1];
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (first[middle]! <= person) low = middle + 1;
+      else high = middle;
+    }
+    return low - 1;
+  }
+
+  #commune(zone: number): CommuneRecords | "loading" | "failed" | undefined {
+    const known = this.#communes.get(zone);
+    const people = this.#everybody;
+    const signal = this.#abort?.signal;
+    if (known !== undefined || !people || !signal || !this.#loaded) return known;
+    this.#communes.set(zone, "loading");
+    const arrived = (result: CommuneRecords | "failed") => {
+      this.#communes.set(zone, result);
+      for (const old of this.#communes.keys()) {
+        if (this.#communes.size <= KEPT_COMMUNES) break;
+        if (this.#communes.get(old) !== "loading") this.#communes.delete(old);
+      }
+      this.#publish({ communes: this.#view.communes + 1 });
+    };
+    loadCommune(people, this.#loaded.records.buildId, zone, signal).then(
+      arrived,
+      (error: unknown) => {
+        if (signal.aborted) return;
+        console.error(error);
+        arrived("failed");
+      },
+    );
+    return "loading";
   }
 
   /** Minute of the modelled day with its fraction, or `null` when there is no model. */

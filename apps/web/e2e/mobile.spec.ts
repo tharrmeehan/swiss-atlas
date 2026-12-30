@@ -7,6 +7,7 @@ import {
   search,
   selectVehicle,
   service,
+  hasCars,
 } from "./helpers";
 
 test("works on a phone without covering the map or scrolling sideways", async ({ page }) => {
@@ -92,7 +93,8 @@ test("follows a fictional walker on a phone", async ({ page }) => {
 });
 
 test("follows a driver on a phone and reads the use of a road", async ({ page }) => {
-  await openAtlas(page, "#map=13.00/47.4730/8.3050&t=2027-01-13T17:30&roads=free");
+  test.skip(!hasCars, "public/data/full is not in Git. `pnpm data:build` makes it.");
+  await openAtlas(page, "#map=13.00/47.4730/8.3050&t=2027-01-13T17:30&roads=jams");
   await page.getByRole("button", { name: "Roads" }).first().click();
   await expect(page.getByTestId("cars-now")).toContainText(/Cars on the road[1-9]/);
   await expect(page.getByRole("list", { name: /^Simulated cars per direction/ })).toBeVisible();
@@ -102,10 +104,10 @@ test("follows a driver on a phone and reads the use of a road", async ({ page })
   await expect(car.getByRole("button", { name: "Follow" })).toHaveAttribute("aria-pressed", "true");
   const sheet = await car.boundingBox();
   expect(sheet?.height).toBeLessThan(844 / 2);
-  await expect(page.getByText("Simulated cars · Free flow")).toBeInViewport();
+  await expect(page.getByText("Simulated cars · With jams")).toBeInViewport();
   await expect(page.getByRole("link", { name: "OpenStreetMap contributors" })).toBeInViewport();
   await car.getByRole("button", { name: "View resident" }).click();
-  await expect(page.getByTestId("drive-now")).toHaveText(/^Driving/);
+  await expect(page.locator(".drive-list li[aria-current=step]")).toHaveCount(1);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );

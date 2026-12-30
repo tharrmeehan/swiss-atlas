@@ -1,204 +1,161 @@
-import { useEffect, useEffectEvent, useMemo } from "react";
+import { useEffect, useEffectEvent } from "react";
 import type { Atlas } from "../../../domain/atlas";
-import { formatCount } from "../../../domain/format";
 import type { Playback } from "../../mobility/playback";
 import { useView } from "../../mobility/ui/useView";
-import { HOME, type PopulationRecords } from "../../population/data/records";
+import { HOME } from "../../population/data/records";
+import type { Person } from "../../population/engine/person";
 import type { Population } from "../../population/model";
 import { personTitle, purposeName, zoneName } from "../../population/ui/labels";
-import type { DriveEvaluator, Position } from "../engine/drives";
-import type { Roads } from "../model";
-import { clockText, durationText, kilometres, roadName, runLabel, speedText } from "./labels";
+import { locate, type Drive, type Position } from "../engine/drive";
+import { MOVING, QUEUE, type RunName } from "../engine/fleet";
+import { MINUTE_MS, type PlannedDrive, type Roads } from "../model";
+import { clockText, durationText, kilometres, RUN_LABEL, speedText } from "./labels";
 import { useRoads } from "./useRoads";
 
 type Props = {
   roads: Roads;
   population: Population;
   playback: Playback;
-  car: number;
+  driver: number;
+  /** `null` until the file of the driver's commune is there. */
+  person: Person | null;
+  planned: PlannedDrive | null;
+  drive: Drive | null;
   atlas: Atlas | null;
   following: boolean;
   onFollow: (on: boolean) => void;
-  onShowRoute: (journey: number) => void;
+  onShowRoute: () => void;
   onSelectPerson: (person: number) => void;
 };
 
-/** A simulated car: its driver, the drive that matters now, and its day. */
+/** A simulated car: its driver, the drive that matters now, and the driver's day. */
 export function CarDetails(props: Props) {
-  const { roads, population } = props;
+  const { roads, population, driver, person } = props;
   const status = useRoads(roads, (view) => view.status);
-  const evaluator = roads.evaluator;
-  const records = population.loaded?.records;
-  if (!evaluator || !records) {
+  if (status === "absent") return <p>{ABSENT}</p>;
+  if (!person?.driven || !population.loaded) {
+    const failed = status === "failed" || (status === "ready" && !population.expects(driver));
     return (
       <p role="status">
-        {status === "failed" ? "The simulated cars could not be loaded." : "Loading the drives…"}
+        {failed ? "The simulated cars could not be loaded." : "Loading the drives…"}
       </p>
     );
   }
-  return <Known {...props} evaluator={evaluator} records={records} />;
+  return <Known {...props} person={person} />;
 }
 
-type KnownProps = Props & { evaluator: DriveEvaluator; records: PopulationRecords };
+export const ABSENT =
+  "The simulated cars are not part of this copy of the atlas. They are built with the data on your own computer.";
 
-export type CarNow =
-  | "none"
-  | "before"
-  | "driving"
-  | "junction"
-  | "queue"
-  /** On the road, but the file with its route is not there. */
-  | "unknown"
-  | "early"
-  | "parked";
+export type CarNow = "none" | "before" | "driving" | "junction" | "queue" | "early" | "parked";
 
-/** What a car does with respect to one of its drives. The plan decides when the wait is over. */
+/** What a car does with respect to one of its drives. */
 export function carNow(
-  { journeys }: DriveEvaluator["roads"],
-  journey: number,
+  drive: Drive,
+  planned: PlannedDrive,
+  run: RunName,
   clock: number | null,
-  arrival: number,
-  position: Position | null,
+  position: Position,
 ): CarNow {
   if (clock === null) return "none";
-  if (clock < journeys.departure[journey]!) return "before";
-  if (clock < arrival) {
-    if (!position) return "unknown";
-    return position.state === "moving" ? "driving" : position.state;
+  if (clock < drive.start) return "before";
+  if (clock < drive[run].arrival) {
+    return position.state === MOVING ? "driving" : position.state === QUEUE ? "queue" : "junction";
   }
-  return clock < journeys.planned[journey]! ? "early" : "parked";
+  return clock < planned.arrival * MINUTE_MS ? "early" : "parked";
 }
 
-function Known(props: KnownProps) {
-  const { roads, population, playback, car, atlas, following, evaluator, records } = props;
+function Known(props: Props & { person: Person }) {
+  const { roads, population, playback, person, planned, drive, atlas, following } = props;
   const run = useRoads(roads, (view) => view.run);
   const manifest = useRoads(roads, (view) => view.manifest);
-  // Renders again when the routes of another part of the day arrive.
-  useRoads(roads, (view) => view.files);
   // Whole seconds are enough for text and keep this from rendering more often than it changes.
   const instant = useView(playback, (view) => Math.floor(view.instant / 1000) * 1000);
   const clock = roads.clock(instant);
-  const journey = roads.journeyAt(car, clock);
-  const all = useMemo(() => roads.journeysOf(car), [roads, car]);
   const stopFollowing = useEffectEvent(() => {
     props.onFollow(false);
   });
   useEffect(() => {
     if (following && clock === null) stopFollowing();
   }, [following, clock]);
-  if (journey === null) return <p>This car is not part of the present data.</p>;
 
-  const { journeys } = evaluator.roads;
-  const trip = journeys.trip[journey]!;
-  const departure = journeys.departure[journey]!;
-  const planned = journeys.planned[journey]!;
-  const metres = journeys.metres[journey]!;
-  const [free, limited] = [journeys.arrival[journey]!, journeys.limitedArrival[journey]!];
-  const arrival = run === "free" ? free : limited;
-  const position = clock === null ? null : roads.locate(journey, clock);
-  const state = carNow(evaluator.roads, journey, clock, arrival, position);
-  const over = state === "early" || state === "parked";
-  const done = state === "none" || state === "before" ? 0 : over ? metres : (position?.metres ?? 0);
-  const driver = roads.driverOf(journey);
+  const records = population.loaded!.records;
+  const all = roads.drivesOf(person) ?? [];
+  const trips = person.episodes.flatMap((episode) => (episode.kind === "trip" ? [episode] : []));
   const zone = (number: number) => zoneName(records, atlas, number);
-  const from = zone(records.trip.origin[trip]!);
-  const to = zone(records.trip.destination[trip]!);
-  const homeward = records.trip.activity[trip] === HOME;
-  const index = all.indexOf(journey);
-  // The other half of the same tour: the way home, or the drive that began it.
-  const own = (other: number) => roads.driverOf(other) === driver;
-  const counterpart = homeward
-    ? all
-        .slice(0, index)
-        .findLast((other) => own(other) && startsAtHome(records, journeys.trip[other]!))
-    : all
-        .slice(index + 1)
-        .find((other) => own(other) && records.trip.activity[journeys.trip[other]!] === HOME);
-  const place = manifest?.comparison?.name ?? "";
   const goTo = (moment: number) => {
-    population.goToMinute(Math.floor(moment / 60_000));
+    population.goToMinute(Math.floor(moment / MINUTE_MS));
   };
-  const known = evaluator.has(journey);
+  if (!planned) {
+    return <p>This resident does not drive on the modelled day.</p>;
+  }
+  const episode = trips[planned.trip]!;
+  const homeward = isHome(person, planned.trip);
+  const index = all.indexOf(planned);
+  // The other half of the same tour: the way home, or the drive that began it.
+  const counterpart = homeward
+    ? all.slice(0, index).findLast(({ trip }) => trip === 0 || isHome(person, trip - 1))
+    : all.slice(index + 1).find(({ trip }) => isHome(person, trip));
+
   return (
     <>
       <p className="subtitle">Simulated car. Neither the car nor its driver exists.</p>
-      <p className="trip-status" data-testid="car-now" data-state={state}>
-        {
-          {
-            none: "The model has no drives for this day.",
-            before: `Parked in ${from}. Leaves at ${clockText(departure)}`,
-            driving: `Driving, ${kilometres(done)} of ${kilometres(metres)}`,
-            junction: `Waiting at a junction, ${kilometres(done)} of ${kilometres(metres)}`,
-            unknown: "On the road. Its route is not loaded",
-            queue: `Waiting at ${place}, ${kilometres(done)} of ${kilometres(metres)}`,
-            early: `Arrived at ${clockText(arrival)}. Waits in ${to} until ${clockText(planned)}, as planned`,
-            parked: `Parked in ${to} since ${clockText(arrival)}`,
-          }[state]
-        }
-      </p>
-      {state !== "unknown" && (
-        <progress max={1} value={metres > 0 ? done / metres : 0} aria-label="Share of the drive" />
+      {drive ? (
+        <Now
+          drive={drive}
+          planned={planned}
+          run={run}
+          clock={clock}
+          from={zone(episode.from)}
+          to={zone(episode.to)}
+        />
+      ) : (
+        <p role="status">Loading the route…</p>
       )}
       <div className="trip-actions">
-        {state === "driving" || state === "junction" || state === "queue" || following ? (
-          <button
-            type="button"
-            aria-pressed={following}
-            onClick={() => {
-              props.onFollow(!following);
-            }}
-          >
-            Follow
-          </button>
-        ) : (
-          <button
-            type="button"
-            disabled={clock === null}
-            onClick={() => {
-              goTo(departure);
-            }}
-          >
-            Go to departure, {clockText(departure)}
-          </button>
-        )}
         <button
           type="button"
-          disabled={!known}
+          aria-pressed={following}
+          disabled={!drive || clock === null}
           onClick={() => {
-            props.onShowRoute(journey);
+            props.onFollow(!following);
           }}
         >
+          Follow
+        </button>
+        <button type="button" disabled={!drive} onClick={props.onShowRoute}>
           Show route
         </button>
-        {counterpart !== undefined && (
+        {drive && (clock === null || clock < drive.start || clock >= drive[run].arrival) && (
           <button
             type="button"
             disabled={clock === null}
             onClick={() => {
-              goTo(journeys.departure[counterpart]!);
+              goTo(drive.start + MINUTE_MS);
             }}
           >
-            {homeward ? "Way there" : "Return trip"}, {clockText(journeys.departure[counterpart]!)}
+            Go to departure, {clockText(drive.start)}
+          </button>
+        )}
+        {counterpart && (
+          <button
+            type="button"
+            disabled={clock === null}
+            onClick={() => {
+              goTo(counterpart.departure * MINUTE_MS);
+            }}
+          >
+            {homeward ? "Way there" : "Return trip"}, {clockText(counterpart.departure * MINUTE_MS)}
           </button>
         )}
         <button
           type="button"
           onClick={() => {
-            props.onSelectPerson(driver);
+            props.onSelectPerson(person.person);
           }}
         >
           View resident
         </button>
-        {state !== "none" && state !== "parked" && state !== "early" && (
-          <button
-            type="button"
-            onClick={() => {
-              goTo(Math.ceil(arrival / 60_000) * 60_000);
-            }}
-          >
-            Go to arrival
-          </button>
-        )}
       </div>
       <dl className="facts">
         <Fact label="Driver">
@@ -206,72 +163,44 @@ function Known(props: KnownProps) {
             type="button"
             className="link-button"
             onClick={() => {
-              props.onSelectPerson(driver);
+              props.onSelectPerson(person.person);
             }}
           >
-            {personTitle(driver)}
+            {personTitle(person.person)}
           </button>
-          <span className="fact-note">
-            Trip {formatCount(trip)} of the fictional population,{" "}
-            {purposeName(records.trip.purpose[trip]!).toLowerCase()}
-          </span>
+          <span className="fact-note">{purposeName(episode.purpose)}</span>
         </Fact>
-        <Fact label="From">{from}</Fact>
+        <Fact label="From">{zone(episode.from)}</Fact>
         <Fact label="To">
-          {to}
+          {zone(episode.to)}
           <span className="fact-note">
             Both ends are points on streets, drawn at random. They are not addresses.
           </span>
         </Fact>
         <Fact label="Planned">
-          {clockText(departure)} to {clockText(planned)}
+          {clockText(planned.departure * MINUTE_MS)} to {clockText(planned.arrival * MINUTE_MS)}
         </Fact>
-        <Fact label={`Drive, ${runLabel(run, manifest).toLowerCase()}`}>
-          {clockText(departure, true)} to {clockText(arrival, true)}
-          <span className="fact-note">
-            {durationText(arrival - departure)} for {kilometres(metres)}, so{" "}
-            {speedText(metres, arrival - departure)} on average, modelled
-          </span>
-        </Fact>
-        {manifest?.comparison && limited > free && (
-          <Fact label="Both runs">
-            <span data-testid="extra-time">
-              {durationText(limited - free)} longer with the limit
-            </span>
-            <span className="fact-note">
-              Free flow arrives {clockText(free, true)}. With the limit it is{" "}
-              {clockText(limited, true)}, after waiting at {place}. The plan holds in both.
-            </span>
-          </Fact>
-        )}
-        {position && position.waited >= 1000 && (
-          <Fact label="Waited so far">{durationText(position.waited)}</Fact>
-        )}
+        {drive && <Times drive={drive} planned={planned} run={run} />}
       </dl>
       <div className="plan">
-        <h3>Drives of this car</h3>
+        <h3>Drives of this resident</h3>
         <ol>
           {all.map((other) => {
-            const number = journeys.trip[other]!;
+            const trip = trips[other.trip]!;
             return (
-              <li key={other} aria-current={other === journey ? "step" : undefined}>
+              <li key={other.trip} aria-current={other === planned ? "step" : undefined}>
                 <button
                   type="button"
                   disabled={clock === null}
                   title="Go to this time"
                   onClick={() => {
-                    goTo(journeys.departure[other]!);
+                    goTo(other.departure * MINUTE_MS);
                   }}
                 >
-                  <time>{clockText(journeys.departure[other]!)}</time>
+                  <time>{clockText(other.departure * MINUTE_MS)}</time>
                   <span>
-                    {zone(records.trip.origin[number]!)} to{" "}
-                    {zone(records.trip.destination[number]!)}
-                    <span className="fact-note">
-                      {personTitle(roads.driverOf(other))},{" "}
-                      {purposeName(records.trip.purpose[number]!).toLowerCase()},{" "}
-                      {kilometres(journeys.metres[other]!)}
-                    </span>
+                    {zone(trip.from)} to {zone(trip.to)}
+                    <span className="fact-note">{purposeName(trip.purpose)}</span>
                   </span>
                 </button>
               </li>
@@ -282,19 +211,87 @@ function Known(props: KnownProps) {
           Between drives the car stands where it was left. At night it is at home.
         </p>
       </div>
-      {known && <RouteText evaluator={evaluator} journey={journey} />}
+      {drive && <RouteText drive={drive} />}
       <p className="source">
         Synthetic data, not a measurement: road rules {manifest?.profileVersion}, roads of
-        OpenStreetMap {manifest?.networkVersion}, build {manifest?.buildId}. The numbers of cars
-        change with every build.
+        OpenStreetMap {manifest?.networkVersion}, build {manifest?.buildId}.
       </p>
     </>
   );
 }
 
-function startsAtHome(records: PopulationRecords, trip: number): boolean {
-  const person = records.trip.person[trip]!;
-  return trip === records.person.firstTrip[person] || records.trip.activity[trip - 1] === HOME;
+/** Whether a trip of the day ends at home. */
+function isHome(person: Person, trip: number): boolean {
+  const at = person.episodes.findIndex(
+    (episode) => episode.kind === "trip" && episode.trip === trip,
+  );
+  const after = person.episodes[at + 1];
+  return after?.kind === "stay" && after.activity === HOME;
+}
+
+function Now(props: {
+  drive: Drive;
+  planned: PlannedDrive;
+  run: RunName;
+  clock: number | null;
+  from: string;
+  to: string;
+}) {
+  const { drive, planned, run, clock, from, to } = props;
+  const position = locate(drive, clock ?? drive.start, run);
+  const state = carNow(drive, planned, run, clock, position);
+  const total = drive.metres.at(-1) ?? 0;
+  const arrival = drive[run].arrival;
+  const so = `${kilometres(position.metres)} of ${kilometres(total)}`;
+  return (
+    <>
+      <p className="trip-status" data-testid="car-now" data-state={state}>
+        {
+          {
+            none: "The model has no drives for this day.",
+            before: `Parked in ${from}. Leaves at ${clockText(drive.start)}`,
+            driving: `Driving, ${so}`,
+            junction: `Waiting at a junction, ${so}`,
+            queue: `Waiting in a jam, ${so}`,
+            early: `Arrived at ${clockText(arrival)}. Waits in ${to} until ${clockText(planned.arrival * MINUTE_MS)}, as planned`,
+            parked: `Parked in ${to} since ${clockText(arrival)}`,
+          }[state]
+        }
+      </p>
+      <progress
+        max={1}
+        value={state === "none" || total === 0 ? 0 : position.metres / total}
+        aria-label="Share of the drive"
+      />
+    </>
+  );
+}
+
+function Times({ drive, planned, run }: { drive: Drive; planned: PlannedDrive; run: RunName }) {
+  const total = drive.metres.at(-1) ?? 0;
+  const { arrival } = drive[run];
+  const lost = drive.jams.arrival - drive.free.arrival;
+  const late = arrival - planned.arrival * MINUTE_MS;
+  return (
+    <>
+      <Fact label={`Drive, ${RUN_LABEL[run].toLowerCase()}`}>
+        {clockText(drive.start, true)} to {clockText(arrival, true)}
+        <span className="fact-note">
+          {durationText(arrival - drive.start)} for {kilometres(total)}, so{" "}
+          {speedText(total, arrival - drive.start)} on average, modelled
+        </span>
+        {late >= MINUTE_MS && (
+          <span className="fact-note">{durationText(late)} later than planned</span>
+        )}
+      </Fact>
+      <Fact label="Lost in jams">
+        <span data-testid="extra-time">{lost < 1000 ? "Nothing" : durationText(lost)}</span>
+        <span className="fact-note">
+          On free roads the same drive ends at {clockText(drive.free.arrival, true)}
+        </span>
+      </Fact>
+    </>
+  );
 }
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
@@ -307,20 +304,7 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 }
 
 /** The route in words, for whoever cannot or does not want to see it on the map. */
-function RouteText({ evaluator, journey }: { evaluator: DriveEvaluator; journey: number }) {
-  const steps = useMemo(() => {
-    const route = evaluator.routeOf(journey, "free");
-    if (!route) return [];
-    const found: { name: string; metres: number }[] = [];
-    for (let row = route.low; row < route.high; row++) {
-      const name = roadName(evaluator.roads, route.shard.edge[row]! >> 1);
-      const metres = evaluator.metresOf(route.shard, row);
-      const last = found.at(-1);
-      if (last?.name === name) last.metres += metres;
-      else found.push({ name, metres });
-    }
-    return found;
-  }, [evaluator, journey]);
+function RouteText({ drive: { steps } }: { drive: Drive }) {
   return (
     <details className="pieces">
       <summary>Route in words, {steps.length} roads</summary>

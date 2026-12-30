@@ -67,6 +67,8 @@ export type Palette = {
   carRoad: string;
   /** Number of cars in the window, few to many. How busy, not how slow: no red. */
   carUse: readonly [string, string, string, string];
+  /** Average wait at the end of a road, short to long. The last one also marks waiting cars. */
+  carWait: readonly [string, string, string, string];
 };
 
 export const palettes: Record<Theme, Palette> = {
@@ -150,6 +152,7 @@ export const palettes: Record<Theme, Palette> = {
     car: "#24303a",
     carRoad: "#7e93a0",
     carUse: ["#8fb4c9", "#4d8bb0", "#1d5d8c", "#0b2f5c"],
+    carWait: ["#d9a441", "#cc7722", "#b0441a", "#7f1d3a"],
   },
   dark: {
     abroad: "#0d1a24",
@@ -231,6 +234,7 @@ export const palettes: Record<Theme, Palette> = {
     car: "#e8eef2",
     carRoad: "#5f7685",
     carUse: ["#3d6f8c", "#5f9fc4", "#93cbea", "#d9f1ff"],
+    carWait: ["#8a6a2c", "#d08a2e", "#f0703f", "#ff5d73"],
   },
 };
 

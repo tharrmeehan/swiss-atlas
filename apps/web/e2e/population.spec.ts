@@ -90,7 +90,7 @@ test("a commune shows published and modelled people, and leads to a fictional re
     .getByRole("button", { name: /^Synth-/ })
     .first()
     .click();
-  await expect(resident(page).getByRole("heading", { name: /^Synth-\d{6}$/ })).toBeFocused();
+  await expect(resident(page).getByRole("heading", { name: /^Synth-\d{6,}$/ })).toBeFocused();
   await expect(resident(page)).toContainText("This person does not exist");
   await expect(resident(page).getByText("Lives in").locator("..")).toContainText("Winterthur");
   await expect(page).toHaveURL(/sel=person:\w+\/\d+/);
@@ -182,7 +182,7 @@ test("a canton combines trips from the same origin before ranking partners", asy
     .locator("..");
   const partner = incoming.getByRole("button", { name: /^Zürich\s*\d/ });
   await expect(partner).toHaveCount(1);
-  await expect(partner).toContainText(/1\D?4\d0/);
+  await expect(partner).toContainText(/1\D?7\d0/);
 });
 
 test("a click finds the commune at any zoom", async ({ page }) => {

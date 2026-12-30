@@ -46,7 +46,12 @@ const everything = Object.fromEntries(LAYER_IDS.map((id) => [id, true])) as Reco
 >;
 
 describe("roads of simulated cars", () => {
-  const roads = { use: true, known: true, area: ["canton:19"], selectedEdge: null, queues: null };
+  const roads = {
+    measure: "use" as const,
+    known: true,
+    area: ["canton:19"],
+    selectedEdge: null,
+  };
   const layer = (state: Partial<MapStyleState>, id: string) =>
     buildStyle({ ...base, ...state }).layers.find((candidate) => candidate.id === id);
 
@@ -54,7 +59,7 @@ describe("roads of simulated cars", () => {
     expect(Object.keys(buildStyle(base).sources)).not.toContain("roads");
     expect(Object.keys(buildStyle({ ...base, roads }).sources)).toContain("roads");
     // Roads can be asked about while their use is not coloured.
-    expect(layer({ roads: { ...roads, use: false } }, "car-road-forward")).toBeDefined();
+    expect(layer({ roads: { ...roads, measure: null } }, "car-road-forward")).toBeDefined();
   });
 
   it("look different when nobody came by and when nothing is known", () => {
@@ -119,7 +124,7 @@ describe("map style", () => {
     ["the comparison in the dark theme", { theme: "dark", population: { measure: "change" } }],
     [
       "simulated cars",
-      { roads: { use: true, known: false, area: ["canton:19"], selectedEdge: 15, queues: flows } },
+      { roads: { measure: "wait", known: false, area: ["canton:19"], selectedEdge: 15 } },
     ],
   ])("is valid for %s", (_name, change) => {
     const style = buildStyle({ ...base, ...change });
@@ -166,7 +171,7 @@ describe("map style", () => {
   });
 
   it("can hit-test every interactive layer", () => {
-    const roads = { use: true, known: true, area: [], selectedEdge: null, queues: null };
+    const roads = { measure: "use" as const, known: true, area: [], selectedEdge: null };
     const ids = buildStyle({ ...base, roads }).layers.map((layer) => layer.id);
     expect(ids).toEqual(expect.arrayContaining([...PICK_ORDER]));
   });

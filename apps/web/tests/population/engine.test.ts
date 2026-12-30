@@ -4,9 +4,11 @@ import { parseRecords } from "../../src/features/population/data/records";
 import { modelDay, nearestModelDay } from "../../src/features/population/engine/day";
 import { FlowIndex } from "../../src/features/population/engine/flows";
 import {
-  describePerson,
+  describeSampled,
   episodeAt,
   mainDestination,
+  numberOf,
+  sampledRow,
 } from "../../src/features/population/engine/person";
 import {
   DAY_MINUTES,
@@ -236,7 +238,7 @@ describe("trips between communes", () => {
 
 describe("a fictional resident", () => {
   it("has a day without gaps", () => {
-    const person = describePerson(records, 1)!;
+    const person = describeSampled(records, 1)!;
     expect(person.episodes[0]?.start).toBe(0);
     expect(person.episodes.at(-1)?.end).toBe(DAY_MINUTES);
     person.episodes.slice(1).forEach((episode, index) => {
@@ -250,16 +252,27 @@ describe("a fictional resident", () => {
 
   it("retains a primary workplace on a day off", () => {
     const people = sample([{ zone: 0, weight: 5000, people: [{ work: 2, role: 4 }] }]);
-    const resident = describePerson(people, 0)!;
+    const resident = describeSampled(people, 0)!;
     expect(mainDestination(resident)).toBe(2);
     expect(episodeAt(resident, 500)).toMatchObject({ kind: "stay", activity: HOME });
   });
 
   it("can stay at home, and does not exist beyond the records", () => {
-    expect(describePerson(records, 0)?.episodes).toEqual([
+    expect(describeSampled(records, 0)?.episodes).toEqual([
       { kind: "stay", start: 0, end: DAY_MINUTES, activity: HOME, zone: ZURICH },
     ]);
-    for (const number of [-1, 4, 1.5, NaN]) expect(describePerson(records, number)).toBeNull();
+    for (const number of [-1, 4, 1.5, NaN]) expect(describeSampled(records, number)).toBeNull();
+  });
+
+  it("is the same person in the sample and in the whole population", () => {
+    const some = sample([
+      { zone: 0, weight: 5000, people: [{}, {}], number: 40 },
+      { zone: 1, weight: 5000, people: [{ age: 5 }], number: 900 },
+    ]);
+    expect([0, 1, 2].map((row) => numberOf(some, row))).toEqual([40, 41, 900]);
+    for (const row of [0, 1, 2]) expect(sampledRow(some, numberOf(some, row))).toBe(row);
+    for (const number of [0, 39, 42, 899, 901]) expect(sampledRow(some, number)).toBeNull();
+    expect(describeSampled(some, 1)).toMatchObject({ person: 41, sampled: 1, household: [40, 41] });
   });
 
   it("is found again on the same page of examples", () => {
