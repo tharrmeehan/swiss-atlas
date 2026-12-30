@@ -1,6 +1,6 @@
 # ADR 14: Drives are trips of the population
 
-**Status:** accepted for 0.4.0
+**Status:** accepted for 0.4.0. Since 0.5.0, [ADR 15](adr-015-every-car.md) decides who drives, how cars queue and what the files hold.
 
 ## The plan stays as it is
 

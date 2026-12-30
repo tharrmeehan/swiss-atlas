@@ -1,6 +1,6 @@
 # Swiss Atlas
 
-An interactive map of Switzerland in which public transport moves by the official timetable. Trains, trams, buses, boats and cableways, every day of the timetable year, on a map built from open federal geodata. A second view shows where a fictional population spends a weekday, down to single residents walking through four towns. A third one lets some of them drive simulated cars through the canton of Aargau.
+An interactive map of Switzerland in which public transport moves by the official timetable. Trains, trams, buses, boats and cableways, every day of the timetable year, on a map built from open federal geodata. A second view shows where a fictional population spends a weekday, down to single residents walking through four towns. A third one simulates every private car in the country on mapped roads, one car for each car.
 
 ![Switzerland at 07:42 on a Wednesday, with 4,700 scheduled vehicles](docs/images/national-motion.webp)
 
@@ -32,7 +32,7 @@ Tram 4 in Zürich is dark blue because the Zürcher Verkehrsverbund publishes th
 
 ![Change against residents on a weekday morning, with trips between communes](docs/images/population-national.webp)
 
-Open **Population** in the panel. 191,334 fictional residents stand for about 8.9 million people in private households. Try Wednesday 13 January 2027 at 07:42, search for Winterthur and compare it with 11:00. Weekends and listed holidays have no activity estimates.
+Open **Population** in the panel. 191,485 sampled residents stand on the map for the 8.9 million fictional people in private households (4.06 million households, modelled one to one). Try Wednesday 13 January 2027 at 07:42, search for Winterthur and compare it with 11:00. Weekends and listed holidays have no activity estimates.
 
 - See where they are at any minute of a weekday, on the same clock as the timetable.
 - Compare how many people are present in a commune with how many live there.
@@ -60,17 +60,20 @@ Walkers are the same fictional residents that the view already counts, not addit
 
 ## Simulated cars
 
-![A simulated car on its way from Mägenwil to Baden, with route, times and driver](docs/images/roads-driver.webp)
+![Simulated cars across Switzerland at 17:44, with 314,237 cars on the road](docs/images/cars-country.webp)
 
-Open **Roads** and press **Follow a driver**. Some residents of Aargau make their tours of the day by car, there and back, on roads with their one-way streets, turn bans and barriers.
+Open **Roads** and press **Follow a driver** (or **Busiest minute of the day**). Across all 2,110 communes, 3.5 million fictional drivers make 10.1 million weekday drives in 3.0 million private cars on 70,543 km of OpenStreetMap roads, with one-way streets, turn bans, barriers, lanes and traffic signals.
 
-- Follow a car, see its route and driver, and jump to the return trip.
-- Click a road to see how many simulated cars used each direction in the last 15 minutes.
-- Compare free roads with a second run in which cars queue at the Baregg tunnel.
+- Follow any car, see its route, driver, planned and driven times, and jump to the resident's day.
+- Colour roads by simulated cars per hour and direction, or by average wait in jams.
+- Click a road to see its counts per direction and, where a federal counter stands, the 2025 ASTRA comparison beside it.
+- Switch between **With jams** and **Free roads** on the same cars, starts and routes.
 
-**This is not traffic.** Neither cars nor drivers exist, a random half of the possible tours is driven, and the limit at the tunnel is made up to show how waiting works. [How it is decided](docs/architecture/adr-014-drives.md).
+**This is simulated, not live traffic.** Neither cars nor drivers exist. Driver shares are fitted to the 2021 mobility survey and never tuned to traffic counts; at 205 federal counting stations the model reaches 70% of counted passenger cars overall, missing foreign cars, deliveries, taxis and through traffic. [How it is decided](docs/architecture/adr-015-every-car.md).
 
-![Cars per road at 17:30 between Aarau and Zürich](docs/images/roads-region.webp)
+![Jams in the Zürich region at 17:44 in dark mode](docs/images/cars-jams.webp)
+
+The car files (`apps/web/public/data/full/`, 307 MB) are too large for Git and are created by `pnpm data:build`. Without that folder the atlas still runs and says that cars are not part of that copy.
 
 ## Run it
 
@@ -88,13 +91,13 @@ To check a production build, run `pnpm build` and `pnpm preview`.
 You need [Pixi](https://pixi.sh). It installs Python, GDAL and tippecanoe in the project folder.
 
 ```bash
-pnpm data:build    # downloads 4.1 GB once, then builds in about 6 minutes
+pnpm data:build    # downloads 4.1 GB once, then builds in about 1 h 40 min (full national cars)
 pnpm data:test     # runs the pipeline offline on a small extract
 ```
 
 The build stops when a check fails, for example when a commune is missing or populations do not add up to the canton totals. The last good data stays in place. Results are in [`data/reports/build.json`](data/reports/build.json).
 
-After installing the Pixi environment, run `pixi run atlas-geo build --fixture` in `pipelines/geo` to build a two-canton test extract offline without replacing the national files. See the [runbook](docs/releases/v0.4.0.md#run-it) to open it.
+After installing the Pixi environment, run `pixi run atlas-geo build --fixture` in `pipelines/geo` to build a two-canton test extract offline without replacing the national files. See the [runbook](docs/releases/v0.5.0.md#run-it) to open it.
 
 Some files are replaced by their publisher from time to time, the timetable about twice a week. The build then reports a checksum mismatch. Review the edition and its terms before accepting a new checksum.
 
@@ -107,7 +110,7 @@ React, TypeScript, Vite and MapLibre GL JS in the browser. Python with GeoPandas
 - [Streets, paths and walks](docs/architecture/spatial-environment.md)
 - [Roads and simulated cars](docs/architecture/roads.md)
 - [Model card of the population](docs/model-card/population-v0.3.0.md)
-- [Release notes, measurements and runbook](docs/releases/v0.4.0.md)
+- [Release notes, measurements and runbook](docs/releases/v0.5.0.md)
 - [Roadmap](docs/roadmap.md)
 
 ![Zürich in the morning with departures from the main station](docs/images/zurich-departures.webp)
@@ -120,4 +123,4 @@ Swiss Atlas is an independent project and not affiliated with any of these organ
 
 ## Licence
 
-The code is available under the [MIT licence](LICENSE). The roads for simulated cars, `roads*` in the data folder, are derived from OpenStreetMap and stay under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). The licence of the code does not cover the map data in `apps/web/public/data`, `data/fixtures` and `data/snapshots`: those files stay under the [terms of their publishers](docs/data-sources.md). The typeface Instrument Sans is licensed under the SIL Open Font License.
+The code is available under the [MIT licence](LICENSE). The simulated car files (`apps/web/public/data/full/`, generated outside Git) and the OpenStreetMap test extract in `data/fixtures` are derived from OpenStreetMap and stay under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). The licence of the code does not cover the map data in `apps/web/public/data`, `data/fixtures` and `data/snapshots`: those files stay under the [terms of their publishers](docs/data-sources.md). The typeface Instrument Sans is licensed under the SIL Open Font License.

@@ -31,8 +31,10 @@ Static map application (`apps/web`) that plays back the public transport timetab
 - The engine (`features/mobility/engine`) is pure: no React, no MapLibre, no state that changes a result.
 - A walk is a trip of `population.bin` with a way. Never add walkers, never change its times, never count it a second time. A trip without a way keeps its reason.
 - Streets on the map are what is mapped. Only `walking/profile.py` decides what may be walked, and only in the communes of `walking/config.py`. Do not route on tiles, and do not reuse the walking profile for vehicles.
-- A drive is a trip of `population.bin` with a car. Never add drivers, never change planned times, never use weights as numbers of cars. Every trip of the region keeps exactly one outcome.
+- A drive is a trip of the population with a car, and one car is one car. Never add drivers, never change planned times, never use weights as numbers of cars. A late car starts late; the plan stays.
+- `population.bin` is a sample of one household in fifty with weights. `full/people.bin` has everybody. The numbers of its people come from `full/`, never from the sample.
+- Traffic counts are for comparison. Never fit, scale or tune the cars to them.
 - Only `roads/profile.py` decides what a car may use, and only in the region of `roads/config.py`. If a tag leaves doubt, leave the road out. Chosen numbers belong in `Assumptions` with a note.
-- Cars are simulated. Never call them traffic, live or measured. Say "free flow" or name the run. A part of the day that is not loaded is unknown, never zero.
-- Only `roads*.{json,bin,pmtiles}` may hold anything from OpenStreetMap. They are under the ODbL; keep the attribution on the map.
+- Cars are simulated. Never call them traffic, live or measured. Name the run: "With jams" or "Free roads". A part of the day that is not loaded is unknown, never zero.
+- Only `public/data/full/` and the extract in `data/fixtures` may hold anything from OpenStreetMap. They are under the ODbL; keep the attribution on the map. The folder is not in Git: the app has to work without it.
 - The rail layer is geometry. Paths are checked only between the stops of the timetable; do not describe the network as a general routing graph.

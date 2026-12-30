@@ -10,7 +10,7 @@
 | [swissTLMRegio](https://www.swisstopo.admin.ch/en/landscape-model-swisstlmregio) | swisstopo | 2026 | Roads below zoom 11, water, land cover, place names | OGD swisstopo |
 | [Timetable 2027, GTFS](https://data.opentransportdata.swiss/en/dataset/timetable-2027-gtfs2020) | Systemaufgaben Kundeninformation SKI for the Federal Office of Transport | 19 December 2026 | All services, stops and times | [Terms of opentransportdata.swiss](https://opentransportdata.swiss/en/terms-of-use/): use and publication free, name the URL, **refresh regularly** |
 | [swissTLM3D](https://www.swisstopo.admin.ch/en/landscape-model-swisstlm3d) | swisstopo | February 2026 | All streets and paths from zoom 11 on. Walking networks, with buildings and school grounds. Ways of buses and cableways, tracks where the railway network has a gap | OGD swisstopo |
-| [OpenStreetMap, extract for Switzerland](https://download.geofabrik.de/europe/switzerland.html) | OpenStreetMap contributors, extract by Geofabrik | 1 January 2026 | Roads for simulated cars in and around Aargau. **Not official** | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/): name the source, derived databases stay under the same licence |
+| [OpenStreetMap, extract for Switzerland](https://download.geofabrik.de/europe/switzerland.html) | OpenStreetMap contributors, extract by Geofabrik | 1 January 2026 | Roads for simulated cars. **Not official** | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/): name the source, derived databases stay under the same licence |
 | [Commune directory](https://www.bfs.admin.ch/bfs/de/home/grundlagen/agvch.html) | Federal Statistical Office | 1 January 2026 | Canton codes, completeness check | [OPEN BY](https://statistik.admin.ch/de/nutzungsbedingungen) |
 | [Passengers at stations](https://data.sbb.ch/explore/dataset/passagierfrequenz/) | SBB | 2025 and earlier | Passengers per day, label priority | [SBB open data](https://data.sbb.ch/page/licence): cite data.sbb.ch, refresh regularly |
 | [Wikidata commune and canton labels](https://www.wikidata.org/wiki/Property:P771) | Wikidata community | 28 December 2026 | Names in other languages | CC0 |
@@ -150,29 +150,40 @@ Terms were read on 28 December 2026: free use including publication and commerci
 
 ## Roads for simulated cars
 
-swissTLM3D has no turn bans and no speed limits, so the driving network comes from OpenStreetMap ([ADR 13](architecture/adr-013-road-network.md)). In Aargau and 15 km around it:
+swissTLM3D has no turn bans and no speed limits, so the driving network comes from OpenStreetMap ([ADR 13](architecture/adr-013-road-network.md)). For Switzerland and a 15 km strip around it:
 
 | | |
 |---|---:|
-| Roads a car may use | 19,842 km |
-| with a mapped speed limit | 51% |
-| Turn restrictions that are applied | 3,348 of 4,079 |
-| of these over a connecting road | 117 |
-| Barriers that close a road | 886 |
+| Roads a car may use | 70,543 km |
+| with a mapped speed limit | 45% |
+| Turn restrictions that are applied | 9,999 of 12,287 |
+| of these over a connecting road | 265 |
+| Barriers that close a road | 2,467 |
 
 | Left out | km |
 |---|---:|
-| Tracks | 29,469 |
-| Service roads | 8,413 |
-| Destination traffic only | 725 |
-| Access restricted | 429 |
-| Pedestrian areas | 145 |
-| Access or direction depends on the time | 73 |
-| Class not recorded, reversible, for buses only | 1 |
+| Tracks | 99,309 |
+| Service roads | 29,855 |
+| Destination traffic only | 2,135 |
+| Access restricted | 1,781 |
+| Pedestrian areas | 682 |
+| Access or direction depends on the time | 508 |
+| Reversible, for buses only, class not recorded | 17 |
 
-**Licence.** `roads.json`, `roads.bin`, `roads-*.bin`, `roads.pmtiles` and the extract in `data/fixtures` are derived from OpenStreetMap and stay under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Whoever changes and publishes them has to keep that licence. The other files do not contain OpenStreetMap data. The map names "© OpenStreetMap contributors" whenever cars or their roads are shown. Terms were read on 28 December 2026, at [openstreetmap.org/copyright](https://www.openstreetmap.org/copyright) and Geofabrik.
+**Licence.** Everything in the folder `full` of the published data and the extract in `data/fixtures` are derived from OpenStreetMap and stay under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Whoever changes and publishes them has to keep that licence. The other files do not contain OpenStreetMap data. The map names "© OpenStreetMap contributors" whenever cars or their roads are shown. Terms were read on 28 December 2026, at [openstreetmap.org/copyright](https://www.openstreetmap.org/copyright) and Geofabrik.
 
 The extract is 519 MB, is only read by the build and is not in the repository. The one of 1 January stays available for good.
+
+### Figures about cars
+
+| Source | Publisher | Edition | Used for | Terms |
+|---|---|---|---|---|
+| [Drives and distance at the wheel](https://www.bfs.admin.ch/asset/en/24267703) | Federal Statistical Office and Federal Office for Spatial Development | Mobility survey 2021 | How often who drives, by purpose, age, region and kind of commune | [OPEN BY](https://statistik.admin.ch/de/nutzungsbedingungen) |
+| [Registered passenger cars](https://statistik.admin.ch/de/asset/36410727) | Federal Statistical Office and Federal Roads Office | 30 September 2025 | Private cars per commune | OPEN BY |
+| [Communes by degree of urbanisation and region](https://www.agvchapp.bfs.admin.ch/) | Federal Statistical Office | 1 January 2026 | Groups of the survey | OPEN BY |
+| [Automatic road traffic counts](https://opendata.swiss/en/dataset/strassenverkehrszahlung-ubergeordnetes-netz) | Federal Roads Office | Averages of 2025 | Only to compare the result | [OPEN](https://opendata.swiss/en/terms-of-use#terms_open): open use |
+
+The survey took place during the pandemic. It counts stages, so a trip with a stop can count twice.
 
 ## What this project calculates
 
@@ -182,7 +193,7 @@ The extract is 519 MB, is only read by the build and is not in the repository. T
 - **Vehicle positions:** interpolated between planned times along a derived path, see [ADR 5](architecture/adr-005-paths.md). Never a measurement.
 - **Vehicle paths:** no source publishes them.
 - **Walks:** places, ways and positions of fictional residents on foot, see [ADR 11](architecture/adr-011-walks.md). Classified as `synthetic`.
-- **Drives:** who drives, routes, times and positions of simulated cars, see [ADR 14](architecture/adr-014-drives.md). Classified as `synthetic`. Speeds and times lost at junctions are modelled.
+- **Drives:** who drives, routes, times and positions of simulated cars, see [ADR 15](architecture/adr-015-every-car.md). Classified as `synthetic`. Speeds, times lost at junctions, capacities and jams are modelled.
 - **Density:** population divided by official area without lakes.
 - **Lake areas and road lengths:** measured on generalised geometry, therefore approximate and marked as such.
 - **Rail, tram or metro:** the source has no such field. Each operator's network gets the mode that most of its stops serve. Mixed operators are assigned as a whole; the Waldenburg railway, for example, counts as tram because BLT mainly runs trams.

@@ -6,7 +6,7 @@
 
 A car needs one-way streets, turn bans, barriers and speed limits. swissTLM3D has no turn bans and no limits, and it does not say for 370,000 of its 2.1 million pieces whether they are one-way. OpenStreetMap has all of them.
 
-[ADR 10](adr-010-streets.md) decided against OpenStreetMap for the map of streets, because its licence extends to derived databases. That still holds there. For cars there is no other source, so the licence stays where the data goes: **`roads.json`, `roads.bin`, `roads-*.bin` and `roads.pmtiles` are under the ODbL.** They hold trip numbers, but no other file holds anything of OpenStreetMap.
+[ADR 10](adr-010-streets.md) decided against OpenStreetMap for the map of streets, because its licence extends to derived databases. That still holds there. For cars there is no other source, so the licence stays where the data goes: **everything in the folder `full` is under the ODbL.** It also holds the population's day, but no file outside it holds anything of OpenStreetMap.
 
 **Edition:** 1 January 2026, the date of the borders in the atlas. Geofabrik keeps the extracts of 1 January for good; daily ones disappear after some days and monthly ones after some time.
 

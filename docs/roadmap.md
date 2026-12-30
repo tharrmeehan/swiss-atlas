@@ -36,19 +36,17 @@ Order, not dates. Each step should be useful by itself.
 
 ## Next for roads
 
-0.4.0 has a [driving network](architecture/adr-013-road-network.md) and [simulated cars](architecture/adr-014-drives.md) for Aargau. Open:
+0.5.0 simulates [every private car of the country](architecture/adr-015-every-car.md) on a [driving network](architecture/adr-013-road-network.md) from OpenStreetMap. Open:
 
-- **Comparison with traffic counts.** First it needs weighted demand, trips across the border of the region, goods and through traffic. Until then the numbers must not be compared.
-- **A share of driving** from the mobility survey by distance and purpose, in place of the random half.
-- **More cantons.** Add a `Region`; the gates decide. The network of the whole country was [measured](releases/v0.4.0.md#larger-areas), its trips were not.
-- **A plan that knows the means of transport,** with times that fit the way. Today a car waits at the destination until the plan goes on.
-- Slopes, parking, and the way between car and door.
-- Real capacities, once the demand is complete. The queue has no length on the road.
+- **What is missing on the roads:** lorries, vans, through traffic, and people who live abroad.
+- **Queues that take room** and block the roads behind them.
+- **A plan that knows the means of transport,** with times that fit the way. Today a car waits at the destination until the plan goes on, and who is late shortens the stay.
+- Passengers, slopes, parking, and the way between car and door.
 
-## 0.5.0: Journeys on scheduled services
+## 0.6.0: Journeys on scheduled services
 
 - **Start from `roads/legs.py`.** `propose` returns a car leg for a trip, or the reasons why there is none. Walks and connections need the same form: trip number, times, distance, reasons.
-- **Never count a trip twice.** `roads.bin` and `walks-*.bin` already say which trips have a way.
+- **Never count a trip twice.** `people.bin` and `walks-*.bin` already say which trips have a way.
 - Connections with changes and walking to stops. `StopIndex` knows which services leave a stop, and when. The walking network can lead to them; it has no pavements, lifts or station interiors.
 - After mode choice, store service edition, trip, service day, boarding and alighting stops in a separate assignment. Only a feasible connection can use `Evaluator.locate` for an on-board position. Keep missed connections and unassigned demand explicit.
 - Passenger counts per station to compare with.

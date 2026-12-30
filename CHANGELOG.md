@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.5.0: Every private car
+
+### Added
+
+- Every private car of Switzerland, one to one: 10,111,669 weekday drives of 3,506,282 fictional drivers in 3,042,111 cars across all 2,110 communes, on 70,543 km of OpenStreetMap roads.
+- One-to-one fictional population (model `2.0`): 4,062,988 households and 8,861,723 residents in `full/people.bin`, fetched one commune at a time on demand; `population.bin` keeps the 1-in-50 sample for map totals and colours.
+- Driver choice fitted jointly to the 2021 mobility survey by purpose, age, region, kind of commune and distance, constrained by registered private cars per commune.
+- Iterative point-queue jams across 12 rounds (3 mode-choice stages × 4 rerouting days), with **With jams** and **Free roads** side by side and road colouring by hourly use or average wait.
+- Comparison with 205 federal automatic traffic counting stations (ASTRA 2025) in the road inspector and in "How the cars are made", without fitting the model to them.
+- Worker-backed car playback in the browser with hourly shards (`cars-HH.bin`, `use-HH.bin`), `delays.bin`, `network.bin`, `people.bin` and `roads.pmtiles` under `apps/web/public/data/full/` (outside Git, under ODbL 1.0). The atlas works without that folder and says when cars are absent.
+- Four new sources: MZMV 2021 car drivers, FSO/ASTRA registered passenger cars (2025), FSO commune typology (2026) and ASTRA automatic traffic counts (2025).
+
+### Changed
+
+- Replaced the Aargau-only pilot and made-up Baregg tunnel limit of 0.4.0 with nationwide one-to-one cars and road capacities derived from lanes and traffic signals.
+- Roads are coloured by simulated cars per hour and direction (or by average wait in jams), instead of 15-minute counts.
+
+### Known limits
+
+- Missing from the roads: lorries, vans, taxis, foreign cars, cross-border commuters, through traffic, tours to unnamed communes or abroad, passengers, parking, slopes and weather.
+- Waiting cars take no physical space (point queues), so jams do not spill back into upstream roads. Six urban bottlenecks hit the 100-minute published delay cap.
+- Only the model weekday. On weekends and holidays nobody drives, and the app says so.
+- `apps/web/public/data/full/` (307 MB) is not committed to Git and must be built locally with `pnpm data:build`.
+
 ## 0.4.0: Roads
 
 ### Added

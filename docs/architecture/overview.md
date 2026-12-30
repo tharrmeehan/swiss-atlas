@@ -50,9 +50,7 @@ flowchart LR
 | `streets.pmtiles` | All mapped streets and paths | Visible tiles only, from zoom 11 |
 | `walks.json` | Communes with walks, outcomes, rules and network figures | With the population view |
 | `walks-*.bin` | Ways of the walks in one commune | When the commune is in view or one of its residents is selected |
-| `roads.json`, `roads.bin` | Roads, outcome of every trip and drives of the region with simulated cars | When the roads are opened, or a resident of the region |
-| `roads-*.bin` | Routes, two hours each | When the clock gets near |
-| `roads.pmtiles` | Roads a simulated car may use | Visible tiles only, with the roads open |
+| `full/` | Every simulated car and everybody's day, see [Roads and simulated cars](roads.md#files). Not in Git | When the roads are opened |
 | `fallback.geojson` | Simplified cantons and large lakes | Only when tiles fail |
 
 The contracts are defined twice, in `pipelines/geo/src/atlas_geo/contracts.py` and `apps/web/src/domain/contracts.ts`. Tests on both sides read the published files, so the two cannot drift apart unnoticed.
@@ -78,7 +76,7 @@ One module per source under `adapters/` translates source fields into plain colu
 
 **Streets and walks.** `streets.py` prepares the street layer. `walking/` checks a network for a few communes and finds ways for trips that fit on foot. See [Streets, paths and walks](spatial-environment.md).
 
-**Roads and drives.** `roads/` builds a driving network from OpenStreetMap for one region and lets part of the population drive its tours. See [Roads and simulated cars](roads.md).
+**Roads and drives.** `roads/` builds a driving network from OpenStreetMap, decides which tours of the population are driven, and simulates a day with all of these cars. See [Roads and simulated cars](roads.md).
 
 **Failure.** A build writes to a staging folder and replaces the published files only at the end.
 
@@ -129,3 +127,4 @@ One module per source under `adapters/` translates source fields into plain colu
 - [ADR 12: Published colours of lines](adr-012-line-colours.md)
 - [ADR 13: A driving network from OpenStreetMap](adr-013-road-network.md)
 - [ADR 14: Drives are trips of the population](adr-014-drives.md)
+- [ADR 15: Every car of the country](adr-015-every-car.md)
