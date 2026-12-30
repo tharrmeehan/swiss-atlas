@@ -567,6 +567,90 @@
       "sha256": "46006b44c15242ae8ed190db6745693313f61884e6dd691b8534f055973b33e3"
     },
     {
+      "id": "mzmv.car-drivers",
+      "title": "Drives and distance at the wheel by age, region and purpose (mobility survey 2021)",
+      "publisher": "Federal Statistical Office FSO and Federal Office for Spatial Development ARE",
+      "sourceUrl": "https://www.bfs.admin.ch/asset/en/24267703",
+      "license": "opendata.swiss OPEN BY (FSO): open use, source must be provided",
+      "licenseUrl": "https://statistik.admin.ch/de/nutzungsbedingungen",
+      "attribution": "FSO, ARE",
+      "classification": "official",
+      "version": "2021",
+      "referenceDate": "2021-12-31",
+      "retrievedAt": "2026-12-29",
+      "sourceCrs": null,
+      "coverage": "Residents aged 6 and over, whole country, trips in Switzerland",
+      "limitations": [
+        "Counts stages, so a trip with a stop can count twice.",
+        "Every group is published on its own, not combined with the others. Only the purposes are given for weekdays.",
+        "The survey took place during the pandemic.",
+        "The vendored copy keeps only the figures used here. `atlas-geo snapshot-statistics` cuts it from the official table."
+      ],
+      "sha256": "f1f0e29d0be959df816e54f2da358ace1d1aeb24b5a2bae2fba0b074507b31df"
+    },
+    {
+      "id": "bfs.cars",
+      "title": "Registered passenger cars by commune and holder, 30 September 2025",
+      "publisher": "Federal Statistical Office FSO and Federal Roads Office FEDRO",
+      "sourceUrl": "https://statistik.admin.ch/de/asset/36410727",
+      "license": "opendata.swiss OPEN BY (FSO): open use, source must be provided",
+      "licenseUrl": "https://statistik.admin.ch/de/nutzungsbedingungen",
+      "attribution": "FSO, FEDRO",
+      "classification": "official",
+      "version": "2025",
+      "referenceDate": "2025-09-30",
+      "retrievedAt": "2026-12-29",
+      "sourceCrs": null,
+      "coverage": "All communes, by address of the holder or of the vehicle",
+      "limitations": [
+        "Cars of companies stand where the company is registered, which says little about where they are used.",
+        "How the cars spread over households is not published.",
+        "The vendored copy keeps only the figures used here. `atlas-geo snapshot-statistics` cuts it from the official table."
+      ],
+      "sha256": "75889cb00a82ba3427dc6ce9a7f3fe2a60aa235b59eac9712b84fd78e61b62d4"
+    },
+    {
+      "id": "bfs.commune-types",
+      "title": "Communes by degree of urbanisation and region",
+      "publisher": "Federal Statistical Office FSO",
+      "sourceUrl": "https://www.agvchapp.bfs.admin.ch/",
+      "license": "opendata.swiss OPEN BY (FSO): open use, source must be provided",
+      "licenseUrl": "https://statistik.admin.ch/de/nutzungsbedingungen",
+      "attribution": "FSO",
+      "classification": "official",
+      "version": "2026-01-01",
+      "referenceDate": "2026-01-01",
+      "retrievedAt": "2026-12-29",
+      "sourceCrs": null,
+      "coverage": "All communes",
+      "limitations": [
+        "The classes are those of 2020. The mobility survey of 2021 used those of 2012.",
+        "The vendored copy keeps only the figures used here. `atlas-geo snapshot-statistics` cuts it from the official table."
+      ],
+      "sha256": "bd91a9f7fbf2f627d31ed75aec63893b0818f3c27e0ff1d117a09d6a971d3e85"
+    },
+    {
+      "id": "astra.traffic-counts",
+      "title": "Automatic road traffic counts, yearly averages 2025",
+      "publisher": "Federal Roads Office FEDRO",
+      "sourceUrl": "https://opendata.swiss/en/dataset/strassenverkehrszahlung-ubergeordnetes-netz",
+      "license": "opendata.swiss OPEN: open use",
+      "licenseUrl": "https://opendata.swiss/en/terms-of-use#terms_open",
+      "attribution": "Federal Roads Office FEDRO",
+      "classification": "official",
+      "version": "2025",
+      "referenceDate": "2025-12-31",
+      "retrievedAt": "2026-12-29",
+      "sourceCrs": null,
+      "coverage": "231 stations on national and main roads, both directions together",
+      "limitations": [
+        "Counts all motor vehicles, also lorries, foreign cars and through traffic, which the model does not have.",
+        "Only used to compare, never to correct a result.",
+        "The vendored copy keeps only the figures used here. `atlas-geo snapshot-statistics` cuts it from the official table."
+      ],
+      "sha256": "7247eb9ab506d1d992b5107302425635a52f53a7165085b77625cc233c967410"
+    },
+    {
       "id": "osm.switzerland",
       "title": "OpenStreetMap, extract for Switzerland",
       "publisher": "OpenStreetMap contributors, extract by Geofabrik GmbH",
@@ -579,11 +663,11 @@
       "referenceDate": "2026-01-01",
       "retrievedAt": "2026-12-28",
       "sourceCrs": "EPSG:4326",
-      "coverage": "Switzerland, Liechtenstein and a strip of the neighbouring countries. Used for roads in canton Aargau and 15 km around it",
+      "coverage": "Switzerland, Liechtenstein and a strip of the neighbouring countries",
       "limitations": [
         "Mapped by volunteers. Rules, limits and closures can be missing or out of date.",
         "About half of the length of the roads used has a mapped speed limit.",
-        "The files roads.json, roads.bin, roads-*.bin and roads.pmtiles are derived from it and stay under the ODbL."
+        "Everything in the folder `full` of the published data is derived from it and stays under the ODbL."
       ],
       "sha256": "224a4431a372160f8558e0b68430f1d64eb90f542871e7a9b52f89c5ca026332"
     }
@@ -814,22 +898,6 @@
         "Large roads from zoom 11, streets from 12, tracks and paths from 13",
         "Shown wherever mapped; whether a walk may use a line is decided separately"
       ]
-    },
-    {
-      "id": "car_road",
-      "tileset": "roads",
-      "geometry": "line",
-      "featureCount": 45521,
-      "datasetIds": [
-        "osm.switzerland"
-      ],
-      "minZoom": 8,
-      "maxZoom": 13,
-      "transformations": [
-        "Only roads a simulated car may use, inside the region and where routes leave it",
-        "Cut at junctions, signals and barriers",
-        "The number of a line is its row in roads.bin"
-      ]
     }
   ],
   "artifacts": [
@@ -872,98 +940,14 @@
     {
       "path": "population.bin",
       "format": "columns",
-      "sizeBytes": 1998277,
-      "sha256": "0896427e0ad0a0c9710e1fbb32c88d1df185c73e1337c84c6baba162fb1a37b6"
+      "sizeBytes": 2029988,
+      "sha256": "6ebc3c4ac8c1ca65fb7658d64553cd5ddb06e45d71251a915d4a8a6604f58c7c"
     },
     {
       "path": "population.json",
       "format": "json",
-      "sizeBytes": 15522,
-      "sha256": "e16f2f5eef86c0b7e0f15c26d27c8872da370fd63fd572644f07553474a505af"
-    },
-    {
-      "path": "roads-02.bin",
-      "format": "columns",
-      "sizeBytes": 969,
-      "sha256": "cac83da3a7f2a8e53a513557cd2cfdb5ab78e18cc70c939f189bd1a69f948509"
-    },
-    {
-      "path": "roads-04.bin",
-      "format": "columns",
-      "sizeBytes": 18589,
-      "sha256": "63c1e3d9f94bc943b1cae2598e52febd091de2758c0e859d82222604b71444dc"
-    },
-    {
-      "path": "roads-06.bin",
-      "format": "columns",
-      "sizeBytes": 63790,
-      "sha256": "96011d1a0f8765983689adcdfb560c76bd958bcf7a149f797b2407622ed493eb"
-    },
-    {
-      "path": "roads-08.bin",
-      "format": "columns",
-      "sizeBytes": 74070,
-      "sha256": "4ac858f4566226bb5f1bd5dd6ad2d8896dc275dd8146d6355b6597a96667deb1"
-    },
-    {
-      "path": "roads-10.bin",
-      "format": "columns",
-      "sizeBytes": 79873,
-      "sha256": "a291848d255b1778b261e0b86205fc91cb6db520a0875f307a9c32b463e70512"
-    },
-    {
-      "path": "roads-12.bin",
-      "format": "columns",
-      "sizeBytes": 94090,
-      "sha256": "548a3b71668f49bea1d4d26f1d50931e0cc299ebfbd1a7ddefa6fa828f7f2b4d"
-    },
-    {
-      "path": "roads-14.bin",
-      "format": "columns",
-      "sizeBytes": 89813,
-      "sha256": "66a61e358ebc4f0027fd47a96cab5c06d0aa68dbfb9c177f3e17478e38bcd574"
-    },
-    {
-      "path": "roads-16.bin",
-      "format": "columns",
-      "sizeBytes": 110832,
-      "sha256": "88ed8704e0776516e410567b36e82534a370aa8711d1c19dcffe260c38a79c87"
-    },
-    {
-      "path": "roads-18.bin",
-      "format": "columns",
-      "sizeBytes": 97998,
-      "sha256": "8a47388f74f55833620b63035fefcfb2d4a92cb9326ca71c5fdbc5734e5ac4b4"
-    },
-    {
-      "path": "roads-20.bin",
-      "format": "columns",
-      "sizeBytes": 65240,
-      "sha256": "38ecb9c3f8a7d75d1f81bacee437003e1590ee1e7401d7f26a25595d8d792e40"
-    },
-    {
-      "path": "roads-22.bin",
-      "format": "columns",
-      "sizeBytes": 28787,
-      "sha256": "b5a0ca1140d7bc45ff96a7769cc83de76495880696a16f78ba84162e92789b1d"
-    },
-    {
-      "path": "roads.bin",
-      "format": "columns",
-      "sizeBytes": 1170832,
-      "sha256": "5b47a4424a698b8071227dd09c4d24c7113afbdb06a367d36f04bfb5ace0ba6e"
-    },
-    {
-      "path": "roads.json",
-      "format": "json",
-      "sizeBytes": 6983,
-      "sha256": "bc467036a680c471387398c6098bb2ebc1edd3ddab060dc1adc285c5d9552965"
-    },
-    {
-      "path": "roads.pmtiles",
-      "format": "pmtiles",
-      "sizeBytes": 2064914,
-      "sha256": "c63b3d1b4a17e9e8fd4204f6644d7f807cf97da0f68be64496b5dd2584645d0f"
+      "sizeBytes": 15725,
+      "sha256": "be0b58746b24d627cef5fdb73dfa0ca202c16e1070de67f901288a16515c8c23"
     },
     {
       "path": "streets.pmtiles",
@@ -1010,32 +994,32 @@
     {
       "path": "walks-230.bin",
       "format": "columns",
-      "sizeBytes": 115421,
-      "sha256": "dbc62f95d6e973e3071793c993ab70e2147bc93aab39dfb95a2d29f66832622e"
+      "sizeBytes": 119597,
+      "sha256": "d78d06371edf5411f03705c27fc2f6f13f33504b3df18d17fa79879b799ad7a5"
     },
     {
       "path": "walks-261.bin",
       "format": "columns",
-      "sizeBytes": 382991,
-      "sha256": "c1a1f64c8b7106f0979e332257fc4f8b882f75f3da9ba25b2a4d4e897b5bc2bd"
+      "sizeBytes": 364712,
+      "sha256": "0df0dccfcef8f754e96df8cc4b49e7a2edccf87583eb86d78dcd9866c9b54892"
     },
     {
       "path": "walks-4021.bin",
       "format": "columns",
-      "sizeBytes": 25047,
-      "sha256": "cf85038e20ef3f15084fc407e0ab65305c5d8c77f5e884f2928ef31fac375914"
+      "sizeBytes": 21234,
+      "sha256": "df6ded4c4583a92cdb8c75807385d97fd32664707b69cbb56bbb58ca84e0e335"
     },
     {
       "path": "walks-6300.bin",
       "format": "columns",
-      "sizeBytes": 12719,
-      "sha256": "9c21ec34c72ed5c62379c3b5c9ac262d176145a1335153ff49b47c5b955bdd26"
+      "sizeBytes": 14045,
+      "sha256": "6f0c896923cd5d5658ba222bb0a68fe2b895d4401de435de54ae9333cb048e6f"
     },
     {
       "path": "walks.json",
       "format": "json",
-      "sizeBytes": 5838,
-      "sha256": "8a1921ba0e1b544dc00664143473b6d5b98dd46d0d625fdcc98059277e75092a"
+      "sizeBytes": 5835,
+      "sha256": "12c50d5560ee957166718cbd64949dfcb6a0bbfe4c136d3ac2e76a4f05e979b5"
     }
   ]
 }

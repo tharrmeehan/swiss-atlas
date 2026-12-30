@@ -121,7 +121,7 @@
       "passed": true
     },
     {
-      "detail": "81.0% go",
+      "detail": "81.1% go",
       "name": "commuters can make the work trips of the survey",
       "passed": true
     },
@@ -131,47 +131,47 @@
       "passed": true
     },
     {
-      "detail": "8861256 against 8861257, largest difference in one commune 0.9",
+      "detail": "8861723 against 8861257, largest difference in one commune 11.0",
       "name": "weighted residents match the published total",
       "passed": true
     },
     {
-      "detail": "largest difference 0.05% of all residents",
+      "detail": "largest difference 0.00% of all residents",
       "name": "age classes match the published ones",
       "passed": true
     },
     {
-      "detail": "3692223 against 3690399",
+      "detail": "3691417 against 3689566",
       "name": "commuters match the survey",
       "passed": true
     },
     {
-      "detail": "746607 against 746557",
+      "detail": "746408 against 746411",
       "name": "students match the survey",
       "passed": true
     },
     {
-      "detail": "0.783 against 0.778 per person",
+      "detail": "0.784 against 0.778 per person",
       "name": "trips for work match the survey",
       "passed": true
     },
     {
-      "detail": "1.042 against 1.049 per person",
+      "detail": "1.036 against 1.049 per person",
       "name": "trips for errand match the survey",
       "passed": true
     },
     {
-      "detail": "0.851 against 0.870 per person",
+      "detail": "0.850 against 0.870 per person",
       "name": "trips for leisure match the survey",
       "passed": true
     },
     {
-      "detail": "569430 trips",
+      "detail": "26336771 trips",
       "name": "days are in order, without overlaps",
       "passed": true
     },
     {
-      "detail": "161305 people with trips",
+      "detail": "7470975 people with trips",
       "name": "everybody ends the day at home",
       "passed": true
     },
@@ -186,8 +186,13 @@
       "passed": true
     },
     {
-      "detail": "83929",
+      "detail": "4062988",
       "name": "no household consists of children only",
+      "passed": true
+    },
+    {
+      "detail": "1.0",
+      "name": "the sample stands for everybody",
       "passed": true
     },
     {
@@ -201,12 +206,12 @@
       "passed": true
     },
     {
-      "detail": "610 of 610 trips",
+      "detail": "679 of 679 trips",
       "name": "every local trip of Baden has one outcome",
       "passed": true
     },
     {
-      "detail": "104 walks",
+      "detail": "95 walks",
       "name": "somebody walks in Baden",
       "passed": true
     },
@@ -221,12 +226,12 @@
       "passed": true
     },
     {
-      "detail": "4611 of 4611 trips",
+      "detail": "4884 of 4884 trips",
       "name": "every local trip of Winterthur has one outcome",
       "passed": true
     },
     {
-      "detail": "551 walks",
+      "detail": "593 walks",
       "name": "somebody walks in Winterthur",
       "passed": true
     },
@@ -241,12 +246,12 @@
       "passed": true
     },
     {
-      "detail": "20333 of 20333 trips",
+      "detail": "20296 of 20296 trips",
       "name": "every local trip of Zürich has one outcome",
       "passed": true
     },
     {
-      "detail": "2044 walks",
+      "detail": "1856 walks",
       "name": "somebody walks in Zürich",
       "passed": true
     },
@@ -261,53 +266,138 @@
       "passed": true
     },
     {
-      "detail": "365 of 365 trips",
+      "detail": "398 of 398 trips",
       "name": "every local trip of Zermatt has one outcome",
       "passed": true
     },
     {
-      "detail": "127 walks",
+      "detail": "138 walks",
       "name": "somebody walks in Zermatt",
       "passed": true
     },
     {
-      "detail": "97.90% of 3535.4 km, 95% needed",
+      "detail": "97.97% of 47845.7 km, 95% needed",
       "name": "roads among buildings are joined to the rest, both ways",
       "passed": true
     },
     {
-      "detail": "45923 of 45923 trips",
-      "name": "every trip of the region has one outcome",
+      "detail": "0.000% without one",
+      "name": "drives have a permitted route",
       "passed": true
     },
     {
-      "detail": "7.77%, at most 10%",
-      "name": "few trips that want a car have no usable route",
-      "passed": true
-    },
-    {
-      "detail": "9085 journeys",
+      "detail": "10111669 drives",
       "name": "somebody drives",
       "passed": true
     },
     {
-      "detail": "0 jumps",
-      "name": "every car starts where it was left and ends the day at home",
+      "detail": "3657289 against 3600272",
+      "name": "drives by purpose work match the survey",
       "passed": true
     },
     {
-      "detail": "0 overlaps",
-      "name": "no car is used twice at once",
+      "detail": "121502 against 119452",
+      "name": "drives by purpose education match the survey",
       "passed": true
     },
     {
-      "detail": "3380 cars",
-      "name": "cars stay in their household",
+      "detail": "4223774 against 4382976",
+      "name": "drives by purpose errand match the survey",
       "passed": true
     },
     {
-      "detail": "0 late",
-      "name": "nobody arrives after the plan",
+      "detail": "2109104 against 2072454",
+      "name": "drives by purpose leisure match the survey",
+      "passed": true
+    },
+    {
+      "detail": "706995 against 711208",
+      "name": "drives by age 1 match the survey",
+      "passed": true
+    },
+    {
+      "detail": "1848014 against 1858255",
+      "name": "drives by age 2 match the survey",
+      "passed": true
+    },
+    {
+      "detail": "2026895 against 2038280",
+      "name": "drives by age 3 match the survey",
+      "passed": true
+    },
+    {
+      "detail": "1970168 against 1981171",
+      "name": "drives by age 4 match the survey",
+      "passed": true
+    },
+    {
+      "detail": "2013889 against 2025179",
+      "name": "drives by age 5 match the survey",
+      "passed": true
+    },
+    {
+      "detail": "918432 against 927377",
+      "name": "drives by age 6 match the survey",
+      "passed": true
+    },
+    {
+      "detail": "503836 against 508977",
+      "name": "drives by age 7 match the survey",
+      "passed": true
+    },
+    {
+      "detail": "123440 against 124707",
+      "name": "drives by age 8 match the survey",
+      "passed": true
+    },
+    {
+      "detail": "5730120 against 5769849",
+      "name": "drives by commune urban match the survey",
+      "passed": true
+    },
+    {
+      "detail": "2578835 against 2593358",
+      "name": "drives by commune intermediate match the survey",
+      "passed": true
+    },
+    {
+      "detail": "1802714 against 1811947",
+      "name": "drives by commune rural match the survey",
+      "passed": true
+    },
+    {
+      "detail": "2038153 against 2051222",
+      "name": "drives by region 1 match the survey",
+      "passed": true
+    },
+    {
+      "detail": "2371147 against 2386757",
+      "name": "drives by region 2 match the survey",
+      "passed": true
+    },
+    {
+      "detail": "1278424 against 1285877",
+      "name": "drives by region 3 match the survey",
+      "passed": true
+    },
+    {
+      "detail": "1426091 against 1434207",
+      "name": "drives by region 4 match the survey",
+      "passed": true
+    },
+    {
+      "detail": "1508966 against 1518843",
+      "name": "drives by region 5 match the survey",
+      "passed": true
+    },
+    {
+      "detail": "1029781 against 1036165",
+      "name": "drives by region 6 match the survey",
+      "passed": true
+    },
+    {
+      "detail": "459107 against 462084",
+      "name": "drives by region 7 match the survey",
       "passed": true
     },
     {
@@ -316,8 +406,33 @@
       "passed": true
     },
     {
-      "detail": "0 late, 0 later departures",
-      "name": "cars that wait at the Baregg tunnel still arrive by the plan",
+      "detail": "",
+      "name": "routes join the ends of their trips",
+      "passed": true
+    },
+    {
+      "detail": "0 overlaps",
+      "name": "no car drives twice at once",
+      "passed": true
+    },
+    {
+      "detail": "0 jumps",
+      "name": "cars start where they were left",
+      "passed": true
+    },
+    {
+      "detail": "0 overlaps",
+      "name": "nobody drives twice at once",
+      "passed": true
+    },
+    {
+      "detail": "",
+      "name": "no household drives more cars than it has",
+      "passed": true
+    },
+    {
+      "detail": "0 early",
+      "name": "nobody leaves before the plan",
       "passed": true
     },
     {
@@ -431,38 +546,43 @@
     },
     "population": {
       "children_replaced_by_adults": 0,
-      "effective_household_records": 81717,
-      "household_records": 83929,
-      "largest_weight": 79.83,
-      "median_weight": 49.99,
-      "resident_records": 191334,
-      "smallest_weight": 0.86
+      "effective_household_records": 4062988,
+      "household_records": 4062988,
+      "largest_weight": 1.0,
+      "median_weight": 1.0,
+      "resident_records": 8861723,
+      "smallest_weight": 1.0
     },
     "population_destinations": {
       "distance_decay_per_km education 16-20": 0.1083,
-      "distance_decay_per_km education 21+": 0.0632,
+      "distance_decay_per_km education 21+": 0.0629,
       "distance_decay_per_km errand": 0.2158,
       "distance_decay_per_km leisure": 0.1449
     },
     "population_fit": {
-      "largest_commune_difference_people": 0.9,
-      "largest_commune_difference_share": 0.0001
+      "largest_commune_difference_people": 11.0,
+      "largest_commune_difference_share": 0.3438
     },
     "population_rhythm": {
-      "chance_of_further_outing": 0.4813,
-      "commuters_at_work": 0.8102,
+      "chance_of_further_outing": 0.4815,
+      "commuters_at_work": 0.8105,
       "leisure_share_of_outings": 0.3951,
-      "residents_aged_6_and_over": 8353666
+      "residents_aged_6_and_over": 8353299
     },
     "population_roles": {
-      "commuter": 3427180,
-      "not_working": 2449543,
-      "other_worker": 905196,
-      "pupil": 1002637,
-      "student": 481565,
+      "commuter": 3426222,
+      "not_working": 2449576,
+      "other_worker": 904576,
+      "pupil": 1004269,
+      "student": 481213,
       "workers_without_commute_counted_as_students": 0,
-      "working_student": 265042,
-      "young_child": 330093
+      "working_student": 265195,
+      "young_child": 330672
+    },
+    "population_sample": {
+      "household_records": 83929,
+      "resident_records": 191485,
+      "trips": 567718
     },
     "population_targets": {
       "communes_renumbered": 148,
@@ -474,8 +594,8 @@
       "suppressed_joint_cells": 14121
     },
     "population_trips": {
-      "outings_without_room": 602,
-      "trips": 569430
+      "outings_without_room": 26312,
+      "trips": 26336771
     },
     "population_work_flows": {
       "employees": 4279437,
@@ -514,69 +634,81 @@
       "merged_features": 307,
       "source": 66298
     },
-    "road_bottleneck": {
-      "journeys_through": 287,
-      "journeys_waiting": 48,
-      "total_wait_s": 3074
+    "road_counts": {
+      "correlation": 0.838,
+      "evening_ratio": 0.783,
+      "median_ratio": 0.644,
+      "morning_ratio": 0.744,
+      "published": 231,
+      "ratio_25": 0.444,
+      "ratio_75": 0.864,
+      "stations": 205,
+      "total_ratio": 0.699
     },
-    "road_drives": {
-      "car_in_use": 919,
-      "cars": 3380,
-      "driving": 9085,
-      "edge_of_extract": 0,
-      "leaves_area": 14106,
-      "no_anchor": 0,
-      "not_eligible": 9762,
-      "not_selected": 10692,
-      "on_foot": 104,
-      "routes_distinct_pairs": 10994,
-      "segments_published": 45521,
-      "segments_used": 29263,
-      "too_late": 765,
-      "too_near": 411,
-      "traversals": 838193,
-      "unreachable": 0,
-      "walks_today": 79
+    "road_day": {
+      "segments_published": 518014,
+      "segments_used": 498009,
+      "traversals": 1130029635,
+      "vehicle_km": 143549470
+    },
+    "road_drivers": {
+      "cars": 4169886,
+      "cars_driven": 3042111,
+      "drivers": 3506282,
+      "drives": 10111669,
+      "households_with_a_car": 0.7544,
+      "households_with_two_cars": 0.2517,
+      "reach_km": [
+        3.0,
+        200.0,
+        11.72,
+        57.78,
+        200.0
+      ],
+      "tours": 13008509,
+      "tours_driven": 4964537,
+      "tours_that_could_be_driven": 8328799,
+      "trips": 26336771
     },
     "road_network": {
-      "blocking_points": 886,
-      "connected_share": 0.9764,
-      "directed_edges": 312550,
+      "blocking_points": 2467,
+      "connected_share": 0.977,
+      "directed_edges": 964641,
       "excluded_km": {
-        "access restricted": 428.8,
-        "class not recorded": 0.2,
-        "depends on time": 73.4,
-        "destination traffic only": 724.7,
-        "direction changes": 0.4,
-        "for buses only": 0.4,
-        "pedestrian area": 144.8,
-        "service road": 8413.1,
-        "track": 29469.2
+        "access restricted": 1781.2,
+        "class not recorded": 1.0,
+        "depends on time": 507.7,
+        "destination traffic only": 2135.2,
+        "direction changes": 11.4,
+        "for buses only": 5.0,
+        "pedestrian area": 682.0,
+        "service road": 29854.6,
+        "track": 99309.0
       },
-      "length_km": 19842.0,
-      "limit_share": 0.5109,
-      "nodes": 147101,
-      "one_way_segments": 26102,
-      "segments": 169326,
-      "states": 338776,
-      "transitions": 498399,
+      "length_km": 70543.2,
+      "limit_share": 0.4513,
+      "nodes": 454097,
+      "one_way_segments": 79196,
+      "segments": 521919,
+      "states": 1044125,
+      "transitions": 1526755,
       "turn_rules": {
-        "applied": 3348,
-        "incomplete": 18,
-        "not_for_cars": 41,
-        "over_a_connecting_way": 117,
-        "taken_as_permanent": 3,
-        "without_effect": 672
+        "applied": 9999,
+        "incomplete": 84,
+        "not_for_cars": 69,
+        "over_a_connecting_way": 265,
+        "taken_as_permanent": 4,
+        "without_effect": 2135
       },
-      "ways": 124729
+      "ways": 384410
     },
     "road_places": {
-      "buildings": 317791,
-      "buildings_without_street": 28965,
-      "built_up_km": 3535.4,
-      "communes_without_street": 0,
-      "connected_share_built_up": 0.979,
-      "streets": 26365
+      "buildings": 3623548,
+      "buildings_without_street": 593851,
+      "built_up_km": 47845.7,
+      "communes_without_street": 7,
+      "connected_share_built_up": 0.9797,
+      "streets": 292830
     },
     "stop": {
       "dropped_not_a_passenger_stop": 1689,
@@ -869,12 +1001,12 @@
       "parts": 77,
       "school_grounds": 104,
       "school_grounds_without_level": 0,
-      "too_far": 3765,
+      "too_far": 3980,
       "too_few_buildings": 569,
-      "too_near": 295,
+      "too_near": 311,
       "usable": 5785,
-      "walked": 551,
-      "ways": 263
+      "walked": 593,
+      "ways": 284
     },
     "walk_261": {
       "broken_lines": 0,
@@ -898,12 +1030,12 @@
       "parts": 146,
       "school_grounds": 334,
       "school_grounds_without_level": 0,
-      "too_far": 17401,
+      "too_far": 17625,
       "too_few_buildings": 894,
-      "too_near": 888,
+      "too_near": 815,
       "usable": 17964,
-      "walked": 2044,
-      "ways": 993
+      "walked": 1856,
+      "ways": 905
     },
     "walk_4021": {
       "broken_lines": 0,
@@ -927,12 +1059,12 @@
       "parts": 28,
       "school_grounds": 18,
       "school_grounds_without_level": 0,
-      "too_far": 397,
+      "too_far": 493,
       "too_few_buildings": 122,
-      "too_near": 109,
+      "too_near": 91,
       "usable": 2469,
-      "walked": 104,
-      "ways": 47
+      "walked": 95,
+      "ways": 44
     },
     "walk_6300": {
       "broken_lines": 0,
@@ -948,7 +1080,7 @@
       "largest_height_gap_m": 0.0,
       "length_km": 272.1,
       "lines": 2044,
-      "no_place": 14,
+      "no_place": 12,
       "nodes": 1782,
       "not_connected": 373,
       "on_closed_ground": 7,
@@ -956,12 +1088,12 @@
       "parts": 124,
       "school_grounds": 3,
       "school_grounds_without_level": 0,
-      "too_far": 80,
+      "too_far": 82,
       "too_few_buildings": 11,
-      "too_near": 144,
+      "too_near": 166,
       "usable": 476,
-      "walked": 127,
-      "ways": 57
+      "walked": 138,
+      "ways": 61
     }
   }
 }
