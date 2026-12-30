@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 
-export type View = "map" | "population" | "roads";
+export type View = "map" | "population" | "roads" | "scenarios";
 
 const VIEWS: readonly (readonly [View, string])[] = [
   ["map", "Map"],
   ["population", "Population"],
   ["roads", "Roads"],
+  ["scenarios", "Scenarios"],
 ];
 
 type Props = {
@@ -16,9 +17,16 @@ type Props = {
   children: ReactNode;
 };
 
-/** The panel below the search: layers of the atlas, fictional population, or simulated cars. */
+/** The panel below the search: layers of the atlas, population, cars or Scenario Lab. */
 export function SidePanel({ view, open, onOpenChange, onView, children }: Props) {
-  const label = view === "map" ? "Map layers" : view === "population" ? "Population" : "Roads";
+  const label =
+    view === "map"
+      ? "Map layers"
+      : view === "population"
+        ? "Population"
+        : view === "roads"
+          ? "Roads"
+          : "Scenario Lab";
   return (
     <section className="layers" aria-label={label} data-open={open}>
       <button

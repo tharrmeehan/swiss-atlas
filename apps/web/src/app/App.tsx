@@ -43,6 +43,9 @@ import { RoadDetails, RoadTitle } from "../features/roads/ui/RoadDetails";
 import { RoadsDialog } from "../features/roads/ui/RoadsDialog";
 import { CarCurve, RoadsPanel } from "../features/roads/ui/RoadsPanel";
 import { useRoads } from "../features/roads/ui/useRoads";
+import { formatTripInstanceId } from "../features/scenarios/engine/schema";
+import { RiderDetails } from "../features/scenarios/ui/RiderDetails";
+import { ScenarioPanel } from "../features/scenarios/ui/ScenarioPanel";
 import { SearchBox } from "../features/search/SearchBox";
 import { WALKER_ZOOM, Walks } from "../features/walking/model";
 import { walkFeatures, wayBounds } from "../features/walking/rendering/way";
@@ -50,12 +53,20 @@ import { useWalks } from "../features/walking/ui/useWalks";
 import { WalkCoverage } from "../features/walking/ui/WalkCoverage";
 import { WalkerPanel } from "../features/walking/ui/WalkerPanel";
 import { WalkSection } from "../features/walking/ui/WalkSection";
-import { defaultPopulation, defaultRoads, reducer, shownLayers, type AppState } from "./state";
+import {
+  defaultPopulation,
+  defaultRoads,
+  defaultScenarios,
+  reducer,
+  shownLayers,
+  type AppState,
+} from "./state";
 import { initialTheme, storeTheme } from "./theme";
 import { formatHash, parseHash, type Camera } from "./url";
 import { useDrives } from "./useDrives";
 import { useFlows } from "./useFlows";
 import { useResource } from "./useResource";
+import { useScenarios } from "./useScenarios";
 
 const MOBILE = "(max-width: 1000px)";
 
@@ -111,6 +122,7 @@ function initialState(): AppState {
         fromUrl.person === undefined &&
         (fromUrl.roads !== undefined || fromUrl.car !== undefined || fromUrl.road !== undefined),
     },
+    scenarios: defaultScenarios,
     mapStatus: "loading",
     failed: [],
   };
@@ -308,6 +320,12 @@ export function App() {
     selection,
     resident: selection?.kind === "car" || peopled ? resident : null,
   });
+  const scenarios = useScenarios({
+    open: state.scenarios.open,
+    playback,
+    population,
+    encoding,
+  });
   const visible = useMemo(() => shownLayers(state), [state]);
 
   const mapStyle = useMemo<MapStyleState>(
@@ -316,10 +334,10 @@ export function App() {
       visible,
       opacity: state.opacity,
       // The outline of the home commune would look like part of a way.
-      selectedId: way || drives.route ? null : selectedPlace,
+      selectedId: way || drives.route || scenarios.comparison ? null : selectedPlace,
       fallback: state.failed.includes("geography"),
-      journey: route ?? way ?? drives.route,
-      journeyColor: routeColor,
+      journey: scenarios.comparison ?? route ?? way ?? drives.route,
+      journeyColor: scenarios.comparison ? scenarios.comparisonColor : routeColor,
       population: peopled ? { measure: state.population.measure } : null,
       flows,
       roads: drives.style,
@@ -332,6 +350,8 @@ export function App() {
       state.population.measure,
       peopled,
       selectedPlace,
+      scenarios.comparison,
+      scenarios.comparisonColor,
       route,
       routeColor,
       way,
@@ -615,13 +635,16 @@ export function App() {
     if (view === "map") {
       dispatch({ type: "population", change: { open: false } });
       dispatch({ type: "roads", change: { open: false } });
+      dispatch({ type: "scenarios", change: { open: false } });
+    } else if (view === "scenarios") {
+      dispatch({ type: "scenarios", change: { open: true } });
     } else dispatch({ type: view, change: { open: true } });
     // Every view keeps the selection it can show details about.
     const { kind } = selection ?? {};
     const lost =
       (kind === "person" && view !== "population") ||
       ((kind === "car" || kind === "car_road") && view !== "roads") ||
-      (kind === "trip" && view !== "map" && !state[view].vehicles);
+      (kind === "trip" && view !== "map" && view !== "scenarios" && !state[view].vehicles);
     if (lost) select(null);
   };
   const visitCar = (driver: number) => {
@@ -659,7 +682,10 @@ export function App() {
   };
 
   // Until the index is there, a linked place has no details to show.
-  const inspecting = selection !== null && (selection.kind !== "entity" || atlas.data !== null);
+  const scenarioInspecting = state.scenarios.open && scenarios.selectedOutcome !== null;
+  const inspecting =
+    scenarioInspecting ||
+    (selection !== null && (selection.kind !== "entity" || atlas.data !== null));
   const failedTiles = state.failed.filter((name) => name !== "relief");
   return (
     <div className="app" data-inspecting={inspecting} data-map={state.mapStatus}>
@@ -722,12 +748,53 @@ export function App() {
           />
         </header>
         <SidePanel
-          view={peopled ? "population" : state.roads.open ? "roads" : "map"}
+          view={
+            state.scenarios.open
+              ? "scenarios"
+              : peopled
+                ? "population"
+                : state.roads.open
+                  ? "roads"
+                  : "map"
+          }
           open={layersOpen}
           onOpenChange={setLayersOpen}
           onView={openView}
         >
-          {state.roads.open ? (
+          {state.scenarios.open ? (
+            <ScenarioPanel
+              baseline={scenarios.baseline}
+              loading={scenarios.loading}
+              error={scenarios.error}
+              selectedServiceId={scenarios.selectedServiceId}
+              result={scenarios.result}
+              stale={scenarios.stale}
+              compareMode={scenarios.compareMode}
+              selectedDemandId={scenarios.selectedDemandId}
+              encoding={encoding}
+              onSelectService={scenarios.selectService}
+              onRun={() => {
+                scenarios.run();
+                setLayersOpen(false);
+              }}
+              onReset={() => {
+                scenarios.reset();
+              }}
+              onCompareMode={scenarios.setCompareMode}
+              onSelectOutcome={(demandId) => {
+                scenarios.selectOutcome(demandId);
+                setLayersOpen(false);
+                const found = scenarios.result?.outcomes.find(
+                  (o) => o.demand.demandId === demandId,
+                );
+                if (found?.firstDivergence) playback.seek(found.firstDivergence.timeMs);
+              }}
+              onFocusDeparture={(service) => {
+                playback.pause();
+                playback.seek(service.firstBoardMs);
+              }}
+            />
+          ) : state.roads.open ? (
             <RoadsPanel
               roads={roads}
               population={population}
@@ -837,7 +904,7 @@ export function App() {
         }
       />
 
-      {inspecting && isPlace(selection) && (
+      {inspecting && selection !== null && isPlace(selection) && (
         <Inspector
           headingRef={heading}
           selection={selection}
@@ -1012,10 +1079,53 @@ export function App() {
                 if (route) controller?.showArea(boundsOf(route), panelPadding(true));
               }}
               onSelect={visit}
+              {...(selectedTrip.mode === "rail" && manifest
+                ? {
+                    onTestCancellation: () => {
+                      const instanceId = formatTripInstanceId(
+                        manifest.feedVersion,
+                        "rail",
+                        journey.trip,
+                        journey.serviceDate,
+                      );
+                      scenarios.selectService(instanceId);
+                      openView("scenarios");
+                    },
+                  }
+                : {})}
             />
           ) : (
             <TimetableStatus playback={playback} modes={[selectedTrip.mode]} />
           )}
+        </InspectorPanel>
+      )}
+      {state.scenarios.open && scenarios.selectedOutcome && (
+        <InspectorPanel
+          label="Scenario rider comparison"
+          title={personTitle(scenarios.selectedOutcome.demand.person)}
+          headingRef={heading}
+          onClose={() => {
+            scenarios.selectOutcome(null);
+            controller?.focus();
+          }}
+        >
+          <RiderDetails
+            outcome={scenarios.selectedOutcome}
+            encoding={encoding}
+            onJumpToDivergence={(instantMs) => {
+              playback.pause();
+              playback.seek(instantMs);
+            }}
+            onShowComparison={() => {
+              if (scenarios.comparison) {
+                controller?.showArea(boundsOf(scenarios.comparison), panelPadding(true));
+              }
+            }}
+            onViewResident={(personNumber) => {
+              scenarios.selectOutcome(null);
+              visitPerson(personNumber);
+            }}
+          />
         </InspectorPanel>
       )}
 

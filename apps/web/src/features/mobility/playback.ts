@@ -92,6 +92,7 @@ export class Playback {
   #shown: ReadonlySet<TransitMode> = new Set();
   #selected: TripRef | null = null;
   #following = false;
+  #canceled: ReadonlySet<string> | null = null;
   #abort: AbortController | null = null;
   #frame = 0;
   #lastDraw = -Infinity;
@@ -260,6 +261,29 @@ export class Playback {
     this.#changed();
   }
 
+  /**
+   * Non-mutating scenario override: hides canceled `${mode}:${trip}:${day}` instances during
+   * Scenario Lab comparison without touching the underlying Timetable.
+   */
+  setCanceled(keys: ReadonlySet<string> | null): void {
+    const next = keys && keys.size > 0 ? keys : null;
+    if (this.#canceled === null && next === null) return;
+    if (
+      this.#canceled &&
+      next &&
+      this.#canceled.size === next.size &&
+      [...this.#canceled].every((key) => next.has(key))
+    ) {
+      return;
+    }
+    this.#canceled = next;
+    this.#changed();
+  }
+
+  isCanceled(mode: TransitMode, trip: number, day: number): boolean {
+    return this.#canceled?.has(`${mode}:${trip}:${day}`) ?? false;
+  }
+
   // --- questions ------------------------------------------------------------------------------
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -297,6 +321,7 @@ export class Playback {
 
   /** Current position of a trip, or `null` when it is not running or has no path here. */
   #place({ mode, trip, day }: TripRef, instant: number): Place | null {
+    if (this.isCanceled(mode, trip, day)) return null;
     const evaluator = this.#loaded.get(mode)?.evaluator;
     const { calendar } = this.#view;
     if (!evaluator || !calendar) return null;
@@ -346,7 +371,32 @@ export class Playback {
     const totals: Partial<Record<TransitMode, Totals>> = {};
     for (const [mode, { evaluator, snapshot }] of this.#loaded) {
       // Hidden modes only need new totals, and those are not needed every frame.
-      if (this.#shown.has(mode) || publish) totals[mode] = evaluator.snapshot(instant, snapshot);
+      if (this.#shown.has(mode) || publish) {
+        const count = evaluator.snapshot(instant, snapshot);
+        if (this.#canceled) {
+          let kept = 0;
+          for (let row = 0; row < snapshot.count; row++) {
+            const trip = snapshot.trip[row]!;
+            const day = snapshot.day[row]!;
+            if (this.#canceled.has(`${mode}:${trip}:${day}`)) {
+              if (snapshot.state[row] === 0) count.moving = Math.max(0, count.moving - 1);
+              else count.standing = Math.max(0, count.standing - 1);
+              continue;
+            }
+            if (kept !== row) {
+              snapshot.trip[kept] = trip;
+              snapshot.day[kept] = day;
+              snapshot.x[kept] = snapshot.x[row]!;
+              snapshot.y[kept] = snapshot.y[row]!;
+              snapshot.heading[kept] = snapshot.heading[row]!;
+              snapshot.state[kept] = snapshot.state[row]!;
+            }
+            kept++;
+          }
+          snapshot.count = kept;
+        }
+        totals[mode] = count;
+      }
     }
     const place = this.#selected && this.#place(this.#selected, instant);
     const timetable = this.#selected && this.timetable(this.#selected.mode);

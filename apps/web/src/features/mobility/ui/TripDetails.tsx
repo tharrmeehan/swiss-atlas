@@ -22,6 +22,7 @@ type Props = {
   onFollow: (on: boolean) => void;
   onShowRoute: () => void;
   onSelect: (entity: Entity) => void;
+  onTestCancellation?: () => void;
 };
 
 export function tripTitle(journey: Journey, trip: TripRef): string {
@@ -107,7 +108,17 @@ export function TripDetails(props: Props) {
         <button type="button" onClick={props.onShowRoute}>
           Show route
         </button>
+        {props.onTestCancellation && (
+          <button type="button" onClick={props.onTestCancellation}>
+            Cancel in Scenario Lab
+          </button>
+        )}
       </div>
+      {playback.isCanceled(trip.mode, trip.trip, trip.day) && (
+        <p className="remark">
+          Canceled in the active hypothetical scenario; hidden from playback in Scenario view.
+        </p>
+      )}
       {route.onRequest && (
         <p className="remark">
           This service runs only when somebody books it, so it is not drawn as a vehicle.

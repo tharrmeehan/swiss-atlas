@@ -856,11 +856,42 @@ function journeyLayers(
     type: "line",
     source: "journey",
     // Tiles know only the basic type, also for the several lines of one journey.
-    filter: ["all", ["==", ["geometry-type"], "LineString"], ["!=", ["get", "part"], "done"]],
+    filter: [
+      "all",
+      ["==", ["geometry-type"], "LineString"],
+      ["!=", ["get", "part"], "done"],
+      ["!=", ["get", "part"], "ghost"],
+    ],
     layout: { "line-join": "round", "line-cap": "round" },
     paint: { "line-color": color, "line-width": byZoom(6, 2 + extra, 13, 5 + extra) },
   });
   return [
+    // Ghost baseline route in Scenario Lab Difference view: muted dashed line.
+    {
+      id: "journey-ghost-casing",
+      type: "line",
+      source: "journey",
+      filter: ["all", ["==", ["geometry-type"], "LineString"], ["==", ["get", "part"], "ghost"]],
+      layout: { "line-join": "round" },
+      paint: {
+        "line-color": colors.halo,
+        "line-opacity": 0.75,
+        "line-width": byZoom(6, 3.6, 13, 7),
+      },
+    },
+    {
+      id: "journey-ghost",
+      type: "line",
+      source: "journey",
+      filter: ["all", ["==", ["geometry-type"], "LineString"], ["==", ["get", "part"], "ghost"]],
+      layout: { "line-join": "round" },
+      paint: {
+        "line-color": colors.rail,
+        "line-opacity": 0.85,
+        "line-width": byZoom(6, 2, 13, 4),
+        "line-dasharray": [2.5, 2],
+      },
+    },
     // Only drives say what is behind them. A dotted line, so that colour is not the only difference.
     {
       id: "journey-done",

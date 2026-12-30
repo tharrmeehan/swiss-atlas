@@ -59,6 +59,14 @@ export const defaultRoads: RoadsState = {
   walkers: false,
 };
 
+export type ScenariosState = {
+  open: boolean;
+};
+
+export const defaultScenarios: ScenariosState = {
+  open: false,
+};
+
 export type AppState = {
   theme: Theme;
   visible: Record<LayerId, boolean>;
@@ -68,6 +76,7 @@ export type AppState = {
   selection: Selection | null;
   population: PopulationState;
   roads: RoadsState;
+  scenarios: ScenariosState;
   mapStatus: MapStatus;
   /** Tile sources that failed since the last retry. */
   failed: readonly Tileset[];
@@ -81,6 +90,7 @@ export type Action =
   | { type: "reset-layers" }
   | { type: "population"; change: Partial<PopulationState> }
   | { type: "roads"; change: Partial<RoadsState> }
+  | { type: "scenarios"; change: Partial<ScenariosState> }
   | { type: "set-theme"; theme: Theme }
   | { type: "map-status"; status: MapStatus }
   | { type: "source-failed"; tileset: Tileset }
@@ -112,13 +122,28 @@ export function reducer(state: AppState, action: Action): AppState {
       return {
         ...state,
         population: { ...state.population, ...action.change },
-        ...(action.change.open ? { roads: { ...state.roads, open: false } } : {}),
+        ...(action.change.open
+          ? { roads: { ...state.roads, open: false }, scenarios: { open: false } }
+          : {}),
       };
     case "roads":
       return {
         ...state,
         roads: { ...state.roads, ...action.change },
-        ...(action.change.open ? { population: { ...state.population, open: false } } : {}),
+        ...(action.change.open
+          ? { population: { ...state.population, open: false }, scenarios: { open: false } }
+          : {}),
+      };
+    case "scenarios":
+      return {
+        ...state,
+        scenarios: { ...state.scenarios, ...action.change },
+        ...(action.change.open
+          ? {
+              population: { ...state.population, open: false },
+              roads: { ...state.roads, open: false },
+            }
+          : {}),
       };
     case "set-theme":
       return { ...state, theme: action.theme };

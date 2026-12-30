@@ -1,0 +1,16 @@
+# ADR 16: Scenario Lab — Advance-notice disruptions and paired comparison
+
+**Status:** accepted for 0.6.0 (Checkpoint 1: baseline freeze, schema, cancellation and map comparison).
+
+## Context
+
+Through v0.5.0, Swiss Atlas plays back the official 2027 timetable, a synthetic weekday population and nationwide simulated private cars, all statically in the browser. Those views describe a single reference weekday. They do not yet link synthetic commuters to scheduled public transport departures, nor answer what happens to individual riders when a specific scheduled departure is canceled or delayed, or when a directed road segment is closed for a time window.
+
+## Decisions
+
+1. **Advance-notice policy only.** Every intervention in v0.6.0 is treated as known before the modelled day begins (`noticePolicy: "advance"`). Travelers may choose another departure before leaving home. Surprise mid-journey incidents require freezing already completed legs and are kept out of v0.6.0.
+2. **Immutable baseline and pure scenario pipeline.** Neither `Timetable`, `PopulationRecords`, nor baseline assignments are mutated. A scenario is a validated JSON definition (`schemaVersion: 1`) paired with a frozen baseline identity (`baselineId` encoding feed version, population build and pilot scope). Running an empty intervention list (`no-op`) must yield zero changed riders and identical metrics.
+3. **Canonical computation identity.** Human-readable `title`, timestamps and UI state stay outside computation identity. Canonical digests sort commuting interventions so identical semantic inputs yield identical hashes and outputs.
+4. **Deterministic browser-local pilot search with explicit coverage bounds.** Because v0.5.0 did not ship transit itinerary assignment, Scenario Lab builds a deterministic transit connection searcher over the installed `Timetable` (`transit-rail.bin`) for the Baden–Mägenwil–Wettingen–Brugg–Lenzburg–Aarau–Zürich pilot corridor. Direct and 1-transfer connections respect `runsOn`, `NO_BOARDING`, `NO_ALIGHTING`, minimum interchange time (`240 s`) and an explicit departure search window (`[planned - 10 min, planned + 90 min]`). Every outcome declares solver coverage (`exhaustive_within_horizon` or `bounded_alternatives`) so an exhausted search window is never misreported as proven disconnection.
+5. **Paired cohort and honest labeling.** Outcomes are partitioned by stable `demandId` into `completed_both`, `lost_completion`, `gained_completion`, `incomplete_both`, `removed_demand` and `unresolved`. Arrival, elapsed and wait deltas are computed strictly over `completed_both` pairs without inventing values for lost journeys. All scenario views are labeled hypothetical (`Hypothetical · Advance notice`) and refer to assigned synthetic riders, never observed passengers or overcrowding.
+6. **Pure map style for comparison.** `buildStyle(state)` in `features/map/style.ts` renders scenario comparisons as pure state: a muted dashed ghost line for the former baseline route and a solid line with contrasting casing in the replacement line's published colour (`colors.json` via `encoding.ts`). `Playback` accepts an immutable set of canceled trip instances without modifying `Timetable`.

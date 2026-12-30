@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { defaultPopulation, defaultRoads, type AppState } from "../src/app/state";
+import { defaultPopulation, defaultRoads, defaultScenarios, type AppState } from "../src/app/state";
 import type { Entity } from "../src/domain/contracts";
 import { Inspector, type PlaceSelection } from "../src/features/inspector/Inspector";
 import { LayerPanel } from "../src/features/layers/LayerPanel";
@@ -87,6 +87,7 @@ describe("LayerPanel", () => {
     selection: null,
     population: defaultPopulation,
     roads: defaultRoads,
+    scenarios: defaultScenarios,
     mapStatus: "ready",
     failed: [],
   };

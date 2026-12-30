@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   defaultPopulation,
   defaultRoads,
+  defaultScenarios,
   reducer,
   shownLayers,
   type AppState,
@@ -16,6 +17,7 @@ const state: AppState = {
   selection: { kind: "entity", id: "canton:2" },
   population: defaultPopulation,
   roads: defaultRoads,
+  scenarios: defaultScenarios,
   mapStatus: "ready",
   failed: [],
 };

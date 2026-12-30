@@ -1106,16 +1106,19 @@ a {
 /* --- fictional population ------------------------------------------------------------------ */
 
 .views {
-  display: grid;
-  gap: 2px;
-  grid-template-columns: repeat(3, auto);
+  display: flex;
+  gap: 6px;
   margin-bottom: var(--space-3);
 }
 
 .views button {
   border-bottom: 3px solid var(--line);
+  flex: 1 0 auto;
+  font-size: var(--text-s);
   font-weight: 600;
   min-height: 34px;
+  padding: 0 2px;
+  white-space: nowrap;
 }
 
 .views button:hover {
@@ -1197,6 +1200,120 @@ a {
 .model-day .text-button {
   display: block;
   font-weight: 400;
+}
+
+/* --- scenario lab -------------------------------------------------------------------------- */
+
+.scenario-field {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.scenario-field span {
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+}
+
+.scenario-field select {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-s);
+  max-width: 100%;
+  padding: 6px var(--space-2);
+}
+
+.scenario-preview {
+  background: var(--surface-sunken);
+  border-radius: var(--radius-s);
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+  padding: var(--space-2);
+}
+
+.scenario-preview-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.scenario-subheading {
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  font-weight: 600;
+  margin: var(--space-3) 0 var(--space-1);
+}
+
+.scenario-list {
+  display: grid;
+  gap: 4px;
+  margin-bottom: var(--space-2);
+}
+
+.scenario-service-row {
+  align-items: baseline;
+  display: flex;
+  font-size: var(--text-s);
+  gap: var(--space-2);
+  justify-content: space-between;
+  padding: 2px 0;
+}
+
+.scenario-rider-btn {
+  align-items: baseline;
+  background: var(--surface-sunken);
+  border: 1px solid transparent;
+  border-radius: var(--radius-s);
+  display: flex;
+  font-size: var(--text-s);
+  gap: var(--space-2);
+  justify-content: space-between;
+  padding: 6px var(--space-2);
+  text-align: left;
+  width: 100%;
+}
+
+.scenario-rider-btn:hover {
+  border-color: var(--line);
+}
+
+.scenario-rider-btn[aria-current="true"] {
+  border-color: var(--ink);
+}
+
+.scenario-delta {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.scenario-delta[data-sign="neg"] {
+  color: var(--accent);
+}
+
+.scenario-legs,
+.scenario-rejected {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-s);
+  margin-top: var(--space-1);
+}
+
+.scenario-legs li {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.scenario-rejected li {
+  display: grid;
+  gap: 2px;
 }
 
 .option {
