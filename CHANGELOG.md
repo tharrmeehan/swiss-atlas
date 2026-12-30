@@ -12,13 +12,15 @@
 - **Household car reconciliation** (`households.ts`) with deterministic member ordering, transactional tour commit/rollback, orphaned-return rejection, single-active-state verification and monotonic `RunGuard`.
 - **Paired ledgers & comparison metrics** (`replan.ts`): exhaustive outcome partitions, strict paired-completion denominators, separate unweighted/weighted summaries, positive delay vs earlier-arrival savings, primary-mode transitions, and bounded-search `unresolved` accounting.
 - **Compare, inspect & reproduce:** synchronized **Baseline / Scenario / Difference** toggle with dashed ghost baseline and solid authentic-colour replacement lines (`style.ts`), first-divergence jump, rejected alternatives with reason codes, one-click **Reset**, local versioned JSON export/import round trip (with stale-baseline rejection), formula-safe CSV export, and shipped example [`data/examples/scenario-baden-s19-cancel.json`](data/examples/scenario-baden-s19-cancel.json).
-- **Verification & scaling:** mandatory numerical Fixtures A–D + regressions (`tests/scenarios/fixtures.test.ts`), real published timetable & `network.bin` tests (`published.test.ts`), and standalone CLI scaling harness (`pnpm --filter @swiss-atlas/web benchmark:scenarios`) verified across `10,000`, `100,000` and `1,000,000` timed events with exact full-vs-indexed digest equality.
+- **P1 service, demand & combined experiments (`ATL-0613`):** explicitly hypothetical extra departures (`add_trip`) that surface earlier-arrival savings for non-exposed riders; deterministic seeded work-from-home demand suppression (`reduce_commute_demand`) tracked separately from stranded travellers (`removed_demand`); combined edits with explicit compatibility/precedence rules, undo/redo/duplicate and non-additive interaction proof; and a second real pilot corridor (`bern-thun-olten-rail-v1`).
+- **P2 MATSim export & comparator (`ATL-0614`):** standards-compliant MATSim XML v2/v6 input bundle exporter (`matsim.ts`) and `output_plans.xml` side-by-side comparator with full attribution and explicit separation of exported plans from external JVM execution (`docs/architecture/matsim-comparison.md`).
+- **Verification & scaling:** mandatory numerical Fixtures A–D + regressions (`tests/scenarios/fixtures.test.ts`), real published timetable & `network.bin` tests (`published.test.ts`), P1/P2 suite (`p1-p2.test.ts`), and standalone CLI scaling harness (`pnpm --filter @swiss-atlas/web benchmark:scenarios`) verified across `10,000`, `100,000` and `1,000,000` timed events with exact full-vs-indexed digest equality.
 
 ### Known limits
 
 - Advance-notice assumption only (`noticePolicy: "advance"`); surprise mid-trip disruptions are out of scope.
 - No vehicle capacity limits, real crowding estimates, automatic delay recovery or block-level delay propagation.
-- Optional P1/P2 items (combined edits, extra departures, work-from-home demand reduction, external MATSim comparison) remain deferred pending explicit sign-off.
+- External MATSim execution requires a user-supplied MATSim JAR and JVM (`docs/architecture/matsim-comparison.md`); this repo exports inputs and compares outputs without bundling GPL-2.0 MATSim binaries.
 
 ## 0.5.0: Every private car
 

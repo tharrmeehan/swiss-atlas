@@ -19,6 +19,7 @@ import {
   formatHHMM,
   searchConnections,
   type DeparturePolicy,
+  type HypotheticalTripSpec,
   type PilotStopIndex,
   type RejectedCandidate,
   type SolverCoverage,
@@ -101,6 +102,7 @@ export type ServiceBoardingDelta = {
   readonly trainNumber: number | null;
   readonly canceled: boolean;
   readonly delayedSeconds: number;
+  readonly hypothetical: boolean;
   readonly baselineBoardings: number;
   readonly scenarioBoardings: number;
   readonly deltaBoardings: number;
@@ -212,6 +214,7 @@ export type ScenarioResult = {
   readonly experiment: ExperimentProvenance;
   readonly canceledTripInstanceIds: ReadonlySet<string>;
   readonly delayedTrips: ReadonlyMap<string, TripDelaySpec>;
+  readonly addedTripInstanceIds: ReadonlySet<string>;
   readonly outcomes: readonly PairedOutcome[];
   readonly affectedOutcomes: readonly PairedOutcome[];
   readonly metrics: ScenarioMetrics;
@@ -260,6 +263,10 @@ export function runScenario(
   const supplyStart = performance.now();
   const canceled = new Set<string>();
   const delays = new Map<string, TripDelaySpec>();
+  const additions: HypotheticalTripSpec[] = [];
+  const addedTripIds = new Set<string>();
+  let wfhRule: { fraction: number; purposeFilter: "work" | "work_and_education" } | null = null;
+
   for (const edit of validated.scenario.interventions) {
     if (edit.kind === "cancel_trip") {
       canceled.add(edit.tripInstanceId);
@@ -268,12 +275,25 @@ export function runScenario(
         fromStopSequence: edit.fromStopSequence,
         delaySeconds: edit.delaySeconds,
       });
+    } else if (edit.kind === "add_trip") {
+      additions.push({
+        templateTripInstanceId: edit.templateTripInstanceId,
+        newTripInstanceId: edit.newTripInstanceId,
+        departureShiftSeconds: edit.departureShiftSeconds,
+        label: edit.label,
+      });
+      addedTripIds.add(edit.newTripInstanceId);
+    } else if (edit.kind === "reduce_commute_demand") {
+      wfhRule = {
+        fraction: edit.fraction,
+        purposeFilter: edit.purposeFilter ?? "work",
+      };
     }
   }
 
   let scenarioIndex: PilotStopIndex;
   try {
-    scenarioIndex = applyTransitSupplyEdits(baseline.index, delays);
+    scenarioIndex = applyTransitSupplyEdits(baseline.index, delays, additions);
   } catch (error) {
     return {
       ok: false,
@@ -288,7 +308,7 @@ export function runScenario(
   const supplyEditMs = Math.round(performance.now() - supplyStart);
 
   const replanStart = performance.now();
-  const hasTransitEdits = canceled.size > 0 || delays.size > 0;
+  const hasTransitEdits = canceled.size > 0 || delays.size > 0 || additions.length > 0;
 
   const outcomes: PairedOutcome[] = [];
   const affectedOutcomes: PairedOutcome[] = [];
@@ -314,7 +334,7 @@ export function runScenario(
   let lostCompletion = 0;
   let gainedCompletion = 0;
   let incompleteBoth = 0;
-  const removedDemand = 0;
+  let removedDemand = 0;
   let unresolved = 0;
   let missedBaselineTransfers = 0;
   let canceledBaselineTransfers = 0;
@@ -337,11 +357,19 @@ export function runScenario(
       }
     }
 
+    // Precedence 1: work-from-home demand suppression removes eligible commuting tours first,
+    // retaining home activity and reporting suppressed demand separately from stranded travelers.
+    const suppressedByWfh =
+      wfhRule !== null &&
+      isEligibleForWfh(demand.purpose, wfhRule.purposeFilter) &&
+      isPersonSelectedForWfh(demand.person, validated.scenario.seed, wfhRule.fraction);
+
     const exposed =
-      basePlan !== null &&
-      basePlan.legs.some(
-        (leg) => canceled.has(leg.tripInstanceId) || delays.has(leg.tripInstanceId),
-      );
+      suppressedByWfh ||
+      (basePlan !== null &&
+        basePlan.legs.some(
+          (leg) => canceled.has(leg.tripInstanceId) || delays.has(leg.tripInstanceId),
+        ));
     if (exposed) {
       directlyExposedDemands += 1;
       exposedPeople.add(demand.person);
@@ -351,8 +379,13 @@ export function runScenario(
       options.maxCandidatesByDemandId?.get(demand.demandId) ?? defaultMaxCandidates;
 
     // Recompute deterministically for every demand (no-op gives identical best plan).
-    const search =
-      !hasTransitEdits && maxCandidates === null
+    const search = suppressedByWfh
+      ? {
+          best: null,
+          rejected: [] as readonly RejectedCandidate[],
+          coverage: "exhaustive_within_horizon" as SolverCoverage,
+        }
+      : !hasTransitEdits && maxCandidates === null
         ? {
             best: basePlan,
             rejected: base.rejected,
@@ -390,7 +423,10 @@ export function runScenario(
     }
 
     let partition: OutcomePartition;
-    if (basePlan && nextPlan) {
+    if (suppressedByWfh) {
+      partition = "removed_demand";
+      removedDemand += 1;
+    } else if (basePlan && nextPlan) {
       partition = "completed_both";
       completedBoth += 1;
     } else if (basePlan && !nextPlan) {
@@ -523,6 +559,7 @@ export function runScenario(
   const touchedTrips = new Set<string>([
     ...canceled,
     ...delays.keys(),
+    ...addedTripIds,
     ...baselineBoardings.keys(),
     ...scenarioBoardings.keys(),
   ]);
@@ -532,8 +569,9 @@ export function runScenario(
     const s = scenarioBoardings.get(id) ?? { count: 0, weighted: 0 };
     const isCanceled = canceled.has(id);
     const delayedSeconds = delays.get(id)?.delaySeconds ?? 0;
-    if (!isCanceled && delayedSeconds === 0 && b.count === s.count) continue;
-    const indexed = baseline.index.byInstanceId.get(id);
+    const isHypothetical = addedTripIds.has(id);
+    if (!isCanceled && delayedSeconds === 0 && !isHypothetical && b.count === s.count) continue;
+    const indexed = scenarioIndex.byInstanceId.get(id) ?? baseline.index.byInstanceId.get(id);
     if (!indexed) continue;
     serviceDeltas.push({
       tripInstanceId: id,
@@ -545,6 +583,7 @@ export function runScenario(
       trainNumber: indexed.trainNumber,
       canceled: isCanceled,
       delayedSeconds,
+      hypothetical: isHypothetical,
       baselineBoardings: b.count,
       scenarioBoardings: s.count,
       deltaBoardings: s.count - b.count,
@@ -555,6 +594,7 @@ export function runScenario(
   serviceDeltas.sort(
     (a, b) =>
       Number(b.canceled) - Number(a.canceled) ||
+      Number(b.hypothetical) - Number(a.hypothetical) ||
       Number(b.delayedSeconds > 0) - Number(a.delayedSeconds > 0) ||
       Math.abs(b.deltaBoardings) - Math.abs(a.deltaBoardings) ||
       a.trip - b.trip,
@@ -603,6 +643,7 @@ export function runScenario(
     },
     canceledTripInstanceIds: canceled,
     delayedTrips: delays,
+    addedTripInstanceIds: addedTripIds,
     outcomes,
     affectedOutcomes,
     metrics: {
@@ -864,6 +905,9 @@ function explainOutcome(
   transfer: TransferAssessment,
   partition: OutcomePartition,
 ): string {
+  if (partition === "removed_demand") {
+    return `Commute suppressed under work-from-home assumption: home activity retained and transit/vehicle demand released (not counted as a stranded traveler).`;
+  }
   if (!baseline && !scenario) {
     return `No rail connection in the search window for ${demand.originName} → ${demand.destinationName}.`;
   }
@@ -873,6 +917,7 @@ function explainOutcome(
 
   const canceledHit = baseline?.legs.find((leg) => canceled.has(leg.tripInstanceId));
   const delayedHit = baseline?.legs.find((leg) => delays.has(leg.tripInstanceId));
+  const usedHypothetical = scenario?.legs.find((leg) => leg.hypothetical);
   let cause = "service changed";
   if (canceledHit) {
     cause = `${canceledHit.route.name} at ${formatHHMM(canceledHit.departureMs)} from ${canceledHit.boardStopName} was canceled`;
@@ -885,6 +930,8 @@ function explainOutcome(
     } else {
       cause = `${delayedHit.route.name} at ${formatHHMM(delayedHit.departureMs)} from ${delayedHit.boardStopName} was delayed +${mins} min`;
     }
+  } else if (usedHypothetical) {
+    cause = `Hypothetical extra ${usedHypothetical.route.name} (${formatHHMM(usedHypothetical.departureMs)} from ${usedHypothetical.boardStopName}) offered an improved option`;
   }
 
   if (partition === "unresolved") {
@@ -981,4 +1028,28 @@ export function summarizeWeightedDeltas(
     weightedMeanSeconds: weightedDenom > 0 ? Math.round(weightedSum / weightedDenom) : null,
     weightedTotalPersonMinutes: Math.round(weightedSum / 60),
   };
+}
+
+/** Eligibility check for work-from-home demand suppression (`purpose`: 1 = work, 2 = education). */
+export function isEligibleForWfh(
+  purpose: number,
+  filter: "work" | "work_and_education" = "work",
+): boolean {
+  if (filter === "work_and_education") return purpose === 1 || purpose === 2;
+  return purpose === 1;
+}
+
+/**
+ * Deterministic seeded person selector for work-from-home demand suppression.
+ * Uses SplitMix32 over `(seed, person)` so the exact same residents stay home regardless of trip
+ * ordering, and increasing `fraction` is strictly monotonic (nested subsets).
+ */
+export function isPersonSelectedForWfh(person: number, seed: number, fraction: number): boolean {
+  if (fraction <= 0) return false;
+  if (fraction >= 1) return true;
+  let z = (person ^ Math.imul(seed | 0, 0x9e3779b1)) >>> 0;
+  z = Math.imul(z ^ (z >>> 16), 0x85ebca6b) >>> 0;
+  z = Math.imul(z ^ (z >>> 13), 0xc2b2ae35) >>> 0;
+  z = (z ^ (z >>> 16)) >>> 0;
+  return z / 0x1_0000_0000 < fraction;
 }

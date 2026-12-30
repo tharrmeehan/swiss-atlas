@@ -42,6 +42,7 @@ export type IndexedTrip = {
   readonly agency: string;
   readonly headsign: string;
   readonly trainNumber: number | null;
+  readonly hypothetical?: boolean;
   readonly calls: readonly IndexedCall[];
 };
 
@@ -63,6 +64,7 @@ export type TransitLeg = {
   readonly agency: string;
   readonly headsign: string;
   readonly trainNumber: number | null;
+  readonly hypothetical?: boolean;
   readonly boardPosition: number;
   readonly alightPosition: number;
   readonly boardStopNumber: number;
@@ -96,6 +98,13 @@ export type TransitItinerary = {
 export type TripDelaySpec = {
   readonly fromStopSequence: number;
   readonly delaySeconds: number;
+};
+
+export type HypotheticalTripSpec = {
+  readonly templateTripInstanceId: string;
+  readonly newTripInstanceId: string;
+  readonly departureShiftSeconds: number;
+  readonly label?: string | undefined;
 };
 
 export type DeparturePolicy = "advance_retime" | "fixed_home_departure";
@@ -297,16 +306,19 @@ export function applyDelayToCalls(
 }
 
 /**
- * Produces a scenario-local supply index with delayed trips applied (copy-on-write: untouched
- * trips and stops share references with the immutable baseline index).
+ * Produces a scenario-local supply index with delayed trips and explicitly hypothetical extra
+ * departures applied (copy-on-write: untouched trips and stops share references with the
+ * immutable baseline index).
  */
 export function applyTransitSupplyEdits(
   index: PilotStopIndex,
   delays: ReadonlyMap<string, TripDelaySpec>,
+  additions: readonly HypotheticalTripSpec[] = [],
 ): PilotStopIndex {
-  if (delays.size === 0) return index;
+  if (delays.size === 0 && additions.length === 0) return index;
 
   const replacedTrips = new Map<string, IndexedTrip>();
+  const addedTrips: IndexedTrip[] = [];
   const affectedStops = new Set<number>();
 
   for (const [tripInstanceId, spec] of delays) {
@@ -316,24 +328,53 @@ export function applyTransitSupplyEdits(
     replacedTrips.set(tripInstanceId, { ...original, calls });
     for (const call of calls) affectedStops.add(call.stopNumber);
   }
-  if (replacedTrips.size === 0) return index;
 
-  const trips = index.trips.map((t) => replacedTrips.get(t.tripInstanceId) ?? t);
+  for (const add of additions) {
+    const template = index.byInstanceId.get(add.templateTripInstanceId);
+    if (!template) continue;
+    const calls = applyDelayToCalls(template.calls, {
+      fromStopSequence: 0,
+      delaySeconds: add.departureShiftSeconds,
+    });
+    const extra: IndexedTrip = {
+      ...template,
+      tripInstanceId: add.newTripInstanceId,
+      headsign: add.label ? `${template.headsign} (${add.label})` : `${template.headsign} (extra)`,
+      trainNumber: null,
+      hypothetical: true,
+      calls,
+    };
+    addedTrips.push(extra);
+    for (const call of calls) affectedStops.add(call.stopNumber);
+  }
+
+  if (replacedTrips.size === 0 && addedTrips.length === 0) return index;
+
+  const trips = [
+    ...index.trips.map((t) => replacedTrips.get(t.tripInstanceId) ?? t),
+    ...addedTrips,
+  ];
   const byInstanceId = new Map(index.byInstanceId);
   for (const [id, updated] of replacedTrips) byInstanceId.set(id, updated);
+  for (const extra of addedTrips) byInstanceId.set(extra.tripInstanceId, extra);
 
   const byStop = new Map(index.byStop);
   for (const stopNum of affectedStops) {
-    const prev = index.byStop.get(stopNum);
-    if (!prev) continue;
+    const prev = index.byStop.get(stopNum) ?? [];
     const next = prev.map((entry) => {
       const updated = replacedTrips.get(entry.trip.tripInstanceId);
       return updated ? { trip: updated, callIndex: entry.callIndex } : entry;
     });
+    for (const extra of addedTrips) {
+      extra.calls.forEach((call, callIndex) => {
+        if (call.stopNumber === stopNum) next.push({ trip: extra, callIndex });
+      });
+    }
     next.sort(
       (a, b) =>
         a.trip.calls[a.callIndex]!.departureMs - b.trip.calls[b.callIndex]!.departureMs ||
-        a.trip.trip - b.trip.trip,
+        a.trip.trip - b.trip.trip ||
+        a.trip.tripInstanceId.localeCompare(b.trip.tripInstanceId),
     );
     byStop.set(stopNum, next);
   }
@@ -580,6 +621,7 @@ function makeLeg(trip: IndexedTrip, board: IndexedCall, alight: IndexedCall): Tr
     agency: trip.agency,
     headsign: trip.headsign,
     trainNumber: trip.trainNumber,
+    ...(trip.hypothetical ? { hypothetical: true } : {}),
     boardPosition: board.position,
     alightPosition: alight.position,
     boardStopNumber: board.stopNumber,

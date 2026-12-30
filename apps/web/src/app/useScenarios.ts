@@ -13,8 +13,10 @@ import {
 } from "../features/scenarios/engine/io";
 import {
   buildPilotBaseline,
+  PILOT_CORRIDORS,
   PILOT_DEFAULT_DATE,
   PILOT_DEFAULT_SEED,
+  PILOT_SCOPE,
   type PilotBaseline,
 } from "../features/scenarios/engine/pilot";
 import {
@@ -40,7 +42,22 @@ import { comparisonFeatures, type CompareMode } from "../features/scenarios/rend
 export type ScenarioEditKind = Intervention["kind"];
 export type RiderSortOrder = "impact" | "person";
 
+type DraftSnapshot = {
+  readonly title: string;
+  readonly editKind: ScenarioEditKind;
+  readonly selectedServiceId: string | null;
+  readonly delayMinutes: number;
+  readonly holdStopSequence: number;
+  readonly extraShiftMinutes: number;
+  readonly wfhPercent: number;
+  readonly selectedEdgeKey: string;
+  readonly closureStart: string;
+  readonly closureEnd: string;
+  readonly queuedInterventions: readonly Intervention[];
+};
+
 export type ScenariosController = {
+  readonly corridorScope: string;
   readonly baseline: PilotBaseline | null;
   readonly loading: boolean;
   readonly error: string | null;
@@ -50,9 +67,14 @@ export type ScenariosController = {
   readonly selectedServiceId: string | null;
   readonly delayMinutes: number;
   readonly holdStopSequence: number;
+  readonly extraShiftMinutes: number;
+  readonly wfhPercent: number;
   readonly selectedEdgeKey: string;
   readonly closureStart: string;
   readonly closureEnd: string;
+  readonly queuedInterventions: readonly Intervention[];
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
   readonly result: ScenarioResult | null;
   readonly roadResult: PilotRoadScenarioResult | null;
   readonly stale: boolean;
@@ -64,14 +86,22 @@ export type ScenariosController = {
   readonly selectedRoadOutcome: PilotRoadOutcome | null;
   readonly comparison: FeatureCollection | null;
   readonly comparisonColor: string | null;
+  readonly setCorridorScope: (scope: string) => void;
   readonly setTitle: (value: string) => void;
   readonly setEditKind: (kind: ScenarioEditKind) => void;
   readonly selectService: (tripInstanceId: string) => void;
   readonly setDelayMinutes: (minutes: number) => void;
   readonly setHoldStopSequence: (seq: number) => void;
+  readonly setExtraShiftMinutes: (minutes: number) => void;
+  readonly setWfhPercent: (percent: number) => void;
   readonly selectEdge: (edgeKey: string) => void;
   readonly setClosureStart: (hhmm: string) => void;
   readonly setClosureEnd: (hhmm: string) => void;
+  readonly addCurrentToQueue: () => void;
+  readonly removeQueuedIntervention: (id: string) => void;
+  readonly undo: () => void;
+  readonly redo: () => void;
+  readonly duplicateDraft: () => void;
   readonly setSortBy: (order: RiderSortOrder) => void;
   readonly run: () => void;
   readonly reset: () => void;
@@ -84,6 +114,22 @@ export type ScenariosController = {
 };
 
 const DEFAULT_EDGE_KEY = PILOT_CLOSABLE_EDGES[0]?.edgeKey ?? "pilot:a1-baregg:eb";
+
+function initialDraft(): DraftSnapshot {
+  return {
+    title: "",
+    editKind: "cancel_trip",
+    selectedServiceId: null,
+    delayMinutes: 10,
+    holdStopSequence: 0,
+    extraShiftMinutes: 5,
+    wfhPercent: 25,
+    selectedEdgeKey: DEFAULT_EDGE_KEY,
+    closureStart: "08:00",
+    closureEnd: "08:30",
+    queuedInterventions: [],
+  };
+}
 
 function parseHHMMToSeconds(hhmm: string): number | null {
   const match = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
@@ -103,8 +149,9 @@ function secondsToHHMM(seconds: number): string {
 }
 
 /**
- * Coordinates Scenario Lab's frozen baseline, all three P0 interventions (cancel, delay, directed
- * road closure), non-mutating playback overrides, JSON/CSV round trip and map comparison routes.
+ * Coordinates Scenario Lab's frozen baseline (two selectable pilot corridors), all P0 & P1
+ * interventions, combined-edit history (undo/redo/duplicate), non-mutating playback overrides,
+ * JSON/CSV round trip and map comparison routes.
  */
 export function useScenarios(query: {
   open: boolean;
@@ -125,23 +172,24 @@ export function useScenarios(query: {
   const rail = railState === "ready" ? playback.timetable("rail") : undefined;
   const records = popStatus === "ready" ? population.loaded?.records : undefined;
 
+  const [corridorScope, setCorridorScopeState] = useState<string>(PILOT_SCOPE);
+  const corridor = PILOT_CORRIDORS.find((c) => c.scope === corridorScope) ?? PILOT_CORRIDORS[0];
+
   const baseline = useMemo<PilotBaseline | null>(() => {
-    if (!open || !rail || !calendar || !manifest || !records) return null;
+    if (!open || !rail || !calendar || !manifest || !records || !corridor) return null;
     return buildPilotBaseline(rail, calendar, records, manifest.feedVersion, PILOT_DEFAULT_DATE, {
+      communes: corridor.communes,
+      interchangeStops: corridor.interchangeStops,
+      scope: corridor.scope,
       firstDate: manifest.firstDate,
       lastDate: manifest.lastDate,
     });
-  }, [open, rail, calendar, manifest, records]);
+  }, [open, rail, calendar, manifest, records, corridor]);
 
   const guard = useMemo(() => createRunGuard(), []);
-  const [title, setTitleState] = useState("");
-  const [editKind, setEditKindState] = useState<ScenarioEditKind>("cancel_trip");
-  const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
-  const [delayMinutes, setDelayMinutesState] = useState(10);
-  const [holdStopSequence, setHoldStopSequenceState] = useState(0);
-  const [selectedEdgeKey, setSelectedEdgeKey] = useState(DEFAULT_EDGE_KEY);
-  const [closureStart, setClosureStartState] = useState("08:00");
-  const [closureEnd, setClosureEndState] = useState("08:30");
+  const [draft, setDraft] = useState<DraftSnapshot>(initialDraft);
+  const [past, setPast] = useState<readonly DraftSnapshot[]>([]);
+  const [future, setFuture] = useState<readonly DraftSnapshot[]>([]);
 
   const [result, setResult] = useState<ScenarioResult | null>(null);
   const [roadResult, setRoadResult] = useState<PilotRoadScenarioResult | null>(null);
@@ -154,74 +202,268 @@ export function useScenarios(query: {
   const [importStatus, setImportStatus] = useState<string | null>(null);
 
   const effectiveServiceId =
-    selectedServiceId ?? baseline?.suggestedService?.tripInstanceId ?? null;
+    draft.selectedServiceId ?? baseline?.suggestedService?.tripInstanceId ?? null;
 
-  const markDraftEdited = useCallback(() => {
-    setError(null);
-    setImportStatus(null);
-    if (result || roadResult) setStale(true);
-  }, [result, roadResult]);
+  const updateDraft = useCallback(
+    (updater: (prev: DraftSnapshot) => DraftSnapshot, markStale = true) => {
+      setError(null);
+      setImportStatus(null);
+      setDraft((prev) => {
+        const next = updater(prev);
+        if (next === prev) return prev;
+        setPast((h) => [...h.slice(-24), prev]);
+        setFuture([]);
+        return next;
+      });
+      if (markStale && (result || roadResult)) setStale(true);
+    },
+    [result, roadResult],
+  );
 
-  const setTitle = useCallback((value: string) => {
-    setTitleState(value);
-  }, []);
+  const setCorridorScope = useCallback(
+    (scope: string) => {
+      guard.invalidate();
+      setCorridorScopeState(scope);
+      setDraft(initialDraft());
+      setPast([]);
+      setFuture([]);
+      setResult(null);
+      setRoadResult(null);
+      setStale(false);
+      setSelectedDemandId(null);
+      setSelectedRoadDemandId(null);
+      setError(null);
+      setImportStatus(null);
+      playback.setCanceled(null);
+      playback.setDelays(null);
+    },
+    [guard, playback],
+  );
+
+  const setTitle = useCallback(
+    (value: string) => {
+      updateDraft((prev) => ({ ...prev, title: value }), false);
+    },
+    [updateDraft],
+  );
 
   const setEditKind = useCallback(
     (kind: ScenarioEditKind) => {
-      setEditKindState(kind);
-      markDraftEdited();
+      updateDraft((prev) => ({ ...prev, editKind: kind }));
     },
-    [markDraftEdited],
+    [updateDraft],
   );
 
   const selectService = useCallback(
     (tripInstanceId: string) => {
-      setSelectedServiceId(tripInstanceId);
-      setHoldStopSequenceState(0);
-      markDraftEdited();
+      updateDraft((prev) => ({ ...prev, selectedServiceId: tripInstanceId, holdStopSequence: 0 }));
     },
-    [markDraftEdited],
+    [updateDraft],
   );
 
   const setDelayMinutes = useCallback(
     (minutes: number) => {
-      setDelayMinutesState(minutes);
-      markDraftEdited();
+      updateDraft((prev) => ({ ...prev, delayMinutes: minutes }));
     },
-    [markDraftEdited],
+    [updateDraft],
   );
 
   const setHoldStopSequence = useCallback(
     (seq: number) => {
-      setHoldStopSequenceState(seq);
-      markDraftEdited();
+      updateDraft((prev) => ({ ...prev, holdStopSequence: seq }));
     },
-    [markDraftEdited],
+    [updateDraft],
+  );
+
+  const setExtraShiftMinutes = useCallback(
+    (minutes: number) => {
+      updateDraft((prev) => ({ ...prev, extraShiftMinutes: minutes }));
+    },
+    [updateDraft],
+  );
+
+  const setWfhPercent = useCallback(
+    (percent: number) => {
+      updateDraft((prev) => ({ ...prev, wfhPercent: percent }));
+    },
+    [updateDraft],
   );
 
   const selectEdge = useCallback(
     (edgeKey: string) => {
-      setSelectedEdgeKey(edgeKey);
-      markDraftEdited();
+      updateDraft((prev) => ({ ...prev, selectedEdgeKey: edgeKey }));
     },
-    [markDraftEdited],
+    [updateDraft],
   );
 
   const setClosureStart = useCallback(
     (hhmm: string) => {
-      setClosureStartState(hhmm);
-      markDraftEdited();
+      updateDraft((prev) => ({ ...prev, closureStart: hhmm }));
     },
-    [markDraftEdited],
+    [updateDraft],
   );
 
   const setClosureEnd = useCallback(
     (hhmm: string) => {
-      setClosureEndState(hhmm);
-      markDraftEdited();
+      updateDraft((prev) => ({ ...prev, closureEnd: hhmm }));
     },
-    [markDraftEdited],
+    [updateDraft],
   );
+
+  const buildCurrentEdit = useCallback(
+    (id: string): { ok: true; edit: Intervention } | { ok: false; message: string } => {
+      if (draft.editKind === "close_road") {
+        const startSeconds = parseHHMMToSeconds(draft.closureStart);
+        const endSeconds = parseHHMMToSeconds(draft.closureEnd);
+        if (startSeconds === null || endSeconds === null) {
+          return { ok: false, message: "Closure start and end must be valid HH:MM times." };
+        }
+        if (endSeconds <= startSeconds) {
+          return { ok: false, message: "Closure end time must be strictly after start time." };
+        }
+        return {
+          ok: true,
+          edit: {
+            id,
+            kind: "close_road",
+            edgeKey: draft.selectedEdgeKey,
+            startSeconds,
+            endSeconds,
+          },
+        };
+      }
+      if (draft.editKind === "reduce_commute_demand") {
+        if (!Number.isFinite(draft.wfhPercent) || draft.wfhPercent <= 0 || draft.wfhPercent > 100) {
+          return { ok: false, message: "Work-from-home share must be between 1% and 100%." };
+        }
+        return {
+          ok: true,
+          edit: {
+            id,
+            kind: "reduce_commute_demand",
+            fraction: Number((draft.wfhPercent / 100).toFixed(4)),
+            purposeFilter: "work",
+          },
+        };
+      }
+      if (!effectiveServiceId) {
+        return { ok: false, message: "Select a scheduled departure first." };
+      }
+      if (draft.editKind === "delay_trip") {
+        if (
+          !Number.isInteger(draft.delayMinutes) ||
+          draft.delayMinutes < 1 ||
+          draft.delayMinutes > 360
+        ) {
+          return { ok: false, message: "Delay must be a whole number between 1 and 360 minutes." };
+        }
+        return {
+          ok: true,
+          edit: {
+            id,
+            kind: "delay_trip",
+            tripInstanceId: effectiveServiceId,
+            fromStopSequence: draft.holdStopSequence,
+            delaySeconds: draft.delayMinutes * 60,
+          },
+        };
+      }
+      if (draft.editKind === "add_trip") {
+        if (
+          !Number.isInteger(draft.extraShiftMinutes) ||
+          draft.extraShiftMinutes === 0 ||
+          Math.abs(draft.extraShiftMinutes) > 360
+        ) {
+          return {
+            ok: false,
+            message: "Extra departure offset must be a non-zero integer within ±360 minutes.",
+          };
+        }
+        const sign =
+          draft.extraShiftMinutes > 0
+            ? `+${draft.extraShiftMinutes}m`
+            : `${draft.extraShiftMinutes}m`;
+        return {
+          ok: true,
+          edit: {
+            id,
+            kind: "add_trip",
+            templateTripInstanceId: effectiveServiceId,
+            newTripInstanceId: `hyp:${effectiveServiceId}:${sign}`,
+            departureShiftSeconds: draft.extraShiftMinutes * 60,
+            label: `Hypothetical ${sign}`,
+          },
+        };
+      }
+      return {
+        ok: true,
+        edit: {
+          id,
+          kind: "cancel_trip",
+          tripInstanceId: effectiveServiceId,
+        },
+      };
+    },
+    [draft, effectiveServiceId],
+  );
+
+  const addCurrentToQueue = useCallback(() => {
+    const nextId = `edit-${String(draft.queuedInterventions.length + 1).padStart(2, "0")}`;
+    const built = buildCurrentEdit(nextId);
+    if (!built.ok) {
+      setError(built.message);
+      return;
+    }
+    updateDraft((prev) => ({
+      ...prev,
+      queuedInterventions: [...prev.queuedInterventions, built.edit],
+    }));
+  }, [draft.queuedInterventions.length, buildCurrentEdit, updateDraft]);
+
+  const removeQueuedIntervention = useCallback(
+    (id: string) => {
+      updateDraft((prev) => ({
+        ...prev,
+        queuedInterventions: prev.queuedInterventions.filter((item) => item.id !== id),
+      }));
+    },
+    [updateDraft],
+  );
+
+  const undo = useCallback(() => {
+    setPast((prevPast) => {
+      const previous = prevPast.at(-1);
+      if (!previous) return prevPast;
+      setFuture((f) => [draft, ...f]);
+      setDraft(previous);
+      setError(null);
+      if (result || roadResult) setStale(true);
+      return prevPast.slice(0, -1);
+    });
+  }, [draft, result, roadResult]);
+
+  const redo = useCallback(() => {
+    setFuture((prevFuture) => {
+      const next = prevFuture[0];
+      if (!next) return prevFuture;
+      setPast((p) => [...p, draft]);
+      setDraft(next);
+      setError(null);
+      if (result || roadResult) setStale(true);
+      return prevFuture.slice(1);
+    });
+  }, [draft, result, roadResult]);
+
+  const duplicateDraft = useCallback(() => {
+    updateDraft(
+      (prev) => ({
+        ...prev,
+        title: prev.title ? `${prev.title} (copy)` : "Scenario copy",
+      }),
+      false,
+    );
+    setImportStatus("Duplicated draft into a new copy.");
+  }, [updateDraft]);
 
   const executeDefinition = useCallback(
     (definition: ScenarioDefinition) => {
@@ -257,7 +499,7 @@ export function useScenarios(query: {
       setRoadResult(nextRoadResult);
       setStale(false);
       setCompareMode("difference");
-      if (nextRoadResult) {
+      if (nextRoadResult && definition.interventions.length === 1) {
         setSelectedDemandId(null);
         setSelectedRoadDemandId(nextRoadResult.affectedOutcomes[0]?.demand.demandId ?? null);
       } else {
@@ -274,72 +516,30 @@ export function useScenarios(query: {
     if (!baseline) return;
     setImportStatus(null);
 
-    if (editKind === "close_road") {
-      const startSeconds = parseHHMMToSeconds(closureStart);
-      const endSeconds = parseHHMMToSeconds(closureEnd);
-      if (startSeconds === null || endSeconds === null) {
-        setError("Closure start and end must be valid HH:MM times.");
+    let interventions: readonly Intervention[];
+    if (draft.queuedInterventions.length > 0) {
+      interventions = draft.queuedInterventions;
+    } else {
+      const built = buildCurrentEdit("edit-01");
+      if (!built.ok) {
+        setError(built.message);
         return;
       }
-      if (endSeconds <= startSeconds) {
-        setError("Closure end time must be strictly after start time.");
-        return;
-      }
-      const edge = PILOT_ROAD_GRAPH.edges.get(selectedEdgeKey);
-      executeDefinition({
-        schemaVersion: 1,
-        baselineId: baseline.baselineId,
-        serviceDate: baseline.serviceDate,
-        timeZone: "Europe/Zurich",
-        noticePolicy: "advance",
-        seed: PILOT_DEFAULT_SEED,
-        title:
-          title.trim() || `Close ${edge?.name ?? selectedEdgeKey} (${closureStart}–${closureEnd})`,
-        interventions: [
-          {
-            id: "edit-01",
-            kind: "close_road",
-            edgeKey: selectedEdgeKey,
-            startSeconds,
-            endSeconds,
-          },
-        ],
-      });
-      return;
+      interventions = [built.edit];
     }
 
-    if (!effectiveServiceId) return;
-    const target = baseline.services.find((s) => s.tripInstanceId === effectiveServiceId);
-
-    if (editKind === "delay_trip") {
-      if (!Number.isInteger(delayMinutes) || delayMinutes < 1 || delayMinutes > 360) {
-        setError("Delay must be a whole number between 1 and 360 minutes.");
-        return;
-      }
-      executeDefinition({
-        schemaVersion: 1,
-        baselineId: baseline.baselineId,
-        serviceDate: baseline.serviceDate,
-        timeZone: "Europe/Zurich",
-        noticePolicy: "advance",
-        seed: PILOT_DEFAULT_SEED,
-        title:
-          title.trim() ||
-          (target
-            ? `Delay ${target.routeName} (${target.headsign}) +${delayMinutes} min`
-            : `Delay departure +${delayMinutes} min`),
-        interventions: [
-          {
-            id: "edit-01",
-            kind: "delay_trip",
-            tripInstanceId: effectiveServiceId,
-            fromStopSequence: holdStopSequence,
-            delaySeconds: delayMinutes * 60,
-          },
-        ],
-      });
-      return;
-    }
+    const defaultTitle =
+      interventions.length > 1
+        ? `Combined scenario (${interventions.length} edits)`
+        : draft.editKind === "close_road"
+          ? `Close ${PILOT_ROAD_GRAPH.edges.get(draft.selectedEdgeKey)?.name ?? draft.selectedEdgeKey} (${draft.closureStart}–${draft.closureEnd})`
+          : draft.editKind === "reduce_commute_demand"
+            ? `Work from home (${draft.wfhPercent}%)`
+            : draft.editKind === "add_trip"
+              ? `Hypothetical extra departure (${draft.extraShiftMinutes > 0 ? "+" : ""}${draft.extraShiftMinutes} min)`
+              : draft.editKind === "delay_trip"
+                ? `Delay departure +${draft.delayMinutes} min`
+                : "Cancel departure";
 
     executeDefinition({
       schemaVersion: 1,
@@ -348,26 +548,14 @@ export function useScenarios(query: {
       timeZone: "Europe/Zurich",
       noticePolicy: "advance",
       seed: PILOT_DEFAULT_SEED,
-      title:
-        title.trim() ||
-        (target ? `Cancel ${target.routeName} (${target.headsign})` : "Cancel departure"),
-      interventions: [{ id: "edit-01", kind: "cancel_trip", tripInstanceId: effectiveServiceId }],
+      title: draft.title.trim() || defaultTitle,
+      interventions: [...interventions],
     });
-  }, [
-    baseline,
-    editKind,
-    closureStart,
-    closureEnd,
-    selectedEdgeKey,
-    title,
-    effectiveServiceId,
-    delayMinutes,
-    holdStopSequence,
-    executeDefinition,
-  ]);
+  }, [baseline, draft, buildCurrentEdit, executeDefinition]);
 
   const reset = useCallback(() => {
     guard.invalidate();
+    setDraft((prev) => ({ ...prev, queuedInterventions: [] }));
     setResult(null);
     setRoadResult(null);
     setStale(false);
@@ -402,23 +590,38 @@ export function useScenarios(query: {
         return false;
       }
       const scen = validated.scenario;
-      setTitleState(scen.title ?? "");
       const first = scen.interventions[0];
-      if (first) {
-        setEditKindState(first.kind);
-        if (first.kind === "cancel_trip") {
-          setSelectedServiceId(first.tripInstanceId);
-          setHoldStopSequenceState(0);
-        } else if (first.kind === "delay_trip") {
-          setSelectedServiceId(first.tripInstanceId);
-          setDelayMinutesState(Math.max(1, Math.round(first.delaySeconds / 60)));
-          setHoldStopSequenceState(first.fromStopSequence);
-        } else {
-          setSelectedEdgeKey(first.edgeKey);
-          setClosureStartState(secondsToHHMM(first.startSeconds));
-          setClosureEndState(secondsToHHMM(first.endSeconds));
-        }
-      }
+      setDraft((prev) => {
+        const next: DraftSnapshot = {
+          ...prev,
+          title: scen.title ?? "",
+          queuedInterventions: scen.interventions.length > 1 ? scen.interventions : [],
+          ...(first ? { editKind: first.kind } : {}),
+          ...(first?.kind === "cancel_trip"
+            ? { selectedServiceId: first.tripInstanceId, holdStopSequence: 0 }
+            : first?.kind === "delay_trip"
+              ? {
+                  selectedServiceId: first.tripInstanceId,
+                  delayMinutes: Math.max(1, Math.round(first.delaySeconds / 60)),
+                  holdStopSequence: first.fromStopSequence,
+                }
+              : first?.kind === "add_trip"
+                ? {
+                    selectedServiceId: first.templateTripInstanceId,
+                    extraShiftMinutes: Math.round(first.departureShiftSeconds / 60),
+                  }
+                : first?.kind === "reduce_commute_demand"
+                  ? { wfhPercent: Math.round(first.fraction * 100) }
+                  : first?.kind === "close_road"
+                    ? {
+                        selectedEdgeKey: first.edgeKey,
+                        closureStart: secondsToHHMM(first.startSeconds),
+                        closureEnd: secondsToHHMM(first.endSeconds),
+                      }
+                    : {}),
+        };
+        return next;
+      });
       const ok = executeDefinition(scen);
       if (ok) {
         setImportStatus(`Imported and reproduced scenario ${validated.canonicalKey}.`);
@@ -483,11 +686,11 @@ export function useScenarios(query: {
 
   const comparison = useMemo(() => {
     if (!open) return null;
-    if (roadResult) {
+    if (roadResult && !selectedOutcome) {
       return roadComparisonFeatures(selectedRoadOutcome, roadResult.closedEdge, compareMode);
     }
-    if (editKind === "close_road") {
-      const previewEdge = PILOT_ROAD_GRAPH.edges.get(selectedEdgeKey);
+    if (draft.editKind === "close_road" && !result) {
+      const previewEdge = PILOT_ROAD_GRAPH.edges.get(draft.selectedEdgeKey);
       return previewEdge ? roadComparisonFeatures(null, previewEdge, "difference") : null;
     }
     if (!rail || !selectedOutcome) return null;
@@ -500,22 +703,25 @@ export function useScenarios(query: {
   }, [
     open,
     roadResult,
-    selectedRoadOutcome,
-    editKind,
-    selectedEdgeKey,
-    rail,
     selectedOutcome,
+    selectedRoadOutcome,
+    draft.editKind,
+    draft.selectedEdgeKey,
+    result,
+    rail,
     compareMode,
   ]);
 
   const comparisonColor = useMemo(() => {
     if (!open) return null;
-    if (roadResult || editKind === "close_road") return "#c4512b";
+    if ((roadResult && !selectedOutcome) || (draft.editKind === "close_road" && !result)) {
+      return "#c4512b";
+    }
     if (!selectedOutcome) return null;
     const active = compareMode === "baseline" ? selectedOutcome.baseline : selectedOutcome.scenario;
     const firstLeg = active?.legs[0];
     return firstLeg ? encoding.way(firstLeg.route, "rail") : null;
-  }, [open, roadResult, editKind, selectedOutcome, compareMode, encoding]);
+  }, [open, roadResult, selectedOutcome, draft.editKind, result, compareMode, encoding]);
 
   const loading = open && baseline === null && popStatus !== "failed" && railState !== "failed";
   const effectiveError =
@@ -527,18 +733,24 @@ export function useScenarios(query: {
         : null);
 
   return {
+    corridorScope,
     baseline,
     loading,
     error: effectiveError,
     importStatus,
-    title,
-    editKind,
+    title: draft.title,
+    editKind: draft.editKind,
     selectedServiceId: effectiveServiceId,
-    delayMinutes,
-    holdStopSequence,
-    selectedEdgeKey,
-    closureStart,
-    closureEnd,
+    delayMinutes: draft.delayMinutes,
+    holdStopSequence: draft.holdStopSequence,
+    extraShiftMinutes: draft.extraShiftMinutes,
+    wfhPercent: draft.wfhPercent,
+    selectedEdgeKey: draft.selectedEdgeKey,
+    closureStart: draft.closureStart,
+    closureEnd: draft.closureEnd,
+    queuedInterventions: draft.queuedInterventions,
+    canUndo: past.length > 0,
+    canRedo: future.length > 0,
     result,
     roadResult,
     stale,
@@ -550,14 +762,22 @@ export function useScenarios(query: {
     selectedRoadOutcome,
     comparison,
     comparisonColor,
+    setCorridorScope,
     setTitle,
     setEditKind,
     selectService,
     setDelayMinutes,
     setHoldStopSequence,
+    setExtraShiftMinutes,
+    setWfhPercent,
     selectEdge,
     setClosureStart,
     setClosureEnd,
+    addCurrentToQueue,
+    removeQueuedIntervention,
+    undo,
+    redo,
+    duplicateDraft,
     setSortBy,
     run,
     reset,

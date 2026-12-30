@@ -4,9 +4,10 @@ import { formatCount } from "../../../domain/format";
 import type { Encoding } from "../../mobility/encoding";
 import { LineBadge } from "../../mobility/ui/LineBadge";
 import { personTitle } from "../../population/ui/labels";
-import type { BaselineServiceSummary } from "../engine/pilot";
+import { PILOT_CORRIDORS, type BaselineServiceSummary } from "../engine/pilot";
 import { formatClockSeconds, PILOT_CLOSABLE_EDGES, PILOT_ROAD_GRAPH } from "../engine/pilotRoads";
 import type { PairedOutcome } from "../engine/replan";
+import type { Intervention } from "../engine/schema";
 import { formatHHMM } from "../engine/transit";
 import type { CompareMode } from "../rendering/comparison";
 
@@ -25,9 +26,13 @@ const EDIT_KINDS: readonly (readonly [ScenarioEditKind, string])[] = [
   ["cancel_trip", "Cancel train"],
   ["delay_trip", "Delay train"],
   ["close_road", "Close road"],
+  ["add_trip", "Extra train"],
+  ["reduce_commute_demand", "Work from home"],
 ];
 
 const DELAY_PRESETS = [5, 10, 15] as const;
+const WFH_PRESETS = [10, 25, 50] as const;
+const EXTRA_SHIFT_PRESETS = [-10, -5, 5, 10] as const;
 
 const COMPARE_MODES: readonly (readonly [CompareMode, string])[] = [
   ["baseline", "Baseline"],
@@ -40,6 +45,23 @@ export function formatSignedMinutes(seconds: number | null): string {
   const mins = Math.round(seconds / 60);
   if (mins === 0) return "0 min";
   return mins > 0 ? `+${mins} min` : `${mins} min`;
+}
+
+function summarizeIntervention(edit: Intervention): string {
+  switch (edit.kind) {
+    case "cancel_trip":
+      return `Cancel ${edit.tripInstanceId}`;
+    case "delay_trip":
+      return `Delay ${edit.tripInstanceId} (+${Math.round(edit.delaySeconds / 60)} min)`;
+    case "close_road":
+      return `Close ${PILOT_ROAD_GRAPH.edges.get(edit.edgeKey)?.name ?? edit.edgeKey} [${formatClockSeconds(edit.startSeconds)}, ${formatClockSeconds(edit.endSeconds)})`;
+    case "add_trip": {
+      const mins = Math.round(edit.departureShiftSeconds / 60);
+      return `Extra hypothetical train (${mins > 0 ? `+${mins}` : mins} min from template)`;
+    }
+    case "reduce_commute_demand":
+      return `Work from home (${Math.round(edit.fraction * 100)}% of work commuters)`;
+  }
 }
 
 function downloadFile(filename: string, content: string, mimeType: string): void {
@@ -55,8 +77,8 @@ function downloadFile(filename: string, content: string, mimeType: string): void
 }
 
 /**
- * Scenario Lab workspace: create cancel/delay/directed road closure edits, compare on the shared
- * map and clock, inspect linked outcomes, export/import JSON & CSV, and reset cleanly.
+ * Scenario Lab workspace: create single or combined P0/P1 edits across two pilot corridors,
+ * undo/redo/duplicate, compare on the shared map & clock, export/import JSON & CSV, and reset.
  */
 export function ScenarioPanel({
   scenarios,
@@ -69,6 +91,7 @@ export function ScenarioPanel({
   onFocusSeconds,
 }: Props) {
   const {
+    corridorScope,
     baseline,
     loading,
     error,
@@ -78,9 +101,14 @@ export function ScenarioPanel({
     selectedServiceId,
     delayMinutes,
     holdStopSequence,
+    extraShiftMinutes,
+    wfhPercent,
     selectedEdgeKey,
     closureStart,
     closureEnd,
+    queuedInterventions,
+    canUndo,
+    canRedo,
     result,
     roadResult,
     stale,
@@ -111,13 +139,33 @@ export function ScenarioPanel({
       )
     : [];
 
+  const needsServicePicker =
+    editKind === "cancel_trip" || editKind === "delay_trip" || editKind === "add_trip";
+
   return (
     <div className="population-panel scenario-panel">
       <p>
-        <strong>Scenario Lab · Hypothetical.</strong> Advance-notice disruption experiment on the
-        Baden–Mägenwil–Zürich pilot ({baseline?.serviceDate ?? "2027-01-13"}). Assigned synthetic
-        riders and detoured cars are modelled responses, not observed traffic.
+        <strong>Scenario Lab · Hypothetical.</strong> Advance-notice disruption experiment on{" "}
+        {baseline?.serviceDate ?? "2027-01-13"}. Assigned synthetic riders and detoured cars are
+        modelled responses, not observed traffic.
       </p>
+
+      <label className="scenario-field">
+        <span>Pilot corridor</span>
+        <select
+          aria-label="Pilot corridor"
+          value={corridorScope}
+          onChange={(event) => {
+            scenarios.setCorridorScope(event.target.value);
+          }}
+        >
+          {PILOT_CORRIDORS.map((c) => (
+            <option key={c.scope} value={c.scope}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+      </label>
 
       {loading && <p role="status">Building pilot baseline cohort…</p>}
       {error && <p role="alert">{error}</p>}
@@ -131,11 +179,12 @@ export function ScenarioPanel({
         <>
           <fieldset>
             <legend>Intervention</legend>
-            <div className="views" role="group" aria-label="Intervention type">
+            <div className="scenario-presets" role="group" aria-label="Intervention type">
               {EDIT_KINDS.map(([kind, label]) => (
                 <button
                   key={kind}
                   type="button"
+                  className="scenario-chip"
                   aria-pressed={editKind === kind}
                   onClick={() => {
                     scenarios.setEditKind(kind);
@@ -159,10 +208,14 @@ export function ScenarioPanel({
               />
             </label>
 
-            {editKind !== "close_road" ? (
+            {needsServicePicker && (
               <>
                 <label className="scenario-field">
-                  <span>Scheduled service with assigned riders</span>
+                  <span>
+                    {editKind === "add_trip"
+                      ? "Template service (verified stop pattern)"
+                      : "Scheduled service with assigned riders"}
+                  </span>
                   <select
                     aria-label="Scheduled departure"
                     value={target?.tripInstanceId ?? ""}
@@ -235,6 +288,31 @@ export function ScenarioPanel({
                   </>
                 )}
 
+                {editKind === "add_trip" && (
+                  <div className="scenario-field">
+                    <span>Hypothetical extra departure offset (minutes)</span>
+                    <div className="scenario-presets">
+                      {EXTRA_SHIFT_PRESETS.map((mins) => (
+                        <button
+                          key={mins}
+                          type="button"
+                          className="scenario-chip"
+                          aria-pressed={extraShiftMinutes === mins}
+                          onClick={() => {
+                            scenarios.setExtraShiftMinutes(mins);
+                          }}
+                        >
+                          {mins > 0 ? `+${mins}` : mins} min
+                        </button>
+                      ))}
+                    </div>
+                    <p className="fact-note">
+                      Explicitly hypothetical extra service cloning the template stop pattern. Does
+                      not imply real fleet or timetable feasibility.
+                    </p>
+                  </div>
+                )}
+
                 {target && (
                   <div className="scenario-preview" data-testid="scenario-target-preview">
                     <div className="scenario-preview-head">
@@ -272,7 +350,46 @@ export function ScenarioPanel({
                   </div>
                 )}
               </>
-            ) : (
+            )}
+
+            {editKind === "reduce_commute_demand" && (
+              <div className="scenario-field">
+                <span>Eligible work commuters staying home (%)</span>
+                <div className="scenario-presets">
+                  {WFH_PRESETS.map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      className="scenario-chip"
+                      aria-pressed={wfhPercent === pct}
+                      onClick={() => {
+                        scenarios.setWfhPercent(pct);
+                      }}
+                    >
+                      {pct}%
+                    </button>
+                  ))}
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    step={1}
+                    aria-label="Custom work-from-home percent"
+                    className="scenario-num"
+                    value={wfhPercent}
+                    onChange={(event) => {
+                      scenarios.setWfhPercent(Number(event.target.value));
+                    }}
+                  />
+                </div>
+                <p className="fact-note">
+                  Seeded selection of work commuters; retains home activity and counts suppressed
+                  commutes separately from stranded travellers.
+                </p>
+              </div>
+            )}
+
+            {editKind === "close_road" && (
               <>
                 <label className="scenario-field">
                   <span>Directed road segment (private cars only)</span>
@@ -331,22 +448,68 @@ export function ScenarioPanel({
               </>
             )}
 
+            {queuedInterventions.length > 0 && (
+              <div className="scenario-preview" data-testid="scenario-queue">
+                <strong>Combined edits ({queuedInterventions.length})</strong>
+                <ul className="scenario-list">
+                  {queuedInterventions.map((item) => (
+                    <li key={item.id} className="scenario-service-row">
+                      <span>{summarizeIntervention(item)}</span>
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => {
+                          scenarios.removeQueuedIntervention(item.id);
+                        }}
+                      >
+                        Remove
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             <div className="roads-actions">
               <button
                 type="button"
                 className="button"
-                disabled={editKind !== "close_road" && !target}
+                disabled={needsServicePicker && !target && queuedInterventions.length === 0}
                 onClick={onRun}
               >
                 {result && !stale ? "Rerun scenario" : "Run scenario"}
               </button>
+              <button type="button" className="text-button" onClick={scenarios.addCurrentToQueue}>
+                + Combine edit
+              </button>
               <button
                 type="button"
                 className="text-button"
-                disabled={!result && !stale}
+                disabled={!result && !stale && queuedInterventions.length === 0}
                 onClick={onReset}
               >
                 Reset
+              </button>
+            </div>
+            <div className="scenario-io-actions">
+              <button
+                type="button"
+                className="text-button"
+                disabled={!canUndo}
+                onClick={scenarios.undo}
+              >
+                Undo
+              </button>
+              <button
+                type="button"
+                className="text-button"
+                disabled={!canRedo}
+                onClick={scenarios.redo}
+              >
+                Redo
+              </button>
+              <button type="button" className="text-button" onClick={scenarios.duplicateDraft}>
+                Duplicate
               </button>
             </div>
             {stale && (
@@ -378,14 +541,14 @@ export function ScenarioPanel({
                   {compareMode === "baseline"
                     ? "Showing the original baseline route and schedule."
                     : compareMode === "scenario"
-                      ? roadResult
+                      ? roadResult && result.scenario.interventions.length === 1
                         ? "Closed segment marked; showing detoured private-car route."
                         : "Showing scenario vehicles and replacement itinerary."
                       : "Dashed ghost line shows the former route; solid line shows the replacement."}
                 </p>
               </fieldset>
 
-              {roadResult ? (
+              {roadResult && result.scenario.interventions.length === 1 ? (
                 <>
                   <section aria-label="Road closure summary" data-testid="scenario-road-summary">
                     <dl className="run-numbers">
@@ -503,6 +666,12 @@ export function ScenarioPanel({
                         <dt>No feasible alternative</dt>
                         <dd>{result.metrics.lostCompletion + result.metrics.unresolved}</dd>
                       </div>
+                      {result.metrics.removedDemand > 0 && (
+                        <div>
+                          <dt>Suppressed (WFH)</dt>
+                          <dd>{result.metrics.removedDemand}</dd>
+                        </div>
+                      )}
                       <div>
                         <dt>Arrival shift (paired)</dt>
                         <dd>
@@ -540,9 +709,11 @@ export function ScenarioPanel({
                               <strong>{svc.routeName}</strong> → {svc.headsign}
                               {svc.canceled
                                 ? " (canceled)"
-                                : svc.delayedSeconds > 0
-                                  ? ` (+${Math.round(svc.delayedSeconds / 60)} min)`
-                                  : ""}
+                                : svc.hypothetical
+                                  ? " (hypothetical)"
+                                  : svc.delayedSeconds > 0
+                                    ? ` (+${Math.round(svc.delayedSeconds / 60)} min)`
+                                    : ""}
                             </span>
                             <span
                               className="scenario-delta"
@@ -587,7 +758,7 @@ export function ScenarioPanel({
                       <p className="fact-note">No assigned riders affected.</p>
                     ) : (
                       <ul className="scenario-list">
-                        {sortedAffected.map((outcome) => (
+                        {sortedAffected.slice(0, 40).map((outcome) => (
                           <RiderRow
                             key={outcome.demand.demandId}
                             outcome={outcome}
@@ -692,11 +863,14 @@ function RiderRow({
   onSelect: () => void;
 }) {
   const lost = outcome.partition === "lost_completion" || outcome.partition === "unresolved";
-  const badge = lost
-    ? outcome.partition === "unresolved"
-      ? "Unresolved"
-      : "No alternative"
-    : formatSignedMinutes(outcome.arrivalDeltaSeconds);
+  const wfh = outcome.partition === "removed_demand";
+  const badge = wfh
+    ? "WFH"
+    : lost
+      ? outcome.partition === "unresolved"
+        ? "Unresolved"
+        : "No alternative"
+      : formatSignedMinutes(outcome.arrivalDeltaSeconds);
   return (
     <li>
       <button
@@ -709,7 +883,7 @@ function RiderRow({
           <strong>{personTitle(outcome.demand.person)}</strong> · {outcome.demand.originName} →{" "}
           {outcome.demand.destinationName}
         </span>
-        <span className="scenario-delta" data-sign={lost ? "neg" : "pos"}>
+        <span className="scenario-delta" data-sign={lost ? "neg" : wfh ? "zero" : "pos"}>
           {badge}
         </span>
       </button>

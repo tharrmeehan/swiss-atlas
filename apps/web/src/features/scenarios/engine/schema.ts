@@ -77,15 +77,46 @@ export const closeRoadInterventionSchema = z
     path: ["endSeconds"],
   });
 
+export const addTripInterventionSchema = z
+  .object({
+    id: nonEmptyId("intervention id"),
+    kind: z.literal("add_trip"),
+    templateTripInstanceId: nonEmptyId("templateTripInstanceId"),
+    newTripInstanceId: nonEmptyId("newTripInstanceId"),
+    departureShiftSeconds: finiteInt("departureShiftSeconds")
+      .min(-MAX_DELAY_SECONDS, `departureShiftSeconds must be >= ${-MAX_DELAY_SECONDS}`)
+      .max(MAX_DELAY_SECONDS, `departureShiftSeconds must be <= ${MAX_DELAY_SECONDS}`)
+      .refine((v) => v !== 0, "departureShiftSeconds must be non-zero"),
+    label: z.string().trim().max(80).optional(),
+  })
+  .strict();
+
+export const reduceCommuteDemandInterventionSchema = z
+  .object({
+    id: nonEmptyId("intervention id"),
+    kind: z.literal("reduce_commute_demand"),
+    fraction: z
+      .number({ error: "fraction must be a number" })
+      .refine(Number.isFinite, "fraction must be finite")
+      .gt(0, "fraction must be > 0")
+      .lte(1, "fraction must be <= 1"),
+    purposeFilter: z.enum(["work", "work_and_education"]).optional(),
+  })
+  .strict();
+
 export const interventionSchema = z.discriminatedUnion("kind", [
   cancelTripInterventionSchema,
   delayTripInterventionSchema,
   closeRoadInterventionSchema,
+  addTripInterventionSchema,
+  reduceCommuteDemandInterventionSchema,
 ]);
 
 export type CancelTripIntervention = z.infer<typeof cancelTripInterventionSchema>;
 export type DelayTripIntervention = z.infer<typeof delayTripInterventionSchema>;
 export type CloseRoadIntervention = z.infer<typeof closeRoadInterventionSchema>;
+export type AddTripIntervention = z.infer<typeof addTripInterventionSchema>;
+export type ReduceCommuteDemandIntervention = z.infer<typeof reduceCommuteDemandInterventionSchema>;
 export type Intervention = z.infer<typeof interventionSchema>;
 
 export const scenarioDefinitionSchema = z
@@ -216,6 +247,7 @@ export function validateScenario(
 
   const seenIds = new Set<string>();
   const seenTargets = new Set<string>();
+  const roadWindowsByEdge = new Map<string, { start: number; end: number }[]>();
   scenario.interventions.forEach((edit, index) => {
     const base = `interventions.${index}`;
     if (seenIds.has(edit.id)) {
@@ -262,11 +294,58 @@ export function validateScenario(
           });
         }
       }
-    } else if (context.validEdgeKeys && !context.validEdgeKeys.has(edit.edgeKey)) {
-      issues.push({
-        path: `${base}.edgeKey`,
-        message: `Unknown directed road edge "${edit.edgeKey}"`,
-      });
+    } else if (edit.kind === "add_trip") {
+      const ref = parseTripInstanceId(edit.templateTripInstanceId);
+      if (!ref) {
+        issues.push({
+          path: `${base}.templateTripInstanceId`,
+          message: `Invalid templateTripInstanceId "${edit.templateTripInstanceId}"`,
+        });
+      } else {
+        if (ref.feedVersion !== context.feedVersion) {
+          issues.push({
+            path: `${base}.templateTripInstanceId`,
+            message: `Stale feed version "${ref.feedVersion}"; installed timetable is "${context.feedVersion}"`,
+          });
+        }
+        if (ref.serviceDate !== scenario.serviceDate) {
+          issues.push({
+            path: `${base}.templateTripInstanceId`,
+            message: `Template serviceDate "${ref.serviceDate}" does not match scenario serviceDate "${scenario.serviceDate}"`,
+          });
+        }
+        if (
+          context.validTripInstanceIds &&
+          !context.validTripInstanceIds.has(edit.templateTripInstanceId)
+        ) {
+          issues.push({
+            path: `${base}.templateTripInstanceId`,
+            message: `Template trip "${edit.templateTripInstanceId}" does not exist or does not run on ${scenario.serviceDate}`,
+          });
+        }
+      }
+      if (context.validTripInstanceIds?.has(edit.newTripInstanceId)) {
+        issues.push({
+          path: `${base}.newTripInstanceId`,
+          message: `Hypothetical trip ID "${edit.newTripInstanceId}" collides with an existing scheduled trip`,
+        });
+      }
+    } else if (edit.kind === "close_road") {
+      if (context.validEdgeKeys && !context.validEdgeKeys.has(edit.edgeKey)) {
+        issues.push({
+          path: `${base}.edgeKey`,
+          message: `Unknown directed road edge "${edit.edgeKey}"`,
+        });
+      }
+      const existing = roadWindowsByEdge.get(edit.edgeKey) ?? [];
+      if (existing.some((w) => edit.startSeconds < w.end && w.start < edit.endSeconds)) {
+        issues.push({
+          path: base,
+          message: `Overlapping closure window on directed edge "${edit.edgeKey}"`,
+        });
+      }
+      existing.push({ start: edit.startSeconds, end: edit.endSeconds });
+      roadWindowsByEdge.set(edit.edgeKey, existing);
     }
   });
 
@@ -316,6 +395,10 @@ function targetKey(edit: Intervention): string {
       return `trip:${edit.tripInstanceId}`;
     case "close_road":
       return `road:${edit.edgeKey}:${edit.startSeconds}-${edit.endSeconds}`;
+    case "add_trip":
+      return `add_trip:${edit.newTripInstanceId}`;
+    case "reduce_commute_demand":
+      return "demand:reduce_commute_demand";
   }
 }
 
@@ -336,6 +419,19 @@ function canonicalEdit(edit: Intervention): string {
         endSeconds: edit.endSeconds,
         kind: edit.kind,
         startSeconds: edit.startSeconds,
+      });
+    case "add_trip":
+      return JSON.stringify({
+        departureShiftSeconds: edit.departureShiftSeconds,
+        kind: edit.kind,
+        newTripInstanceId: edit.newTripInstanceId,
+        templateTripInstanceId: edit.templateTripInstanceId,
+      });
+    case "reduce_commute_demand":
+      return JSON.stringify({
+        fraction: edit.fraction,
+        kind: edit.kind,
+        purposeFilter: edit.purposeFilter ?? "work",
       });
   }
 }

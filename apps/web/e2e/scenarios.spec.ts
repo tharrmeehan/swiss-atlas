@@ -129,6 +129,35 @@ test("delays a departure, closes a directed road and round-trips JSON export/imp
   await expect(roadSummary).toBeHidden();
 });
 
+test("supports P1 combined edits, undo/redo, WFH demand suppression and second pilot corridor", async ({
+  page,
+}) => {
+  await openAtlas(page, `#${MORNING}`);
+  await page.getByRole("button", { name: "Scenarios", exact: true }).click();
+  await expect(page.getByTestId("scenario-target-preview")).toBeVisible();
+
+  // Combine Cancel train + Work from home (25%), test Undo/Redo, then run.
+  await page.getByRole("button", { name: "+ Combine edit", exact: true }).click();
+  await expect(page.getByTestId("scenario-queue")).toContainText("Combined edits (1)");
+  await page.getByRole("button", { name: "Work from home", exact: true }).click();
+  await page.getByRole("button", { name: "+ Combine edit", exact: true }).click();
+  await expect(page.getByTestId("scenario-queue")).toContainText("Combined edits (2)");
+
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.getByTestId("scenario-queue")).toContainText("Combined edits (1)");
+  await page.getByRole("button", { name: "Redo", exact: true }).click();
+  await expect(page.getByTestId("scenario-queue")).toContainText("Combined edits (2)");
+
+  await page.getByRole("button", { name: "Run scenario" }).click();
+  await expect(page.getByTestId("scenario-summary")).toContainText("Suppressed (WFH)");
+
+  // Switch to the second real pilot corridor (Bern – Thun – Olten) and run a cancellation.
+  await page.getByLabel("Pilot corridor").selectOption("bern-thun-olten-rail-v1");
+  await expect(page.getByTestId("scenario-target-preview")).toBeVisible();
+  await page.getByRole("button", { name: "Run scenario" }).click();
+  await expect(page.getByTestId("scenario-summary")).toContainText("Directly exposed");
+});
+
 for (const scheme of ["light", "dark"] as const) {
   test(`Scenario Lab panel and rider comparison are accessible (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });

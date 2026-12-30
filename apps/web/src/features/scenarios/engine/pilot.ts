@@ -24,6 +24,7 @@ import {
 } from "./transit";
 
 export const PILOT_SCOPE = "baden-maegenwil-zurich-rail-v1";
+export const SECOND_PILOT_SCOPE = "bern-thun-olten-rail-v1";
 export const PILOT_DEFAULT_DATE = "2027-01-13";
 export const PILOT_DEFAULT_SEED = 20241231;
 
@@ -32,6 +33,13 @@ export type PilotCommune = {
   readonly name: string;
   readonly stopNumber: number;
   readonly stopName: string;
+};
+
+export type PilotCorridorPreset = {
+  readonly scope: string;
+  readonly label: string;
+  readonly communes: readonly PilotCommune[];
+  readonly interchangeStops: readonly number[];
 };
 
 /** Communes in the Baden–Mägenwil–Zürich pilot corridor mapped to their main rail station. */
@@ -52,6 +60,38 @@ export const PILOT_INTERCHANGE_STOPS: readonly number[] = [
   8503503, // Dietikon
   8502105, // Othmarsingen
   8503502, // Schlieren
+];
+
+/** Second pilot corridor (P1): Bern – Thun – Olten rail axis. */
+export const SECOND_PILOT_COMMUNES: readonly PilotCommune[] = [
+  { bfs: 351, name: "Bern", stopNumber: 8507000, stopName: "Bern" },
+  { bfs: 942, name: "Thun", stopNumber: 8507100, stopName: "Thun" },
+  { bfs: 616, name: "Münsingen", stopNumber: 8507006, stopName: "Münsingen" },
+  { bfs: 404, name: "Burgdorf", stopNumber: 8508005, stopName: "Burgdorf" },
+  { bfs: 329, name: "Langenthal", stopNumber: 8508100, stopName: "Langenthal" },
+  { bfs: 2581, name: "Olten", stopNumber: 8500218, stopName: "Olten" },
+];
+
+export const SECOND_PILOT_INTERCHANGE_STOPS: readonly number[] = [
+  8516161, // Bern Wankdorf
+  8507009, // Ostermundigen
+  8507008, // Gümligen
+  8508008, // Herzogenbuchsee
+];
+
+export const PILOT_CORRIDORS: readonly PilotCorridorPreset[] = [
+  {
+    scope: PILOT_SCOPE,
+    label: "Baden – Mägenwil – Zürich",
+    communes: PILOT_COMMUNES,
+    interchangeStops: PILOT_INTERCHANGE_STOPS,
+  },
+  {
+    scope: SECOND_PILOT_SCOPE,
+    label: "Bern – Thun – Olten",
+    communes: SECOND_PILOT_COMMUNES,
+    interchangeStops: SECOND_PILOT_INTERCHANGE_STOPS,
+  },
 ];
 
 export type PilotDemand = {
