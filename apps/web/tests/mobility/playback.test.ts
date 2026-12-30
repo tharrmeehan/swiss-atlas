@@ -180,4 +180,68 @@ describe("playback", () => {
     document.dispatchEvent(new Event("visibilitychange"));
     expect(playback.view().playing).toBe(false);
   });
+
+  it("applies non-mutating scenario cancel and delay overrides identically across direct seek and step replay", async () => {
+    let lastX = NaN;
+    let lastY = NaN;
+    let lastCount = -1;
+    open("2027-01-04T08:15");
+    playback.attach({
+      draw: (snapshots) => {
+        const rail = snapshots.find((s) => s.mode === "rail");
+        lastCount = rail?.snapshot.count ?? 0;
+        lastX = rail && rail.snapshot.count > 0 ? rail.snapshot.x[0]! : NaN;
+        lastY = rail && rail.snapshot.count > 0 ? rail.snapshot.y[0]! : NaN;
+      },
+      metresPerPixel: () => 100,
+      follow: () => undefined,
+    });
+    playback.show(new Set(["rail"]));
+    await settled({ rail: "ready", bus: "ready" });
+    await vi.waitFor(() => {
+      expect(lastCount).toBe(1);
+    });
+
+    const baseJourney = playback.journey({ mode: "rail", trip: 0, day: 0 })!;
+    const baseDeparture = baseJourney.origin.departure;
+    const baseXAt0815 = lastX;
+    const baseYAt0815 = lastY;
+
+    // Delay trip 0 by +10 minutes (600 s): at 08:15 it is only 5 min into its journey instead of 15 min.
+    playback.setDelays(
+      new Map([
+        ["rail:0:0", { mode: "rail", trip: 0, day: 0, fromStopSequence: 0, delaySeconds: 600 }],
+      ]),
+    );
+    const delayedJourney = playback.journey({ mode: "rail", trip: 0, day: 0 })!;
+    expect(delayedJourney.origin.departure).toBe(baseDeparture + 600_000);
+
+    // Seek directly to 08:25 (10 min later): delayed train must be at exact same place as baseline at 08:15!
+    const cal = playback.view().calendar!;
+    const t0825 = cal.parse("2027-01-04T08:25")!;
+    playback.seek(t0825);
+    await vi.waitFor(() => {
+      expect(lastX).toBeCloseTo(baseXAt0815, 6);
+      expect(lastY).toBeCloseTo(baseYAt0815, 6);
+    });
+
+    // Step forward from 08:24 by 1 minute to 08:25 -> identical position as direct seek.
+    playback.seek(cal.parse("2027-01-04T08:24")!);
+    playback.step(60_000);
+    await vi.waitFor(() => {
+      expect(lastX).toBeCloseTo(baseXAt0815, 6);
+      expect(lastY).toBeCloseTo(baseYAt0815, 6);
+    });
+
+    // Cancel hides the vehicle completely; clearing overrides restores untouched baseline timetable.
+    playback.setCanceled(new Set(["rail:0:0"]));
+    await vi.waitFor(() => {
+      expect(lastCount).toBe(0);
+    });
+    playback.setCanceled(null);
+    playback.setDelays(null);
+    expect(playback.journey({ mode: "rail", trip: 0, day: 0 })!.origin.departure).toBe(
+      baseDeparture,
+    );
+  });
 });

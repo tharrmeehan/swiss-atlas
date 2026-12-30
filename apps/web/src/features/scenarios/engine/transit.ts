@@ -93,6 +93,13 @@ export type TransitItinerary = {
   readonly transferMarginSeconds: number | null;
 };
 
+export type TripDelaySpec = {
+  readonly fromStopSequence: number;
+  readonly delaySeconds: number;
+};
+
+export type DeparturePolicy = "advance_retime" | "fixed_home_departure";
+
 export type RejectionReason =
   | "canceled"
   | "missed_transfer"
@@ -109,6 +116,8 @@ export type RejectedCandidate = {
   readonly arrivalMs: number | null;
   readonly reason: RejectionReason;
   readonly detail: string;
+  readonly transferGapSeconds?: number;
+  readonly requiredTransferSeconds?: number;
 };
 
 export type ConnectionRequest = {
@@ -121,6 +130,9 @@ export type ConnectionRequest = {
   readonly minTransferSeconds?: number;
   readonly walkAccessSeconds?: number;
   readonly walkEgressSeconds?: number;
+  readonly departurePolicy?: DeparturePolicy;
+  /** Optional cap on evaluated candidates; triggers `bounded_alternatives` coverage if hit. */
+  readonly maxCandidates?: number | null;
 };
 
 export type SolverCoverage = "exhaustive_within_horizon" | "bounded_alternatives";
@@ -131,6 +143,7 @@ export type ConnectionSearchResult = {
   readonly rejected: readonly RejectedCandidate[];
   readonly coverage: SolverCoverage;
   readonly horizonMinutes: number;
+  readonly evaluatedCandidates: number;
 };
 
 /**
@@ -232,6 +245,108 @@ export function buildPilotStopIndex(
 }
 
 /**
+ * Applies a delay or intermediate departure hold to one trip's stop calls without mutating inputs.
+ *
+ * - `fromStopSequence === 0`: shifts the entire trip uniformly (arrival & departure at every call).
+ * - `fromStopSequence > 0`: preserves arrival at `position === fromStopSequence`, extends its
+ *   dwell by shifting its departure, and shifts all downstream calls (`position > fromStopSequence`).
+ *
+ * Matches by stop sequence (`position`), so repeated stop IDs on loop routes are handled accurately.
+ * Throws if the resulting schedule violates non-decreasing stop times.
+ */
+export function applyDelayToCalls(
+  calls: readonly IndexedCall[],
+  spec: TripDelaySpec,
+): readonly IndexedCall[] {
+  const delayMs = spec.delaySeconds * 1000;
+  if (delayMs === 0) return calls;
+  const shifted: IndexedCall[] = calls.map((call) => {
+    if (spec.fromStopSequence === 0) {
+      return {
+        ...call,
+        arrivalMs: call.arrivalMs + delayMs,
+        departureMs: call.departureMs + delayMs,
+      };
+    }
+    if (call.position < spec.fromStopSequence) return call;
+    if (call.position === spec.fromStopSequence) {
+      return {
+        ...call,
+        departureMs: call.departureMs + delayMs,
+      };
+    }
+    return {
+      ...call,
+      arrivalMs: call.arrivalMs + delayMs,
+      departureMs: call.departureMs + delayMs,
+    };
+  });
+
+  for (let i = 0; i < shifted.length; i++) {
+    const curr = shifted[i]!;
+    if (curr.departureMs < curr.arrivalMs) {
+      throw new Error(`Non-decreasing stop time violated at stop sequence ${curr.position}`);
+    }
+    if (i > 0 && curr.arrivalMs < shifted[i - 1]!.departureMs) {
+      throw new Error(
+        `Non-decreasing travel time violated between stop sequences ${shifted[i - 1]!.position} and ${curr.position}`,
+      );
+    }
+  }
+  return shifted;
+}
+
+/**
+ * Produces a scenario-local supply index with delayed trips applied (copy-on-write: untouched
+ * trips and stops share references with the immutable baseline index).
+ */
+export function applyTransitSupplyEdits(
+  index: PilotStopIndex,
+  delays: ReadonlyMap<string, TripDelaySpec>,
+): PilotStopIndex {
+  if (delays.size === 0) return index;
+
+  const replacedTrips = new Map<string, IndexedTrip>();
+  const affectedStops = new Set<number>();
+
+  for (const [tripInstanceId, spec] of delays) {
+    const original = index.byInstanceId.get(tripInstanceId);
+    if (!original) continue;
+    const calls = applyDelayToCalls(original.calls, spec);
+    replacedTrips.set(tripInstanceId, { ...original, calls });
+    for (const call of calls) affectedStops.add(call.stopNumber);
+  }
+  if (replacedTrips.size === 0) return index;
+
+  const trips = index.trips.map((t) => replacedTrips.get(t.tripInstanceId) ?? t);
+  const byInstanceId = new Map(index.byInstanceId);
+  for (const [id, updated] of replacedTrips) byInstanceId.set(id, updated);
+
+  const byStop = new Map(index.byStop);
+  for (const stopNum of affectedStops) {
+    const prev = index.byStop.get(stopNum);
+    if (!prev) continue;
+    const next = prev.map((entry) => {
+      const updated = replacedTrips.get(entry.trip.tripInstanceId);
+      return updated ? { trip: updated, callIndex: entry.callIndex } : entry;
+    });
+    next.sort(
+      (a, b) =>
+        a.trip.calls[a.callIndex]!.departureMs - b.trip.calls[b.callIndex]!.departureMs ||
+        a.trip.trip - b.trip.trip,
+    );
+    byStop.set(stopNum, next);
+  }
+
+  return {
+    ...index,
+    trips,
+    byInstanceId,
+    byStop,
+  };
+}
+
+/**
  * Finds all feasible direct and 1-transfer connections within the request's departure window,
  * ranking them deterministically and recording rejected candidates with explicit reasons.
  */
@@ -243,6 +358,8 @@ export function searchConnections(
   const minTransferS = request.minTransferSeconds ?? DEFAULT_MIN_TRANSFER_S;
   const walkAccessS = request.walkAccessSeconds ?? DEFAULT_WALK_ACCESS_S;
   const walkEgressS = request.walkEgressSeconds ?? DEFAULT_WALK_EGRESS_S;
+  const departurePolicy = request.departurePolicy ?? "advance_retime";
+  const maxCandidates = request.maxCandidates ?? null;
   const minTransferMs = minTransferS * 1000;
   const walkAccessMs = walkAccessS * 1000;
   const walkEgressMs = walkEgressS * 1000;
@@ -253,13 +370,15 @@ export function searchConnections(
   const feasible: TransitItinerary[] = [];
   const rejected: RejectedCandidate[] = [];
   const seenKeys = new Set<string>();
+  let evaluatedCandidates = 0;
+  let truncated = false;
 
   const originCalls = index.byStop.get(request.originStop) ?? [];
   const minBoardMs = request.earliestDepartureMs + walkAccessMs;
   const maxBoardMs = request.latestDepartureMs + walkAccessMs;
   const startIdx = lowerBound(originCalls, minBoardMs);
 
-  for (let o = startIdx; o < originCalls.length; o++) {
+  search: for (let o = startIdx; o < originCalls.length; o++) {
     const { trip: firstTrip, callIndex: boardIdx } = originCalls[o]!;
     const board = firstTrip.calls[boardIdx]!;
     if (board.departureMs > maxBoardMs) break;
@@ -278,6 +397,11 @@ export function searchConnections(
       const arrivalMs = leg.arrivalMs + walkEgressMs;
       const key = leg.tripInstanceId;
       if (seenKeys.has(key)) continue;
+      if (maxCandidates !== null && evaluatedCandidates >= maxCandidates) {
+        truncated = true;
+        break search;
+      }
+      evaluatedCandidates += 1;
       seenKeys.add(key);
 
       if (firstCanceled) {
@@ -307,7 +431,14 @@ export function searchConnections(
       }
 
       feasible.push(
-        buildItinerary([leg], request.plannedDepartureMs, walkAccessS, walkEgressS, null),
+        buildItinerary(
+          [leg],
+          request.plannedDepartureMs,
+          walkAccessS,
+          walkEgressS,
+          null,
+          departurePolicy,
+        ),
       );
     }
 
@@ -344,6 +475,11 @@ export function searchConnections(
         const leg2 = makeLeg(secondTrip, sBoard, secondTrip.calls[destIdx]!);
         const key = `${leg1.tripInstanceId}>${leg2.tripInstanceId}`;
         if (seenKeys.has(key)) continue;
+        if (maxCandidates !== null && evaluatedCandidates >= maxCandidates) {
+          truncated = true;
+          break search;
+        }
+        evaluatedCandidates += 1;
         seenKeys.add(key);
 
         const arrivalMs = leg2.arrivalMs + walkEgressMs;
@@ -373,6 +509,8 @@ export function searchConnections(
             arrivalMs,
             reason: "missed_transfer",
             detail: `Only ${gapS} s at ${hubAlight.stopName} (needs ${minTransferS} s minimum interchange)`,
+            transferGapSeconds: gapS,
+            requiredTransferSeconds: minTransferS,
           });
           continue;
         }
@@ -399,6 +537,7 @@ export function searchConnections(
             walkAccessS,
             walkEgressS,
             marginS,
+            departurePolicy,
           ),
         );
       }
@@ -412,8 +551,9 @@ export function searchConnections(
     best: feasible[0] ?? null,
     alternatives: feasible.slice(0, 6),
     rejected: rejected.slice(0, 8),
-    coverage: "exhaustive_within_horizon",
+    coverage: truncated ? "bounded_alternatives" : "exhaustive_within_horizon",
     horizonMinutes,
+    evaluatedCandidates,
   };
 }
 
@@ -459,10 +599,15 @@ function buildItinerary(
   walkAccessS: number,
   walkEgressS: number,
   transferMarginSeconds: number | null,
+  departurePolicy: DeparturePolicy = "advance_retime",
 ): TransitItinerary {
   const first = legs[0]!;
   const last = legs[legs.length - 1]!;
-  const startMs = first.departureMs - walkAccessS * 1000;
+  const leaveForFirstMs = first.departureMs - walkAccessS * 1000;
+  const startMs =
+    departurePolicy === "fixed_home_departure"
+      ? Math.min(plannedDepartureMs, leaveForFirstMs)
+      : leaveForFirstMs;
   const arrivalMs = last.arrivalMs + walkEgressS * 1000;
   const rideSeconds = legs.reduce(
     (sum, leg) => sum + Math.round((leg.arrivalMs - leg.departureMs) / 1000),
@@ -470,7 +615,10 @@ function buildItinerary(
   );
   const transferWaitS =
     legs.length > 1 ? Math.round((legs[1]!.departureMs - legs[0]!.arrivalMs) / 1000) : 0;
-  const initialWaitS = Math.max(0, Math.round((startMs - plannedDepartureMs) / 1000));
+  const initialWaitS =
+    departurePolicy === "fixed_home_departure"
+      ? Math.max(0, Math.round((leaveForFirstMs - startMs) / 1000))
+      : Math.max(0, Math.round((startMs - plannedDepartureMs) / 1000));
   const walkSeconds = walkAccessS + walkEgressS;
   return {
     key: legs.map((leg) => leg.tripInstanceId).join(">"),

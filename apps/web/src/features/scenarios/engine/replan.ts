@@ -1,12 +1,16 @@
 /**
- * Pure scenario evaluation, deterministic replanning and paired comparison metrics.
+ * Pure scenario evaluation, deterministic replanning, transfer accounting and paired metrics
+ * (WP 03, WP 05, WP 08).
  *
  * Never mutates the baseline or timetable. Guarantees no-op invariance (empty interventions produce
  * zero changed outcomes and zero deltas).
  */
+import type { PrimaryMode, ResourceDelta } from "./households";
 import type { PilotBaseline, PilotDemand } from "./pilot";
+import type { RoadEdgeDelta } from "./roads";
 import { validateScenario, type ScenarioDefinition, type ValidationIssue } from "./schema";
 import {
+  applyTransitSupplyEdits,
   DEFAULT_EARLIEST_OFFSET_S,
   DEFAULT_LATEST_OFFSET_S,
   DEFAULT_MIN_TRANSFER_S,
@@ -14,9 +18,12 @@ import {
   DEFAULT_WALK_EGRESS_S,
   formatHHMM,
   searchConnections,
+  type DeparturePolicy,
+  type PilotStopIndex,
   type RejectedCandidate,
   type SolverCoverage,
   type TransitItinerary,
+  type TripDelaySpec,
 } from "./transit";
 
 export type OutcomePartition =
@@ -34,17 +41,50 @@ export type DivergencePoint = {
   readonly reason: string;
 };
 
+export type TransferStatus =
+  "none" | "preserved" | "missed_transfer" | "canceled_leg" | "voluntary_change";
+
+export type TransferAssessment = {
+  readonly status: TransferStatus;
+  readonly hubStopNumber: number | null;
+  readonly hubStopName: string | null;
+  readonly originalMarginSeconds: number | null;
+  readonly revisedMarginSeconds: number | null;
+};
+
+export type LegDelta = {
+  readonly originalTrips: readonly string[];
+  readonly replacementTrips: readonly string[];
+  readonly plannedDepartureMs: number;
+  readonly baselineArrivalMs: number | null;
+  readonly scenarioArrivalMs: number | null;
+  readonly baselineWaitSeconds: number | null;
+  readonly scenarioWaitSeconds: number | null;
+  readonly baselineWalkSeconds: number | null;
+  readonly scenarioWalkSeconds: number | null;
+  readonly baselineRideSeconds: number | null;
+  readonly scenarioRideSeconds: number | null;
+  readonly baselineTransfers: number | null;
+  readonly scenarioTransfers: number | null;
+  readonly transferDelta: number | null;
+};
+
 export type PairedOutcome = {
   readonly demand: PilotDemand;
   readonly partition: OutcomePartition;
   readonly directlyExposed: boolean;
+  readonly indirectlyAffected: boolean;
   readonly changed: boolean;
+  readonly baselineMode: PrimaryMode;
+  readonly scenarioMode: PrimaryMode;
   readonly baseline: TransitItinerary | null;
   readonly scenario: TransitItinerary | null;
   /** Scenario minus baseline, strictly null unless partition === "completed_both". */
   readonly arrivalDeltaSeconds: number | null;
   readonly elapsedDeltaSeconds: number | null;
   readonly waitDeltaSeconds: number | null;
+  readonly transfer: TransferAssessment;
+  readonly legDelta: LegDelta;
   readonly firstDivergence: DivergencePoint | null;
   readonly explanation: string;
   readonly rejectedCandidates: readonly RejectedCandidate[];
@@ -60,6 +100,7 @@ export type ServiceBoardingDelta = {
   readonly headsign: string;
   readonly trainNumber: number | null;
   readonly canceled: boolean;
+  readonly delayedSeconds: number;
   readonly baselineBoardings: number;
   readonly scenarioBoardings: number;
   readonly deltaBoardings: number;
@@ -68,19 +109,39 @@ export type ServiceBoardingDelta = {
 };
 
 export type DeltaSummary = {
+  /** Denominator: paired completed journeys only. Never includes lost or unresolved journeys. */
   readonly count: number;
   readonly meanSeconds: number | null;
   readonly medianSeconds: number | null;
+  /** Nearest-rank 95th percentile (`sorted[ceil(0.95 * n) - 1]`). */
   readonly p95Seconds: number | null;
   readonly totalPersonMinutes: number;
+  readonly positiveDelayPersonMinutes: number;
+  readonly savedPersonMinutes: number;
   readonly delayedCount: number;
   readonly savedCount: number;
+  readonly unchangedCount: number;
+  /** Weighted statistics kept strictly separate from unweighted record counts. */
+  readonly weightedDenominator: number;
+  readonly weightedMeanSeconds: number | null;
+  readonly weightedTotalPersonMinutes: number;
+};
+
+export type ModeTransitionEntry = {
+  readonly fromMode: PrimaryMode;
+  readonly toMode: PrimaryMode;
+  readonly count: number;
+  readonly weightedPeople: number;
 };
 
 export type ScenarioMetrics = {
   readonly totalDemands: number;
+  readonly totalBaselineCompletions: number;
+  readonly totalScenarioCompletions: number;
   readonly directlyExposedDemands: number;
   readonly directlyExposedPeople: number;
+  readonly indirectlyAffectedDemands: number;
+  readonly indirectlyAffectedPeople: number;
   readonly changedDemands: number;
   readonly changedPeople: number;
   readonly completedBoth: number;
@@ -91,11 +152,54 @@ export type ScenarioMetrics = {
   readonly incompleteBoth: number;
   readonly removedDemand: number;
   readonly unresolved: number;
+  /** Still-operating baseline connections broken by timing rule (distinct from cancellations). */
+  readonly missedBaselineTransfers: number;
+  readonly canceledBaselineTransfers: number;
+  readonly voluntaryTransferChanges: number;
   readonly arrivalDelta: DeltaSummary;
   readonly elapsedDelta: DeltaSummary;
   readonly waitDelta: DeltaSummary;
+  readonly modeTransitions: readonly ModeTransitionEntry[];
   readonly totalBaselineBoardings: number;
   readonly totalScenarioBoardings: number;
+};
+
+export type ExperimentProvenance = {
+  readonly baselineId: string;
+  readonly scenarioId: string;
+  readonly feedVersion: string;
+  readonly populationBuildId: string;
+  readonly pilotScope: string;
+  readonly serviceDate: string;
+  readonly timeZone: string;
+  readonly seed: number;
+  readonly noticePolicy: "advance";
+  readonly plannerVersion: string;
+  readonly parameters: {
+    readonly earliestOffsetSeconds: number;
+    readonly latestOffsetSeconds: number;
+    readonly minTransferSeconds: number;
+    readonly walkAccessSeconds: number;
+    readonly walkEgressSeconds: number;
+    readonly departurePolicy: DeparturePolicy;
+    readonly maxCandidates: number | null;
+  };
+  readonly solverCoverage: SolverCoverage;
+};
+
+export type RunDiagnostics = {
+  readonly totalInputs: number;
+  readonly directlyExposed: number;
+  readonly changedCount: number;
+  readonly unresolvedCount: number;
+  readonly cacheHit: boolean;
+  readonly stageTimingsMs: {
+    readonly validationMs: number;
+    readonly supplyEditMs: number;
+    readonly replanMs: number;
+    readonly ledgerMs: number;
+    readonly totalMs: number;
+  };
 };
 
 export type ScenarioResult = {
@@ -105,40 +209,104 @@ export type ScenarioResult = {
   readonly baselineId: string;
   readonly serviceDate: string;
   readonly solverCoverage: SolverCoverage;
+  readonly experiment: ExperimentProvenance;
   readonly canceledTripInstanceIds: ReadonlySet<string>;
+  readonly delayedTrips: ReadonlyMap<string, TripDelaySpec>;
   readonly outcomes: readonly PairedOutcome[];
   readonly affectedOutcomes: readonly PairedOutcome[];
   readonly metrics: ScenarioMetrics;
   readonly serviceDeltas: readonly ServiceBoardingDelta[];
+  readonly edgeDeltas: readonly RoadEdgeDelta[];
+  readonly resourceDeltas: readonly ResourceDelta[];
+  readonly diagnostics: RunDiagnostics;
   readonly computeMs: number;
 };
 
 export type ScenarioRunOutcome =
   ScenarioResult | { readonly ok: false; readonly issues: readonly ValidationIssue[] };
 
+export type RunScenarioOptions = {
+  readonly earliestOffsetSeconds?: number;
+  readonly latestOffsetSeconds?: number;
+  readonly minTransferSeconds?: number;
+  readonly walkAccessSeconds?: number;
+  readonly walkEgressSeconds?: number;
+  readonly departurePolicy?: DeparturePolicy;
+  /** Optional cap on candidates per demand (used to verify bounded vs exhaustive coverage). */
+  readonly maxCandidates?: number | null;
+  /** Optional per-demand cap override (for testing truncated search on a single commuter). */
+  readonly maxCandidatesByDemandId?: ReadonlyMap<string, number>;
+};
+
 /** Evaluates a scenario definition against an immutable frozen baseline. */
 export function runScenario(
   baseline: PilotBaseline,
   scenario: ScenarioDefinition,
+  options: RunScenarioOptions = {},
 ): ScenarioRunOutcome {
   const started = performance.now();
   const validated = validateScenario(scenario, baseline.context);
+  const validationMs = Math.round(performance.now() - started);
   if (!validated.ok) return validated;
 
+  const earliestOffsetS = options.earliestOffsetSeconds ?? DEFAULT_EARLIEST_OFFSET_S;
+  const latestOffsetS = options.latestOffsetSeconds ?? DEFAULT_LATEST_OFFSET_S;
+  const minTransferS = options.minTransferSeconds ?? DEFAULT_MIN_TRANSFER_S;
+  const walkAccessS = options.walkAccessSeconds ?? DEFAULT_WALK_ACCESS_S;
+  const walkEgressS = options.walkEgressSeconds ?? DEFAULT_WALK_EGRESS_S;
+  const departurePolicy = options.departurePolicy ?? "advance_retime";
+  const defaultMaxCandidates = options.maxCandidates ?? null;
+
+  const supplyStart = performance.now();
   const canceled = new Set<string>();
+  const delays = new Map<string, TripDelaySpec>();
   for (const edit of validated.scenario.interventions) {
-    if (edit.kind === "cancel_trip") canceled.add(edit.tripInstanceId);
+    if (edit.kind === "cancel_trip") {
+      canceled.add(edit.tripInstanceId);
+    } else if (edit.kind === "delay_trip") {
+      delays.set(edit.tripInstanceId, {
+        fromStopSequence: edit.fromStopSequence,
+        delaySeconds: edit.delaySeconds,
+      });
+    }
   }
+
+  let scenarioIndex: PilotStopIndex;
+  try {
+    scenarioIndex = applyTransitSupplyEdits(baseline.index, delays);
+  } catch (error) {
+    return {
+      ok: false,
+      issues: [
+        {
+          path: "interventions",
+          message: error instanceof Error ? error.message : String(error),
+        },
+      ],
+    };
+  }
+  const supplyEditMs = Math.round(performance.now() - supplyStart);
+
+  const replanStart = performance.now();
+  const hasTransitEdits = canceled.size > 0 || delays.size > 0;
 
   const outcomes: PairedOutcome[] = [];
   const affectedOutcomes: PairedOutcome[] = [];
   const exposedPeople = new Set<number>();
+  const indirectPeople = new Set<number>();
   const changedPeople = new Set<number>();
 
   const baselineBoardings = new Map<string, { count: number; weighted: number }>();
   const scenarioBoardings = new Map<string, { count: number; weighted: number }>();
+  const transitionMap = new Map<
+    string,
+    { fromMode: PrimaryMode; toMode: PrimaryMode; count: number; weightedPeople: number }
+  >();
 
+  let totalBaselineCompletions = 0;
+  let totalScenarioCompletions = 0;
   let directlyExposedDemands = 0;
+  let indirectlyAffectedDemands = 0;
   let changedDemands = 0;
   let completedBoth = 0;
   let completedUnchanged = 0;
@@ -148,16 +316,21 @@ export function runScenario(
   let incompleteBoth = 0;
   const removedDemand = 0;
   let unresolved = 0;
+  let missedBaselineTransfers = 0;
+  let canceledBaselineTransfers = 0;
+  let voluntaryTransferChanges = 0;
+  let overallCoverage: SolverCoverage = "exhaustive_within_horizon";
 
-  const arrivalDeltas: number[] = [];
-  const elapsedDeltas: number[] = [];
-  const waitDeltas: number[] = [];
+  const arrivalSamples: { value: number; weight: number }[] = [];
+  const elapsedSamples: { value: number; weight: number }[] = [];
+  const waitSamples: { value: number; weight: number }[] = [];
   let totalBaselineBoardings = 0;
   let totalScenarioBoardings = 0;
 
   for (const base of baseline.assignments) {
     const { demand, itinerary: basePlan } = base;
     if (basePlan) {
+      totalBaselineCompletions += 1;
       for (const leg of basePlan.legs) {
         totalBaselineBoardings += 1;
         addCount(baselineBoardings, leg.tripInstanceId, demand.weight);
@@ -165,38 +338,51 @@ export function runScenario(
     }
 
     const exposed =
-      basePlan !== null && basePlan.legs.some((leg) => canceled.has(leg.tripInstanceId));
+      basePlan !== null &&
+      basePlan.legs.some(
+        (leg) => canceled.has(leg.tripInstanceId) || delays.has(leg.tripInstanceId),
+      );
     if (exposed) {
       directlyExposedDemands += 1;
       exposedPeople.add(demand.person);
     }
 
+    const maxCandidates =
+      options.maxCandidatesByDemandId?.get(demand.demandId) ?? defaultMaxCandidates;
+
     // Recompute deterministically for every demand (no-op gives identical best plan).
     const search =
-      canceled.size === 0
+      !hasTransitEdits && maxCandidates === null
         ? {
             best: basePlan,
             rejected: base.rejected,
             coverage: base.coverage,
           }
         : searchConnections(
-            baseline.index,
+            scenarioIndex,
             {
               originStop: demand.originStop,
               destinationStop: demand.destinationStop,
               plannedDepartureMs: demand.plannedDepartureMs,
-              earliestDepartureMs: demand.plannedDepartureMs + DEFAULT_EARLIEST_OFFSET_S * 1000,
-              latestDepartureMs: demand.plannedDepartureMs + DEFAULT_LATEST_OFFSET_S * 1000,
+              earliestDepartureMs: demand.plannedDepartureMs + earliestOffsetS * 1000,
+              latestDepartureMs: demand.plannedDepartureMs + latestOffsetS * 1000,
               latestArrivalMs: demand.latestArrivalMs,
-              minTransferSeconds: DEFAULT_MIN_TRANSFER_S,
-              walkAccessSeconds: DEFAULT_WALK_ACCESS_S,
-              walkEgressSeconds: DEFAULT_WALK_EGRESS_S,
+              minTransferSeconds: minTransferS,
+              walkAccessSeconds: walkAccessS,
+              walkEgressSeconds: walkEgressS,
+              departurePolicy,
+              maxCandidates,
             },
             canceled,
           );
 
+    if (search.coverage === "bounded_alternatives") {
+      overallCoverage = "bounded_alternatives";
+    }
+
     const nextPlan = search.best;
     if (nextPlan) {
+      totalScenarioCompletions += 1;
       for (const leg of nextPlan.legs) {
         totalScenarioBoardings += 1;
         addCount(scenarioBoardings, leg.tripInstanceId, demand.weight);
@@ -208,7 +394,7 @@ export function runScenario(
       partition = "completed_both";
       completedBoth += 1;
     } else if (basePlan && !nextPlan) {
-      // Distinguish confirmed loss (hard cutoff / exhaustive window) vs bounded search.
+      // Never count a truncated/bounded search failure as proven loss of access.
       partition = search.coverage === "bounded_alternatives" ? "unresolved" : "lost_completion";
       if (partition === "lost_completion") lostCompletion += 1;
       else unresolved += 1;
@@ -230,6 +416,43 @@ export function runScenario(
       changedPeople.add(demand.person);
     }
 
+    const indirectlyAffected = !exposed && changed;
+    if (indirectlyAffected) {
+      indirectlyAffectedDemands += 1;
+      indirectPeople.add(demand.person);
+    }
+
+    const baselineMode: PrimaryMode = basePlan ? "rail" : "none";
+    const scenarioMode: PrimaryMode = nextPlan ? "rail" : "none";
+    const transKey = `${baselineMode}>${scenarioMode}`;
+    const trans = transitionMap.get(transKey);
+    if (trans) {
+      trans.count += 1;
+      trans.weightedPeople += demand.weight;
+    } else {
+      transitionMap.set(transKey, {
+        fromMode: baselineMode,
+        toMode: scenarioMode,
+        count: 1,
+        weightedPeople: demand.weight,
+      });
+    }
+
+    // Evaluate baseline transfer survival independently of candidate pruning.
+    const { assessment: transfer, extraRejected } = assessBaselineTransfer(
+      basePlan,
+      nextPlan,
+      scenarioIndex,
+      canceled,
+      minTransferS,
+      walkEgressS,
+    );
+    if (transfer.status === "missed_transfer") missedBaselineTransfers += 1;
+    else if (transfer.status === "canceled_leg") canceledBaselineTransfers += 1;
+    else if (transfer.status === "voluntary_change") voluntaryTransferChanges += 1;
+
+    const rejectedCandidates = mergeRejected(search.rejected, extraRejected);
+
     const arrivalDeltaSeconds =
       basePlan && nextPlan ? Math.round((nextPlan.arrivalMs - basePlan.arrivalMs) / 1000) : null;
     const elapsedDeltaSeconds =
@@ -237,33 +460,55 @@ export function runScenario(
     const waitDeltaSeconds =
       basePlan && nextPlan ? nextPlan.waitSeconds - basePlan.waitSeconds : null;
 
-    if (arrivalDeltaSeconds !== null) arrivalDeltas.push(arrivalDeltaSeconds);
-    if (elapsedDeltaSeconds !== null) elapsedDeltas.push(elapsedDeltaSeconds);
-    if (waitDeltaSeconds !== null) waitDeltas.push(waitDeltaSeconds);
+    if (arrivalDeltaSeconds !== null) {
+      arrivalSamples.push({ value: arrivalDeltaSeconds, weight: demand.weight });
+    }
+    if (elapsedDeltaSeconds !== null) {
+      elapsedSamples.push({ value: elapsedDeltaSeconds, weight: demand.weight });
+    }
+    if (waitDeltaSeconds !== null) {
+      waitSamples.push({ value: waitDeltaSeconds, weight: demand.weight });
+    }
 
-    const firstDivergence = findDivergence(basePlan, nextPlan, canceled);
-    const explanation = explainOutcome(demand, basePlan, nextPlan, canceled, partition);
+    const legDelta = buildLegDelta(demand, basePlan, nextPlan);
+    const firstDivergence = findDivergence(basePlan, nextPlan, canceled, delays, transfer);
+    const explanation = explainOutcome(
+      demand,
+      basePlan,
+      nextPlan,
+      canceled,
+      delays,
+      transfer,
+      partition,
+    );
 
     const paired: PairedOutcome = {
       demand,
       partition,
       directlyExposed: exposed,
+      indirectlyAffected,
       changed,
+      baselineMode,
+      scenarioMode,
       baseline: basePlan,
       scenario: nextPlan,
       arrivalDeltaSeconds,
       elapsedDeltaSeconds,
       waitDeltaSeconds,
+      transfer,
+      legDelta,
       firstDivergence,
       explanation,
-      rejectedCandidates: search.rejected,
+      rejectedCandidates,
       coverage: search.coverage,
     };
     outcomes.push(paired);
     if (exposed || changed) affectedOutcomes.push(paired);
   }
+  const replanMs = Math.round(performance.now() - replanStart);
 
-  // Sort affected riders: lost first, then largest arrival shift, then person id.
+  const ledgerStart = performance.now();
+  // Sort affected riders: lost/unresolved first, then largest arrival shift, then person id.
   affectedOutcomes.sort((a, b) => {
     const rank = (o: PairedOutcome) =>
       o.partition === "lost_completion" || o.partition === "unresolved" ? 0 : 1;
@@ -277,6 +522,7 @@ export function runScenario(
 
   const touchedTrips = new Set<string>([
     ...canceled,
+    ...delays.keys(),
     ...baselineBoardings.keys(),
     ...scenarioBoardings.keys(),
   ]);
@@ -285,7 +531,8 @@ export function runScenario(
     const b = baselineBoardings.get(id) ?? { count: 0, weighted: 0 };
     const s = scenarioBoardings.get(id) ?? { count: 0, weighted: 0 };
     const isCanceled = canceled.has(id);
-    if (!isCanceled && b.count === s.count) continue;
+    const delayedSeconds = delays.get(id)?.delaySeconds ?? 0;
+    if (!isCanceled && delayedSeconds === 0 && b.count === s.count) continue;
     const indexed = baseline.index.byInstanceId.get(id);
     if (!indexed) continue;
     serviceDeltas.push({
@@ -297,6 +544,7 @@ export function runScenario(
       headsign: indexed.headsign,
       trainNumber: indexed.trainNumber,
       canceled: isCanceled,
+      delayedSeconds,
       baselineBoardings: b.count,
       scenarioBoardings: s.count,
       deltaBoardings: s.count - b.count,
@@ -307,9 +555,22 @@ export function runScenario(
   serviceDeltas.sort(
     (a, b) =>
       Number(b.canceled) - Number(a.canceled) ||
+      Number(b.delayedSeconds > 0) - Number(a.delayedSeconds > 0) ||
       Math.abs(b.deltaBoardings) - Math.abs(a.deltaBoardings) ||
       a.trip - b.trip,
   );
+
+  const modeTransitions: ModeTransitionEntry[] = [...transitionMap.values()]
+    .map((entry) => ({
+      fromMode: entry.fromMode,
+      toMode: entry.toMode,
+      count: entry.count,
+      weightedPeople: Math.round(entry.weightedPeople),
+    }))
+    .sort((a, b) => a.fromMode.localeCompare(b.fromMode) || a.toMode.localeCompare(b.toMode));
+
+  const ledgerMs = Math.round(performance.now() - ledgerStart);
+  const totalMs = Math.round(performance.now() - started);
 
   return {
     ok: true,
@@ -317,14 +578,41 @@ export function runScenario(
     scenario: validated.scenario,
     baselineId: baseline.baselineId,
     serviceDate: baseline.serviceDate,
-    solverCoverage: "exhaustive_within_horizon",
+    solverCoverage: overallCoverage,
+    experiment: {
+      baselineId: baseline.baselineId,
+      scenarioId: validated.canonicalKey,
+      feedVersion: baseline.feedVersion,
+      populationBuildId: baseline.populationBuildId,
+      pilotScope: baseline.scope,
+      serviceDate: baseline.serviceDate,
+      timeZone: validated.scenario.timeZone,
+      seed: validated.scenario.seed,
+      noticePolicy: validated.scenario.noticePolicy,
+      plannerVersion: baseline.context.plannerVersion,
+      parameters: {
+        earliestOffsetSeconds: earliestOffsetS,
+        latestOffsetSeconds: latestOffsetS,
+        minTransferSeconds: minTransferS,
+        walkAccessSeconds: walkAccessS,
+        walkEgressSeconds: walkEgressS,
+        departurePolicy,
+        maxCandidates: defaultMaxCandidates,
+      },
+      solverCoverage: overallCoverage,
+    },
     canceledTripInstanceIds: canceled,
+    delayedTrips: delays,
     outcomes,
     affectedOutcomes,
     metrics: {
       totalDemands: outcomes.length,
+      totalBaselineCompletions,
+      totalScenarioCompletions,
       directlyExposedDemands,
       directlyExposedPeople: exposedPeople.size,
+      indirectlyAffectedDemands,
+      indirectlyAffectedPeople: indirectPeople.size,
       changedDemands,
       changedPeople: changedPeople.size,
       completedBoth,
@@ -335,14 +623,34 @@ export function runScenario(
       incompleteBoth,
       removedDemand,
       unresolved,
-      arrivalDelta: summarizeDeltas(arrivalDeltas),
-      elapsedDelta: summarizeDeltas(elapsedDeltas),
-      waitDelta: summarizeDeltas(waitDeltas),
+      missedBaselineTransfers,
+      canceledBaselineTransfers,
+      voluntaryTransferChanges,
+      arrivalDelta: summarizeWeightedDeltas(arrivalSamples),
+      elapsedDelta: summarizeWeightedDeltas(elapsedSamples),
+      waitDelta: summarizeWeightedDeltas(waitSamples),
+      modeTransitions,
       totalBaselineBoardings,
       totalScenarioBoardings,
     },
     serviceDeltas,
-    computeMs: Math.round(performance.now() - started),
+    edgeDeltas: [],
+    resourceDeltas: [],
+    diagnostics: {
+      totalInputs: outcomes.length,
+      directlyExposed: directlyExposedDemands,
+      changedCount: changedDemands,
+      unresolvedCount: unresolved,
+      cacheHit: false,
+      stageTimingsMs: {
+        validationMs,
+        supplyEditMs,
+        replanMs,
+        ledgerMs,
+        totalMs,
+      },
+    },
+    computeMs: totalMs,
   };
 }
 
@@ -363,23 +671,187 @@ function addCount(
 function sameItinerary(a: TransitItinerary | null, b: TransitItinerary | null): boolean {
   if (a === null && b === null) return true;
   if (a === null || b === null) return false;
-  return a.key === b.key && a.arrivalMs === b.arrivalMs && a.startMs === b.startMs;
+  return (
+    a.key === b.key &&
+    a.arrivalMs === b.arrivalMs &&
+    a.startMs === b.startMs &&
+    a.elapsedSeconds === b.elapsedSeconds &&
+    a.waitSeconds === b.waitSeconds
+  );
+}
+
+function assessBaselineTransfer(
+  baseline: TransitItinerary | null,
+  scenario: TransitItinerary | null,
+  scenarioIndex: PilotStopIndex,
+  canceled: ReadonlySet<string>,
+  minTransferS: number,
+  walkEgressS: number,
+): { assessment: TransferAssessment; extraRejected: RejectedCandidate | null } {
+  if (!baseline || baseline.legs.length < 2) {
+    return {
+      assessment: {
+        status: "none",
+        hubStopNumber: null,
+        hubStopName: null,
+        originalMarginSeconds: null,
+        revisedMarginSeconds: null,
+      },
+      extraRejected: null,
+    };
+  }
+  const leg1 = baseline.legs[0]!;
+  const leg2 = baseline.legs[1]!;
+  const originalMargin = baseline.transferMarginSeconds;
+
+  if (canceled.has(leg1.tripInstanceId) || canceled.has(leg2.tripInstanceId)) {
+    return {
+      assessment: {
+        status: "canceled_leg",
+        hubStopNumber: leg1.alightStopNumber,
+        hubStopName: leg1.alightStopName,
+        originalMarginSeconds: originalMargin,
+        revisedMarginSeconds: null,
+      },
+      extraRejected: null,
+    };
+  }
+
+  const scenTrip1 = scenarioIndex.byInstanceId.get(leg1.tripInstanceId);
+  const scenTrip2 = scenarioIndex.byInstanceId.get(leg2.tripInstanceId);
+  const call1 = scenTrip1?.calls.find((c) => c.position === leg1.alightPosition);
+  const call2 = scenTrip2?.calls.find((c) => c.position === leg2.boardPosition);
+  const call2Dest = scenTrip2?.calls.find((c) => c.position === leg2.alightPosition);
+  const call1Board = scenTrip1?.calls.find((c) => c.position === leg1.boardPosition);
+
+  if (!call1 || !call2) {
+    return {
+      assessment: {
+        status: "preserved",
+        hubStopNumber: leg1.alightStopNumber,
+        hubStopName: leg1.alightStopName,
+        originalMarginSeconds: originalMargin,
+        revisedMarginSeconds: originalMargin,
+      },
+      extraRejected: null,
+    };
+  }
+
+  const revisedGapS = Math.round((call2.departureMs - call1.arrivalMs) / 1000);
+  const revisedMarginS = revisedGapS - minTransferS;
+
+  if (revisedMarginS < 0) {
+    const deficitS = -revisedMarginS;
+    const key = `${leg1.tripInstanceId}>${leg2.tripInstanceId}`;
+    return {
+      assessment: {
+        status: "missed_transfer",
+        hubStopNumber: leg1.alightStopNumber,
+        hubStopName: leg1.alightStopName,
+        originalMarginSeconds: originalMargin,
+        revisedMarginSeconds: revisedMarginS,
+      },
+      extraRejected: {
+        key,
+        label: `${leg1.route.name} (${formatHHMM(call1Board?.departureMs ?? leg1.departureMs)} ${leg1.boardStopName} → ${leg1.alightStopName}) → ${leg2.route.name} (${formatHHMM(call2.departureMs)} ${leg2.boardStopName} → ${leg2.alightStopName})`,
+        tripInstanceIds: [leg1.tripInstanceId, leg2.tripInstanceId],
+        departureMs: call1Board?.departureMs ?? leg1.departureMs,
+        arrivalMs: call2Dest ? call2Dest.arrivalMs + walkEgressS * 1000 : null,
+        reason: "missed_transfer",
+        detail: `Missed ${leg2.route.name} at ${leg1.alightStopName} by ${deficitS} s (${revisedGapS} s available vs ${minTransferS} s minimum)`,
+        transferGapSeconds: revisedGapS,
+        requiredTransferSeconds: minTransferS,
+      },
+    };
+  }
+
+  const keptSamePair = scenario?.key === baseline.key;
+  return {
+    assessment: {
+      status: keptSamePair ? "preserved" : "voluntary_change",
+      hubStopNumber: leg1.alightStopNumber,
+      hubStopName: leg1.alightStopName,
+      originalMarginSeconds: originalMargin,
+      revisedMarginSeconds: revisedMarginS,
+    },
+    extraRejected: null,
+  };
+}
+
+function mergeRejected(
+  existing: readonly RejectedCandidate[],
+  extra: RejectedCandidate | null,
+): readonly RejectedCandidate[] {
+  if (!extra) return existing;
+  if (existing.some((r) => r.key === extra.key)) return existing;
+  return [extra, ...existing].slice(0, 8);
+}
+
+function buildLegDelta(
+  demand: PilotDemand,
+  baseline: TransitItinerary | null,
+  scenario: TransitItinerary | null,
+): LegDelta {
+  return {
+    originalTrips: baseline ? baseline.legs.map((l) => l.tripInstanceId) : [],
+    replacementTrips: scenario ? scenario.legs.map((l) => l.tripInstanceId) : [],
+    plannedDepartureMs: demand.plannedDepartureMs,
+    baselineArrivalMs: baseline?.arrivalMs ?? null,
+    scenarioArrivalMs: scenario?.arrivalMs ?? null,
+    baselineWaitSeconds: baseline?.waitSeconds ?? null,
+    scenarioWaitSeconds: scenario?.waitSeconds ?? null,
+    baselineWalkSeconds: baseline?.walkSeconds ?? null,
+    scenarioWalkSeconds: scenario?.walkSeconds ?? null,
+    baselineRideSeconds: baseline?.rideSeconds ?? null,
+    scenarioRideSeconds: scenario?.rideSeconds ?? null,
+    baselineTransfers: baseline?.transfers ?? null,
+    scenarioTransfers: scenario?.transfers ?? null,
+    transferDelta: baseline && scenario ? scenario.transfers - baseline.transfers : null,
+  };
 }
 
 function findDivergence(
   baseline: TransitItinerary | null,
   scenario: TransitItinerary | null,
   canceled: ReadonlySet<string>,
+  delays: ReadonlyMap<string, TripDelaySpec>,
+  transfer: TransferAssessment,
 ): DivergencePoint | null {
   if (!baseline || sameItinerary(baseline, scenario)) return null;
-  const hit = baseline.legs.find((leg) => canceled.has(leg.tripInstanceId)) ?? baseline.legs[0]!;
+  const canceledHit = baseline.legs.find((leg) => canceled.has(leg.tripInstanceId));
+  if (canceledHit) {
+    return {
+      timeMs: canceledHit.departureMs,
+      stopNumber: canceledHit.boardStopNumber,
+      stopName: canceledHit.boardStopName,
+      reason: `${canceledHit.route.name} (${formatHHMM(canceledHit.departureMs)} from ${canceledHit.boardStopName}) canceled`,
+    };
+  }
+  const delayedHit = baseline.legs.find((leg) => delays.has(leg.tripInstanceId));
+  if (delayedHit) {
+    const delayMin = Math.round(delays.get(delayedHit.tripInstanceId)!.delaySeconds / 60);
+    if (transfer.status === "missed_transfer" && transfer.hubStopNumber !== null) {
+      const deficitMin = Math.ceil(-(transfer.revisedMarginSeconds ?? 0) / 60);
+      return {
+        timeMs: delayedHit.arrivalMs + delays.get(delayedHit.tripInstanceId)!.delaySeconds * 1000,
+        stopNumber: transfer.hubStopNumber,
+        stopName: transfer.hubStopName ?? delayedHit.alightStopName,
+        reason: `${delayedHit.route.name} delayed +${delayMin} min; missed connection at ${transfer.hubStopName ?? delayedHit.alightStopName} by ${deficitMin} min`,
+      };
+    }
+    return {
+      timeMs: delayedHit.departureMs,
+      stopNumber: delayedHit.boardStopNumber,
+      stopName: delayedHit.boardStopName,
+      reason: `${delayedHit.route.name} (${formatHHMM(delayedHit.departureMs)} from ${delayedHit.boardStopName}) delayed +${delayMin} min`,
+    };
+  }
+  const first = baseline.legs[0]!;
   return {
-    timeMs: hit.departureMs,
-    stopNumber: hit.boardStopNumber,
-    stopName: hit.boardStopName,
-    reason: canceled.has(hit.tripInstanceId)
-      ? `${hit.route.name} (${formatHHMM(hit.departureMs)} from ${hit.boardStopName}) canceled`
-      : `Itinerary changed at ${hit.boardStopName}`,
+    timeMs: first.departureMs,
+    stopNumber: first.boardStopNumber,
+    stopName: first.boardStopName,
+    reason: `Itinerary changed at ${first.boardStopName}`,
   };
 }
 
@@ -388,6 +860,8 @@ function explainOutcome(
   baseline: TransitItinerary | null,
   scenario: TransitItinerary | null,
   canceled: ReadonlySet<string>,
+  delays: ReadonlyMap<string, TripDelaySpec>,
+  transfer: TransferAssessment,
   partition: OutcomePartition,
 ): string {
   if (!baseline && !scenario) {
@@ -396,12 +870,27 @@ function explainOutcome(
   if (baseline && scenario && sameItinerary(baseline, scenario)) {
     return `Unchanged: rides ${baseline.legs.map((l) => l.route.name).join(" → ")}, arrives ${formatHHMM(baseline.arrivalMs)}.`;
   }
-  const hit = baseline?.legs.find((leg) => canceled.has(leg.tripInstanceId));
-  const cause = hit
-    ? `${hit.route.name} at ${formatHHMM(hit.departureMs)} from ${hit.boardStopName} was canceled`
-    : "service changed";
 
-  if (partition === "lost_completion" || partition === "unresolved") {
+  const canceledHit = baseline?.legs.find((leg) => canceled.has(leg.tripInstanceId));
+  const delayedHit = baseline?.legs.find((leg) => delays.has(leg.tripInstanceId));
+  let cause = "service changed";
+  if (canceledHit) {
+    cause = `${canceledHit.route.name} at ${formatHHMM(canceledHit.departureMs)} from ${canceledHit.boardStopName} was canceled`;
+  } else if (delayedHit) {
+    const mins = Math.round(delays.get(delayedHit.tripInstanceId)!.delaySeconds / 60);
+    if (transfer.status === "missed_transfer" && baseline && baseline.legs[1]) {
+      const deficitS = -(transfer.revisedMarginSeconds ?? 0);
+      const deficitLabel = deficitS % 60 === 0 ? `${deficitS / 60} min` : `${deficitS} s`;
+      cause = `${delayedHit.route.name} was delayed +${mins} min and missed ${baseline.legs[1].route.name} at ${transfer.hubStopName} by ${deficitLabel}`;
+    } else {
+      cause = `${delayedHit.route.name} at ${formatHHMM(delayedHit.departureMs)} from ${delayedHit.boardStopName} was delayed +${mins} min`;
+    }
+  }
+
+  if (partition === "unresolved") {
+    return `${cause}. Search reached its candidate limit before finding a feasible alternative (unresolved, not confirmed disconnected).`;
+  }
+  if (partition === "lost_completion") {
     return `${cause}. No feasible rail alternative found within the advance-notice search window before the next planned activity.`;
   }
   if (baseline && scenario) {
@@ -420,21 +909,59 @@ function explainOutcome(
   return "New connection became feasible.";
 }
 
-/** Nearest-rank percentile summary strictly over paired completions. */
+/** Nearest-rank percentile summary strictly over paired completions (unweighted shorthand). */
 export function summarizeDeltas(values: readonly number[]): DeltaSummary {
-  if (values.length === 0) {
+  return summarizeWeightedDeltas(values.map((value) => ({ value, weight: 1 })));
+}
+
+/** Nearest-rank percentile summary with separate unweighted and weighted denominators. */
+export function summarizeWeightedDeltas(
+  samples: readonly { readonly value: number; readonly weight: number }[],
+): DeltaSummary {
+  if (samples.length === 0) {
     return {
       count: 0,
       meanSeconds: null,
       medianSeconds: null,
       p95Seconds: null,
       totalPersonMinutes: 0,
+      positiveDelayPersonMinutes: 0,
+      savedPersonMinutes: 0,
       delayedCount: 0,
       savedCount: 0,
+      unchangedCount: 0,
+      weightedDenominator: 0,
+      weightedMeanSeconds: null,
+      weightedTotalPersonMinutes: 0,
     };
   }
-  const sorted = [...values].sort((a, b) => a - b);
-  const sum = sorted.reduce((acc, v) => acc + v, 0);
+  const sorted = samples.map((s) => s.value).sort((a, b) => a - b);
+  let sum = 0;
+  let posSum = 0;
+  let negSum = 0;
+  let delayedCount = 0;
+  let savedCount = 0;
+  let unchangedCount = 0;
+  for (const v of sorted) {
+    sum += v;
+    if (v > 0) {
+      posSum += v;
+      delayedCount += 1;
+    } else if (v < 0) {
+      negSum += -v;
+      savedCount += 1;
+    } else {
+      unchangedCount += 1;
+    }
+  }
+
+  let weightedDenom = 0;
+  let weightedSum = 0;
+  for (const s of samples) {
+    weightedDenom += s.weight;
+    weightedSum += s.value * s.weight;
+  }
+
   const mid = Math.floor(sorted.length / 2);
   const median =
     sorted.length % 2 === 1 ? sorted[mid]! : Math.round((sorted[mid - 1]! + sorted[mid]!) / 2);
@@ -445,7 +972,13 @@ export function summarizeDeltas(values: readonly number[]): DeltaSummary {
     medianSeconds: median,
     p95Seconds: sorted[p95Index]!,
     totalPersonMinutes: Math.round(sum / 60),
-    delayedCount: sorted.filter((v) => v > 0).length,
-    savedCount: sorted.filter((v) => v < 0).length,
+    positiveDelayPersonMinutes: Math.round(posSum / 60),
+    savedPersonMinutes: Math.round(negSum / 60),
+    delayedCount,
+    savedCount,
+    unchangedCount,
+    weightedDenominator: Math.round(weightedDenom),
+    weightedMeanSeconds: weightedDenom > 0 ? Math.round(weightedSum / weightedDenom) : null,
+    weightedTotalPersonMinutes: Math.round(weightedSum / 60),
   };
 }

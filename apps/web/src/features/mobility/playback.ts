@@ -10,12 +10,23 @@ import { PlaybackClock } from "./engine/clock";
 import {
   emptySnapshot,
   Evaluator,
+  grow,
+  MOVING,
   type Place,
   type Snapshot,
   type Totals,
 } from "./engine/evaluate";
 import { describeJourney, type Journey } from "./engine/journey";
 import { ServiceCalendar } from "./engine/time";
+
+/** Non-mutating scenario delay override for one trip instance. */
+export type PlaybackDelay = {
+  readonly mode: TransitMode;
+  readonly trip: number;
+  readonly day: number;
+  readonly fromStopSequence: number;
+  readonly delaySeconds: number;
+};
 
 /** One trip on one service day. */
 export type TripRef = { mode: TransitMode; trip: number; day: number };
@@ -93,6 +104,7 @@ export class Playback {
   #selected: TripRef | null = null;
   #following = false;
   #canceled: ReadonlySet<string> | null = null;
+  #delays: ReadonlyMap<string, PlaybackDelay> | null = null;
   #abort: AbortController | null = null;
   #frame = 0;
   #lastDraw = -Infinity;
@@ -284,6 +296,36 @@ export class Playback {
     return this.#canceled?.has(`${mode}:${trip}:${day}`) ?? false;
   }
 
+  /**
+   * Non-mutating scenario delay override: shifts vehicle position and displayed stop times for
+   * delayed `${mode}:${trip}:${day}` instances without mutating the underlying Timetable.
+   */
+  setDelays(delays: ReadonlyMap<string, PlaybackDelay> | null): void {
+    const next = delays && delays.size > 0 ? delays : null;
+    if (this.#delays === null && next === null) return;
+    if (
+      this.#delays &&
+      next &&
+      this.#delays.size === next.size &&
+      [...this.#delays.entries()].every(([key, val]) => {
+        const other = next.get(key);
+        return (
+          other !== undefined &&
+          other.fromStopSequence === val.fromStopSequence &&
+          other.delaySeconds === val.delaySeconds
+        );
+      })
+    ) {
+      return;
+    }
+    this.#delays = next;
+    this.#changed();
+  }
+
+  delayFor(mode: TransitMode, trip: number, day: number): PlaybackDelay | null {
+    return this.#delays?.get(`${mode}:${trip}:${day}`) ?? null;
+  }
+
   // --- questions ------------------------------------------------------------------------------
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -316,7 +358,23 @@ export class Playback {
   journey({ mode, trip, day }: TripRef): Journey | null {
     const timetable = this.timetable(mode);
     const { calendar } = this.#view;
-    return timetable && calendar ? describeJourney(timetable, calendar, trip, day) : null;
+    if (!timetable || !calendar) return null;
+    const base = describeJourney(timetable, calendar, trip, day);
+    if (!base) return null;
+    const delay = this.delayFor(mode, trip, day);
+    if (!delay) return base;
+    const shiftMs = delay.delaySeconds * 1000;
+    const calls = base.calls.map((call, idx) => {
+      if (delay.fromStopSequence === 0) {
+        return { ...call, arrival: call.arrival + shiftMs, departure: call.departure + shiftMs };
+      }
+      if (idx < delay.fromStopSequence) return call;
+      if (idx === delay.fromStopSequence) {
+        return { ...call, departure: call.departure + shiftMs };
+      }
+      return { ...call, arrival: call.arrival + shiftMs, departure: call.departure + shiftMs };
+    });
+    return { ...base, calls, origin: calls[0]!, destination: calls[calls.length - 1]! };
   }
 
   /** Current position of a trip, or `null` when it is not running or has no path here. */
@@ -328,7 +386,12 @@ export class Playback {
     const { trips, journeys, profiles, routes } = evaluator.timetable;
     const journey = trips.journey[trip]!;
     if (routes[journeys.route[journey]!]!.onRequest) return null;
-    const elapsed = (instant - calendar.origin(day)) / 1000 - trips.start[trip]! * 60;
+    const rawElapsed = (instant - calendar.origin(day)) / 1000 - trips.start[trip]! * 60;
+    const delay = this.delayFor(mode, trip, day);
+    const elapsed = delay
+      ? adjustedElapsed(evaluator.timetable, trip, rawElapsed, delay)
+      : rawElapsed;
+    if (elapsed === null) return null;
     const last = profiles.first[journeys.profile[journey]! + 1]! - 1;
     if (elapsed < 0 || elapsed >= profiles.arrival[last]!) return null;
     const place: Place = { x: 0, y: 0, heading: 0, state: 0 };
@@ -373,13 +436,14 @@ export class Playback {
       // Hidden modes only need new totals, and those are not needed every frame.
       if (this.#shown.has(mode) || publish) {
         const count = evaluator.snapshot(instant, snapshot);
-        if (this.#canceled) {
+        if (this.#canceled || this.#delays) {
           let kept = 0;
           for (let row = 0; row < snapshot.count; row++) {
             const trip = snapshot.trip[row]!;
             const day = snapshot.day[row]!;
-            if (this.#canceled.has(`${mode}:${trip}:${day}`)) {
-              if (snapshot.state[row] === 0) count.moving = Math.max(0, count.moving - 1);
+            const key = `${mode}:${trip}:${day}`;
+            if (this.#canceled?.has(key) || this.#delays?.has(key)) {
+              if (snapshot.state[row] === MOVING) count.moving = Math.max(0, count.moving - 1);
               else count.standing = Math.max(0, count.standing - 1);
               continue;
             }
@@ -394,6 +458,25 @@ export class Playback {
             kept++;
           }
           snapshot.count = kept;
+
+          if (this.#delays) {
+            for (const delay of this.#delays.values()) {
+              if (delay.mode !== mode) continue;
+              if (this.#canceled?.has(`${mode}:${delay.trip}:${delay.day}`)) continue;
+              const delayedPlace = this.#place({ mode, trip: delay.trip, day: delay.day }, instant);
+              if (!delayedPlace) continue;
+              if (snapshot.count === snapshot.trip.length) grow(snapshot);
+              const row = snapshot.count++;
+              snapshot.trip[row] = delay.trip;
+              snapshot.day[row] = delay.day;
+              snapshot.x[row] = delayedPlace.x;
+              snapshot.y[row] = delayedPlace.y;
+              snapshot.heading[row] = delayedPlace.heading;
+              snapshot.state[row] = delayedPlace.state;
+              if (delayedPlace.state === MOVING) count.moving++;
+              else count.standing++;
+            }
+          }
         }
         totals[mode] = count;
       }
@@ -464,3 +547,34 @@ export class Playback {
 }
 
 const covers = (calendar: ServiceCalendar, day: number) => day >= 0 && day < calendar.dayCount;
+
+/**
+ * Maps real elapsed seconds since scheduled trip start to effective profile seconds under a
+ * non-mutating delay or intermediate departure hold, or `null` when not running.
+ */
+function adjustedElapsed(
+  timetable: Timetable,
+  trip: number,
+  rawElapsed: number,
+  delay: PlaybackDelay,
+): number | null {
+  const { trips, journeys, profiles } = timetable;
+  const profile = journeys.profile[trips.journey[trip]!]!;
+  const first = profiles.first[profile]!;
+  const last = profiles.first[profile + 1]! - 1;
+  const duration = profiles.arrival[last]!;
+  const shift = delay.delaySeconds;
+  if (rawElapsed < 0 || rawElapsed >= duration + shift) return null;
+  if (delay.fromStopSequence === 0) {
+    const shifted = rawElapsed - shift;
+    return shifted >= 0 && shifted < duration ? shifted : null;
+  }
+  const holdRow = first + delay.fromStopSequence;
+  if (holdRow > last) return rawElapsed < duration ? rawElapsed : null;
+  const holdArrival = profiles.arrival[holdRow]!;
+  const holdDeparture = profiles.departure[holdRow]!;
+  if (rawElapsed < holdDeparture) return rawElapsed;
+  if (rawElapsed < holdDeparture + shift) return holdArrival;
+  const shifted = rawElapsed - shift;
+  return shifted < duration ? shifted : null;
+}
