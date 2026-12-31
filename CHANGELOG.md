@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.7.0: Regional impact
+
+### Added
+
+- **Regional impact** of a scenario, on the same map and clock: what a canceled, delayed or extra train means for places, travelers and emissions.
+- **Reach:** station areas within 15, 30, 45 or 60 minutes by train from the stations of the corridor, before and after, for any departure minute. Every lost station shows the former way, the missed train and the next arrival.
+- **Travelers:** lost trips and delays by origin, mode and hour, down to the paired itineraries of single synthetic riders.
+- **CO₂e:** emissions of completed trips, leg by leg, with a factor made from two figures of the Federal Office of Transport. Lost trips are never counted as savings, and what has no number is listed with the reason.
+- Export of the shown numbers as CSV and of everything needed to repeat them as JSON. Neither names people or trips.
+- A worked example with invented numbers that runs through the same calculations.
+- A new source: energy figures of public transport 2020 to 2024 (`emissions.json`). `atlas-geo build --emissions` rebuilds only this file.
+
+### Known limits
+
+- Trains only, from station to station. Walks, buses, trams and boats are missing, so real access is better.
+- One departure minute at a time, one average factor for all trains, and no analysis of closed roads.
+
 ## 0.6.0: Scenario Lab
 
 ### Added

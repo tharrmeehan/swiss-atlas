@@ -12,7 +12,7 @@ import pandas as pd
 import shapely
 from pyproj import Transformer
 
-from atlas_geo import geography, landscape, mobility, paths, sources, streets, tiles
+from atlas_geo import emissions, geography, landscape, mobility, paths, sources, streets, tiles
 from atlas_geo.adapters import boundaries, directory, tlm3d, tlmregio, transport
 from atlas_geo.contracts import (
     Artifact,
@@ -20,6 +20,7 @@ from atlas_geo.contracts import (
     Catalog,
     ColorRegistry,
     DatasetManifest,
+    EmissionRegister,
     Entity,
     EntityIndex,
     LayerInfo,
@@ -65,6 +66,7 @@ POPULATION_DATE = "2024-12-31"
 COUNTRY_ID = "country:CH"
 # Everybody and every car. Too large for the repository, and under the ODbL as a whole.
 FULL_FOLDER = "full"
+EMISSIONS = "emissions.json"
 COUNTRY_ALIASES = ["Schweiz", "Suisse", "Svizzera", "Svizra", "CH"]
 
 # The LV95 origin is the old observatory in Bern; its WGS84 position is published by swisstopo.
@@ -255,6 +257,7 @@ def run(profile: Profile) -> Catalog:
     _write_json(staging / "colors.json", line_colors.model_dump(by_alias=True, exclude_none=True))
     _write_json(staging / "population.json", residents.model_dump(by_alias=True))
     _write_json(staging / "walks.json", walks.model_dump(by_alias=True))
+    _write_emissions(staging, manifest, inputs)
 
     tilesets = {
         "geography": _geography_layers(geo),
@@ -298,6 +301,31 @@ def run(profile: Profile) -> Catalog:
     return catalog
 
 
+def run_emissions(profile: Profile) -> Catalog:
+    """Rebuild only the register of emission factors. All other files stay as they are published.
+
+    With the same sources the result equals the one of `run`.
+    """
+    manifest = sources.load_manifest()
+    published = _check_artifacts(profile.output)
+    pinned = {source.id: source.sha256 for source in manifest.values()}
+    used = {dataset.id: dataset.sha256 for dataset in published.datasets}
+    changed = {id for id, _ in pinned.items() ^ used.items()} - {emissions.ENERGY}
+    if changed:
+        raise sources.SourceError(f"other sources changed too, run a full build: {sorted(changed)}")
+    inputs = {emissions.ENERGY: sources.fetch(manifest[emissions.ENERGY])}
+    _write_emissions(profile.output, manifest, inputs)
+    files = {artifact.path for artifact in published.artifacts} | {EMISSIONS}
+    catalog = published.model_copy(
+        update={
+            "datasets": [_dataset(source) for source in manifest.values()],
+            "artifacts": [_artifact(profile.output / name) for name in sorted(files)],
+        }
+    )
+    _write_json(profile.output / "catalog.json", catalog.model_dump(by_alias=True), indent=2)
+    return catalog
+
+
 def population_sensitivity() -> None:
     inputs = resolve_inputs(FULL, sources.load_manifest())
     report = Report()
@@ -318,8 +346,7 @@ def population_sensitivity() -> None:
     )
 
 
-def verify(output: Path) -> Catalog:
-    """Re-read published artifacts and compare them with their catalog."""
+def _check_artifacts(output: Path) -> Catalog:
     catalog = Catalog.model_validate_json((output / "catalog.json").read_text(encoding="utf-8"))
     listed = {artifact.path for artifact in catalog.artifacts} | {"catalog.json"}
     present = {
@@ -331,11 +358,18 @@ def verify(output: Path) -> Catalog:
         path = output / artifact.path
         if sources.sha256(path) != artifact.sha256:
             raise sources.SourceError(f"{artifact.path} does not match its catalog checksum")
+    return catalog
+
+
+def verify(output: Path) -> Catalog:
+    """Re-read published artifacts and compare them with their catalog."""
+    catalog = _check_artifacts(output)
     EntityIndex.model_validate_json((output / "index.json").read_text(encoding="utf-8"))
     TransitManifest.model_validate_json((output / "transit.json").read_text(encoding="utf-8"))
     ColorRegistry.model_validate_json((output / "colors.json").read_text(encoding="utf-8"))
     PopulationManifest.model_validate_json((output / "population.json").read_text(encoding="utf-8"))
     WalkManifest.model_validate_json((output / "walks.json").read_text(encoding="utf-8"))
+    EmissionRegister.model_validate_json((output / EMISSIONS).read_text(encoding="utf-8"))
     if (output / FULL_FOLDER).exists():
         _verify_cars(output)
     return catalog
@@ -874,6 +908,11 @@ def _artifact(path: Path) -> Artifact:
         size_bytes=path.stat().st_size,
         sha256=sources.sha256(path),
     )
+
+
+def _write_emissions(target: Path, manifest: dict[str, Source], inputs: dict[str, Path]) -> None:
+    register = emissions.register(manifest[emissions.ENERGY], inputs[emissions.ENERGY])
+    _write_json(target / EMISSIONS, register.model_dump(by_alias=True))
 
 
 def _write_json(path: Path, document: Any, indent: int | None = None) -> None:

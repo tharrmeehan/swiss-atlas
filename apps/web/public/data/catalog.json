@@ -651,6 +651,28 @@
       "sha256": "7247eb9ab506d1d992b5107302425635a52f53a7165085b77625cc233c967410"
     },
     {
+      "id": "bav.public-transport-energy",
+      "title": "Energy figures of public transport 2020 to 2024",
+      "publisher": "Federal Office of Transport FOT",
+      "sourceUrl": "https://www.bav.admin.ch/de/energiekennzahlen-oev",
+      "license": "Opendata OPEN: open use, stated for this file in the national data catalogue I14Y",
+      "licenseUrl": "https://www.i14y.admin.ch/en/catalog/datasets/BAVdata-0031",
+      "attribution": "Federal Office of Transport FOT",
+      "classification": "official",
+      "version": "2026-04-10",
+      "referenceDate": "2024-12-31",
+      "retrievedAt": "2026-12-30",
+      "sourceCrs": null,
+      "coverage": "Passenger transport by all companies with a federal licence, by means of transport and year",
+      "limitations": [
+        "National totals by means of transport. There are no figures for a line, a company or a kind of train.",
+        "Emissions count running the vehicles and producing their energy (well-to-wheel), not building vehicles or tracks.",
+        "The emissions are published in millions of tonnes with three digits.",
+        "The vendored copy keeps only the figures used here. `atlas-geo snapshot-statistics` cuts it from the official table."
+      ],
+      "sha256": "91e835d3ade571aac401c5d76016fd0599356a9e587cc7f89f66b0e881da229b"
+    },
+    {
       "id": "osm.switzerland",
       "title": "OpenStreetMap, extract for Switzerland",
       "publisher": "OpenStreetMap contributors, extract by Geofabrik GmbH",
@@ -906,6 +928,12 @@
       "format": "json",
       "sizeBytes": 784225,
       "sha256": "3ff94b5bbc99e37e1c43c56d3edd8efd594bad0fd9d476e9e0ad1d4eb0f8fb96"
+    },
+    {
+      "path": "emissions.json",
+      "format": "json",
+      "sizeBytes": 1783,
+      "sha256": "72652cc02a7b30a640981fc6cf4b692e22e739f001689fa5d869a5c81af27fa2"
     },
     {
       "path": "fallback.geojson",

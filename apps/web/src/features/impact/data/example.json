@@ -1,0 +1,438 @@
+{
+  "experiment": {
+    "schemaVersion": "1.0",
+    "kind": "example",
+    "id": "example-1",
+    "scenarioId": "example",
+    "scenarioTitle": "One departure disappears",
+    "baselineId": "example",
+    "region": "Fictional region",
+    "serviceDate": "2030-01-16",
+    "timeZone": "Europe/Zurich",
+    "departure": "2030-01-16T07:30",
+    "seed": 0,
+    "plannerVersion": "example",
+    "profile": {
+      "id": "example",
+      "label": "Written by hand",
+      "modes": ["rail", "bus", "tram"],
+      "horizonSeconds": 10800,
+      "minTransferSeconds": 0,
+      "maxTransfers": "unlimited",
+      "access": "Not modelled"
+    },
+    "inventory": {
+      "id": "example",
+      "label": "Fictional destinations",
+      "count": 5,
+      "rule": "Five invented places"
+    },
+    "factorIds": ["example-rail", "example-bus"],
+    "boundary": "example",
+    "sources": []
+  },
+  "origins": [
+    {
+      "id": "A",
+      "name": "Origin A"
+    },
+    {
+      "id": "B",
+      "name": "Origin B"
+    }
+  ],
+  "destinations": [
+    {
+      "id": "D1",
+      "name": "Destination D1"
+    },
+    {
+      "id": "D2",
+      "name": "Destination D2"
+    },
+    {
+      "id": "D3",
+      "name": "Destination D3"
+    },
+    {
+      "id": "D4",
+      "name": "Destination D4"
+    },
+    {
+      "id": "D5",
+      "name": "Destination D5"
+    }
+  ],
+  "probes": [
+    {
+      "origin": "A",
+      "destination": "D1",
+      "run": "before",
+      "seconds": 900,
+      "provenSeconds": 10800
+    },
+    {
+      "origin": "A",
+      "destination": "D1",
+      "run": "after",
+      "seconds": 900,
+      "provenSeconds": 10800
+    },
+    {
+      "origin": "A",
+      "destination": "D2",
+      "run": "before",
+      "seconds": 1800,
+      "provenSeconds": 10800
+    },
+    {
+      "origin": "A",
+      "destination": "D2",
+      "run": "after",
+      "seconds": 1801,
+      "provenSeconds": 10800
+    },
+    {
+      "origin": "A",
+      "destination": "D3",
+      "run": "before",
+      "seconds": 2400,
+      "provenSeconds": 10800
+    },
+    {
+      "origin": "A",
+      "destination": "D3",
+      "run": "after",
+      "seconds": 2700,
+      "provenSeconds": 10800
+    },
+    {
+      "origin": "A",
+      "destination": "D4",
+      "run": "before",
+      "seconds": 3300,
+      "provenSeconds": 10800
+    },
+    {
+      "origin": "A",
+      "destination": "D4",
+      "run": "after",
+      "seconds": 3600,
+      "provenSeconds": 10800
+    },
+    {
+      "origin": "A",
+      "destination": "D5",
+      "run": "before",
+      "seconds": 1200,
+      "provenSeconds": 10800
+    },
+    {
+      "origin": "A",
+      "destination": "D5",
+      "run": "after",
+      "provenSeconds": 0
+    },
+    {
+      "origin": "B",
+      "destination": "D1",
+      "run": "before",
+      "seconds": 900,
+      "provenSeconds": 10800
+    },
+    {
+      "origin": "B",
+      "destination": "D1",
+      "run": "after",
+      "seconds": 900,
+      "provenSeconds": 10800
+    },
+    {
+      "origin": "B",
+      "destination": "D2",
+      "run": "before",
+      "seconds": 1700,
+      "provenSeconds": 10800
+    },
+    {
+      "origin": "B",
+      "destination": "D2",
+      "run": "after",
+      "seconds": 1900,
+      "provenSeconds": 10800
+    },
+    {
+      "origin": "B",
+      "destination": "D3",
+      "run": "before",
+      "seconds": 1900,
+      "provenSeconds": 10800
+    },
+    {
+      "origin": "B",
+      "destination": "D3",
+      "run": "after",
+      "seconds": 1700,
+      "provenSeconds": 10800
+    },
+    {
+      "origin": "B",
+      "destination": "D4",
+      "run": "before",
+      "seconds": 3300,
+      "provenSeconds": 10800
+    },
+    {
+      "origin": "B",
+      "destination": "D4",
+      "run": "after",
+      "seconds": 3300,
+      "provenSeconds": 10800
+    },
+    {
+      "origin": "B",
+      "destination": "D5",
+      "run": "before",
+      "seconds": 1200,
+      "provenSeconds": 10800
+    },
+    {
+      "origin": "B",
+      "destination": "D5",
+      "run": "after",
+      "seconds": 1200,
+      "provenSeconds": 10800
+    }
+  ],
+  "trips": [
+    {
+      "demandId": "Q1",
+      "person": "P1",
+      "originId": "A",
+      "destination": "D2",
+      "plannedMinute": 450,
+      "beforeMode": "rail",
+      "afterMode": "bus",
+      "outcome": "completed",
+      "changed": true,
+      "beforeArrival": "2030-01-16T08:00:00+01:00",
+      "afterArrival": "2030-01-16T08:12:00+01:00",
+      "before": [
+        {
+          "label": "Line 1",
+          "mode": "rail",
+          "segments": [
+            {
+              "id": "r1:0",
+              "metres": 10000
+            }
+          ]
+        }
+      ],
+      "after": [
+        {
+          "label": "Shuttle 9",
+          "mode": "bus",
+          "segments": [
+            {
+              "id": "s9:0",
+              "metres": 10000,
+              "occupants": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "demandId": "Q2",
+      "person": "P2",
+      "originId": "A",
+      "destination": "D3",
+      "plannedMinute": 450,
+      "beforeMode": "rail",
+      "afterMode": "none",
+      "outcome": "lost",
+      "changed": true,
+      "beforeArrival": "2030-01-16T08:05:00+01:00",
+      "before": [
+        {
+          "label": "Line 1",
+          "mode": "rail",
+          "segments": [
+            {
+              "id": "r1:0",
+              "metres": 10000
+            }
+          ]
+        }
+      ],
+      "after": []
+    },
+    {
+      "demandId": "Q3",
+      "person": "P3",
+      "originId": "B",
+      "destination": "D4",
+      "plannedMinute": 480,
+      "beforeMode": "rail",
+      "afterMode": "rail",
+      "outcome": "completed",
+      "changed": true,
+      "beforeArrival": "2030-01-16T08:30:00+01:00",
+      "afterArrival": "2030-01-16T08:27:00+01:00",
+      "before": [
+        {
+          "label": "Line 2",
+          "mode": "rail",
+          "segments": [
+            {
+              "id": "r2:0",
+              "metres": 5000
+            }
+          ]
+        }
+      ],
+      "after": [
+        {
+          "label": "Line 3",
+          "mode": "rail",
+          "segments": [
+            {
+              "id": "r3:0",
+              "metres": 5000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "demandId": "Q4",
+      "person": "P1",
+      "originId": "B",
+      "destination": "D1",
+      "plannedMinute": 990,
+      "beforeMode": "rail",
+      "afterMode": "rail",
+      "outcome": "completed",
+      "changed": false,
+      "beforeArrival": "2030-01-16T17:00:00+01:00",
+      "afterArrival": "2030-01-16T17:00:00+01:00",
+      "before": [
+        {
+          "label": "Line 4",
+          "mode": "rail",
+          "segments": [
+            {
+              "id": "r4:0",
+              "metres": 5000
+            }
+          ]
+        }
+      ],
+      "after": [
+        {
+          "label": "Line 4",
+          "mode": "rail",
+          "segments": [
+            {
+              "id": "r4:0",
+              "metres": 4000
+            }
+          ]
+        },
+        {
+          "label": "Tram 7",
+          "mode": "tram",
+          "segments": [
+            {
+              "id": "t7:0",
+              "metres": 1000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "demandId": "Q5",
+      "person": "P4",
+      "originId": "B",
+      "destination": "D3",
+      "plannedMinute": 460,
+      "beforeMode": "rail",
+      "afterMode": "none",
+      "outcome": "unresolved",
+      "changed": true,
+      "beforeArrival": "2030-01-16T08:10:00+01:00",
+      "before": [
+        {
+          "label": "Line 2",
+          "mode": "rail",
+          "segments": [
+            {
+              "id": "r2:0",
+              "metres": 5000
+            }
+          ]
+        }
+      ],
+      "after": []
+    }
+  ],
+  "register": {
+    "schemaVersion": "1.0",
+    "boundary": {
+      "id": "example",
+      "label": "Example boundary",
+      "includes": ["Invented numbers"],
+      "excludes": []
+    },
+    "factors": [
+      {
+        "id": "example-rail",
+        "datasetId": "example",
+        "datasetVersion": "1",
+        "publisher": "Invented for this example",
+        "sourceUrl": "https://example.org/",
+        "license": "Invented",
+        "licenseUrl": "https://example.org/",
+        "geography": "Nowhere",
+        "referenceYear": 2030,
+        "mode": "rail",
+        "vehicleClass": "Example",
+        "basis": "passenger_km",
+        "gramsPerKm": 40,
+        "unit": "g CO₂e per passenger-km",
+        "boundary": "example",
+        "gases": "Invented",
+        "occupancy": "Contained",
+        "classification": "synthetic",
+        "inputs": [],
+        "transformation": "None",
+        "limitations": ["An invented number. It says nothing about any real vehicle."]
+      },
+      {
+        "id": "example-bus",
+        "datasetId": "example",
+        "datasetVersion": "1",
+        "publisher": "Invented for this example",
+        "sourceUrl": "https://example.org/",
+        "license": "Invented",
+        "licenseUrl": "https://example.org/",
+        "geography": "Nowhere",
+        "referenceYear": 2030,
+        "mode": "bus",
+        "vehicleClass": "Example",
+        "basis": "vehicle_km",
+        "gramsPerKm": 180,
+        "unit": "g CO₂e per vehicle-km",
+        "boundary": "example",
+        "gases": "Invented",
+        "occupancy": "Shared by the people aboard each segment",
+        "classification": "synthetic",
+        "inputs": [],
+        "transformation": "None",
+        "limitations": ["An invented number. It says nothing about any real vehicle."]
+      }
+    ]
+  }
+}

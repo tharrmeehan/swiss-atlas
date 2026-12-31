@@ -1768,6 +1768,237 @@ a {
 
 /* --- small laptops ------------------------------------------------------------------------- */
 
+/* --- regional impact ------------------------------------------------------------------------ */
+
+.scenario-impact {
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  width: 100%;
+  border-color: var(--control-border);
+  font-weight: 600;
+}
+
+.scenario-impact:hover {
+  background: var(--surface-sunken);
+}
+
+.impact-panel > .text-button {
+  display: block;
+  margin-bottom: var(--space-2);
+}
+
+.impact-panel > details {
+  border-top: 1px solid var(--line);
+  padding: var(--space-2) 0;
+}
+
+.impact-panel summary {
+  cursor: pointer;
+  font-size: var(--text-s);
+}
+
+.impact-invented,
+.impact-notice {
+  border-left: 4px solid var(--sign);
+  background: var(--surface-sunken);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+
+.impact-notice p {
+  margin-bottom: var(--space-2);
+}
+
+.impact-panel .views {
+  margin-bottom: var(--space-2);
+}
+
+.impact-compare button {
+  font-weight: 400;
+}
+
+.impact-departure {
+  font-size: var(--text-s);
+  margin: var(--space-2) 0;
+}
+
+.impact-departure input {
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  margin: 0 var(--space-2) 0 var(--space-1);
+  padding: 3px 6px;
+}
+
+.impact-panel .impact-headline {
+  font-weight: 600;
+  margin: var(--space-3) 0;
+}
+
+.impact-table {
+  border-collapse: collapse;
+  font-size: var(--text-s);
+  margin-bottom: var(--space-2);
+  width: 100%;
+}
+
+.impact-table caption {
+  color: var(--ink-soft);
+  padding-bottom: var(--space-1);
+  text-align: left;
+}
+
+.impact-table th,
+.impact-table td {
+  border-top: 1px solid var(--line);
+  padding: 3px 0 3px 6px;
+  text-align: right;
+  vertical-align: top;
+}
+
+.impact-table th:first-child {
+  font-weight: 400;
+  padding-left: 0;
+  text-align: left;
+}
+
+.impact-table td {
+  font-variant-numeric: tabular-nums;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.impact-table thead button {
+  font-size: inherit;
+  font-weight: 600;
+  min-height: 26px;
+  text-align: inherit;
+  white-space: nowrap;
+}
+
+.impact-table tbody button {
+  color: var(--link);
+  min-height: 24px;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.impact-table tbody button:hover,
+.impact-table thead button:hover {
+  text-decoration: underline;
+}
+
+.impact-table tr[data-selected="true"] {
+  box-shadow: inset 4px 0 var(--sign);
+}
+
+.impact-table tr[data-selected="true"] th {
+  padding-left: var(--space-2);
+}
+
+.impact-modes {
+  font-size: var(--text-s);
+  width: 100%;
+}
+
+.impact-legend {
+  margin-bottom: var(--space-3);
+}
+
+.impact-legend .density-scale {
+  padding-left: 0;
+}
+
+.impact-legend ul {
+  display: grid;
+  font-size: var(--text-s);
+  gap: 2px var(--space-2);
+  grid-template-columns: 1fr 1fr;
+}
+
+.impact-legend li {
+  min-width: 0;
+}
+
+.impact-legend ul li {
+  align-items: center;
+  display: flex;
+  gap: 6px;
+}
+
+.impact-ends {
+  color: var(--ink-soft);
+  display: flex;
+  font-size: 0.75rem;
+  justify-content: space-between;
+}
+
+.impact-mark {
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  display: inline-grid;
+  flex: none;
+  height: 16px;
+  place-items: center;
+  width: 16px;
+}
+
+.impact-mark[data-dashed="true"] {
+  border-style: dashed;
+}
+
+.impact-mark i {
+  background: var(--surface);
+  border-radius: 50%;
+  color: var(--ink);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 10px;
+  text-align: center;
+  width: 10px;
+}
+
+.impact-mark i:empty {
+  display: none;
+}
+
+.impact-method {
+  display: grid;
+  font-size: var(--text-s);
+  gap: var(--space-2);
+  line-height: 1.4;
+  list-style: disc;
+  padding: var(--space-2) 0 0 var(--space-4);
+}
+
+.impact-small {
+  border-left: 4px solid var(--sign);
+  font-size: var(--text-s);
+  margin-top: var(--space-2);
+  padding-left: var(--space-2);
+}
+
+.impact-legs {
+  display: grid;
+  font-size: var(--text-s);
+  gap: var(--space-1);
+}
+
+.impact-total {
+  border-top: 1px solid var(--line);
+  font-size: var(--text-s);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  text-align: right;
+}
+
 @media (max-width: 1260px) {
   :root {
     --playback-height: 138px;

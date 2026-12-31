@@ -132,7 +132,7 @@ export function sanitizeCsvCell(value: string | number | boolean | null | undefi
   return safe;
 }
 
-function csvRow(cells: readonly (string | number | boolean | null | undefined)[]): string {
+export function csvRow(cells: readonly (string | number | boolean | null | undefined)[]): string {
   return cells.map(sanitizeCsvCell).join(",");
 }
 

@@ -11,13 +11,14 @@ Static map application (`apps/web`) that plays back the public transport timetab
 | Web gates | `pnpm lint && pnpm test && pnpm build && pnpm e2e` |
 | Pipeline gates (in `pipelines/geo`) | `pixi run lint && pixi run typecheck && pixi run test` |
 | Rebuild national data | `pnpm data:build` |
+| Rebuild only the emission factors (in `pipelines/geo`) | `pixi run atlas-geo build --emissions` |
 
 `pnpm e2e` tests the last `pnpm build`.
 
 ## Rules
 
 - `apps/web/public/data` is generated. Change the pipeline and rebuild; never edit the files.
-- `contracts.py` and `contracts.ts` describe the same files. Change both together. The same goes for `transit/export.py` and `features/mobility/data`, for `walking/export.py` and `features/walking/data`, and for `roads/export.py` and `features/roads/data`.
+- `contracts.py` and `contracts.ts` describe the same files. Change both together. The same goes for `transit/export.py` and `features/mobility/data`, for `walking/export.py` and `features/walking/data`, for `roads/export.py` and `features/roads/data`, and for `emissions.py` and `emissionRegisterSchema`.
 - Service time follows one rule in two places: `transit/calendar.py` and `features/mobility/engine/time.ts`. Their tests check the same instants.
 - Unknown values are omitted, never set to zero or guessed. The inspector says "Not published".
 - Everything shown names its source. Wikidata names are aliases, never the displayed name. Mark values this project calculates as derived.
@@ -36,5 +37,8 @@ Static map application (`apps/web`) that plays back the public transport timetab
 - Traffic counts are for comparison. Never fit, scale or tune the cars to them.
 - Only `roads/profile.py` decides what a car may use, and only in the region of `roads/config.py`. If a tag leaves doubt, leave the road out. Chosen numbers belong in `Assumptions` with a note.
 - Cars are simulated. Never call them traffic, live or measured. Name the run: "With jams" or "Free roads". A part of the day that is not loaded is unknown, never zero.
+- Regional impact keeps reach (what somebody could do) and trips (what the residents do) apart. Never join them, and never let a search become a trip or an emission.
+- Emission factors come from `emissions.json`, never from code. A leg without a factor, a path or a known load has no grams, and its pair is not in the total. Unavailable is not zero.
+- Reach is access from a station by train. Never call it access of residents, and never add straight-line walks.
 - Only `public/data/full/` and the extract in `data/fixtures` may hold anything from OpenStreetMap. They are under the ODbL; keep the attribution on the map. The folder is not in Git: the app has to work without it.
 - The rail layer is geometry. Paths are checked only between the stops of the timetable; do not describe the network as a general routing graph.

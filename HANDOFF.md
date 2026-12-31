@@ -1,43 +1,48 @@
-# Handoff · v0.6.0 Scenario Lab (P0 + P1 + P2 complete)
+# Handoff · v0.7.0 Regional impact
 
-**Milestone:** v0.6.0 · Scenario Lab (`ATL-0600`) — **All 15 work packages (`ATL-0601`–`ATL-0615`, covering P0, optional P1, and optional P2) are complete and verified locally.**
+**State:** P0 complete and verified locally on 30 December 2026. All changes are **uncommitted** on `main`, on top of `1673f7d` (0.6.0). Nothing was pushed, tagged or published.
 
-**Git state:** v0.5.0 (`0589573`–`b08b622`) and v0.6.0 Checkpoints 1–3 (`1d1bbe7`, `2697a31`, `ff1398b`) are committed locally on `main` (not pushed). P1 (`ATL-0613`) and P2 (`ATL-0614`) changes are verified in the working tree.
+**Read first:** [release notes](docs/releases/v0.7.0.md) · [method](docs/architecture/regional-impact.md) · [ADR 17](docs/architecture/adr-017-regional-impact.md) · [backlog](docs/backlog/v0.7.0.md)
 
-## Data versions & pilot baselines
+## Data
 
-- **Timetable:** `transit.json` feed `20261219` (`2026-12-13` to `2027-12-11`), `transit-rail.bin`
-- **Synthetic population:** `population.bin` build `cb9317ac` (model `2.0`, seed `20241231`)
-- **Road network (optional, outside Git):** `full/network.bin` build `c94c3b13`
-- **Pilot corridors:**
-  1. `baden-maegenwil-zurich-rail-v1` (Baden, Mägenwil, Wettingen, Brugg, Lenzburg, Aarau, Zürich)
-  2. `bern-thun-olten-rail-v1` (Bern, Thun, Münsingen, Burgdorf, Langenthal, Olten)
-- **Example scenario file:** [data/examples/scenario-baden-s19-cancel.json](data/examples/scenario-baden-s19-cancel.json)
+| | |
+|---|---|
+| Timetable | feed `20261219`, unchanged |
+| Population | build `cb9317ac`, unchanged |
+| New | `emissions.json`, from `data/snapshots/bav-public-transport-2020-2024.csv` (Federal Office of Transport, 10 April 2026) |
 
-## Completed work packages (all 15)
+## Where things are
 
-| Key | Priority | Work package | Status & evidence |
-|---|---|---|---|
-| `ATL-0601`–`0604` | P0 | Checkpoint 1: Pilot audit, frozen baseline & schema, cancellation, map comparison | Done (`1d1bbe7`) |
-| `ATL-0605`–`0608` | P0 | Checkpoint 2: Delay transfers, timed road closures, household cars & rollback, paired ledgers & Fixtures A–D | Done (`2697a31`) |
-| `ATL-0609`–`0612`, `0615` | P0 | Checkpoint 3: Full map editor, JSON/CSV round trip, 10k/100k/1M scaling harness, E2E + screenshots + release docs | Done (`ff1398b`) |
-| `ATL-0613` | P1 | Extra hypothetical departures (`add_trip`), seeded WFH demand suppression (`reduce_commute_demand`), combined edits + undo/redo/duplicate + non-additive proof, second pilot corridor (`bern-thun-olten-rail-v1`) | Done. [schema.ts](apps/web/src/features/scenarios/engine/schema.ts), [transit.ts](apps/web/src/features/scenarios/engine/transit.ts), [replan.ts](apps/web/src/features/scenarios/engine/replan.ts), [pilot.ts](apps/web/src/features/scenarios/engine/pilot.ts), [useScenarios.ts](apps/web/src/app/useScenarios.ts), [ScenarioPanel.tsx](apps/web/src/features/scenarios/ui/ScenarioPanel.tsx), [p1-p2.test.ts](apps/web/tests/scenarios/p1-p2.test.ts) |
-| `ATL-0614` | P2 | Optional MATSim XML v2/v6 input exporter & `output_plans.xml` comparator (explicitly separating exported inputs from external JVM runs) | Done. [matsim.ts](apps/web/src/features/scenarios/engine/matsim.ts), [matsim-comparison.md](docs/architecture/matsim-comparison.md), [p1-p2.test.ts](apps/web/tests/scenarios/p1-p2.test.ts) |
+| | |
+|---|---|
+| `apps/web/src/features/impact/engine` | Search, comparison, cohorts, ledger, export. Pure |
+| `apps/web/src/features/impact/data` | Register, reader and fictional example |
+| `apps/web/src/app/useImpact.ts` | Everything that depends on the page: worker, questions and answers, selection |
+| `apps/web/src/features/impact/rendering/points.ts` | What the map draws, coloured in `map/style.ts` |
+| `pipelines/geo/src/atlas_geo/emissions.py` | The factor |
 
-## Launch & verification commands
+## Commands
 
 ```sh
-pnpm dev                                                        # interactive dev server
-pnpm lint && pnpm test && pnpm build                            # static checks, unit tests & production build
-pnpm --filter @swiss-atlas/web benchmark:scenarios -- --tiers 10000,100000,1000000
-pnpm --filter @swiss-atlas/web exec playwright test --workers=2 # full E2E suite (103 browser tests)
+pnpm lint && pnpm test && pnpm build && pnpm e2e
+(cd pipelines/geo && pixi run lint && pixi run typecheck && pixi run test)
+pnpm data:verify
+pnpm --filter @swiss-atlas/web benchmark:impact -- --tiers 10000,100000,1000000
+(cd pipelines/geo && pixi run atlas-geo build --emissions)   # only the factors
 ```
 
-## Verification evidence (final)
+## Found on the way, not changed
 
-- `pnpm lint`: ESLint + Prettier clean
-- `pnpm build`: TypeScript + Vite production build clean (`582 ms`)
-- `pnpm test`: **374/374** passed across 31 test files (all P0 + P1 + P2 tests)
-- `playwright test e2e/scenarios.spec.ts --workers=2`: **5/5** passed (cancel, delay `+15 min`, road closure, JSON round trip, stale rejection, P1 combined edits + undo/redo + WFH + Bern–Thun–Olten corridor, light & dark axe)
-- Full baseline regression suite verified at **102/102** prior to adding the 1 new P1 E2E test (total **103** E2E tests)
-- `benchmark:scenarios`: **10k / 100k / 1M** tiers passed with exact full vs indexed digest equality (`a1f4bca8`, `52443863`, `d4c95d3b`)
+1. **Two corridors of 0.6.0 name the wrong interchange stations** in the comments of `scenarios/engine/pilot.ts`, and in its backlog. By the national numbers, `8503508` is Dietikon, `8503503` Turgi and `8503502` Siggenthal-Würenlingen, not Killwangen-Spreitenbach, Dietikon and Schlieren. `8507009` is Uttigen and `8507008` Kiesen, not Ostermundigen and Gümligen. Scenario Lab therefore finds no changes in Killwangen-Spreitenbach, Schlieren, Ostermundigen or Gümligen. Correcting the numbers changes published results of 0.6.0. **Decided on 30 December 2026: correct them after 0.8.0 is done, not before.** Names in Regional impact come from the official index and are right.
+2. `styles/app.css` uses `--accent` and `--radius-s` for Scenario Lab. No token has these names, so negative numbers there have no colour.
+3. The branch `feature/timetable-updates` also adds a partial build to `build.py` and `cli.py`. Both follow the same pattern, but the merge will conflict. `build --timetable` must then accept `bav.public-transport-energy` as unchanged.
+
+## Missing inputs
+
+- **Journeys with several means of transport.** The 0.5.0 of this repository shipped cars instead. Without them there are no switches between modes. The smallest interface is there: `PairedTrip` with `TravelLeg[]` in `impact/engine/dataset.ts` takes any mode, and the example uses three. To reproduce the gap: open **Travelers → Mode before and after**.
+- **Walks between homes and stations.** No walking network in Mägenwil, for example. See `walking/config.py`.
+
+## Next smallest action
+
+0.8.0. After it, correct the interchange stations (item 1), run both corridors again and update the numbers in the notes of 0.6.0 and 0.7.0. Average reach over an hour instead of one minute is open too.

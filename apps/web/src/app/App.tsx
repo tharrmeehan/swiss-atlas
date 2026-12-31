@@ -3,6 +3,8 @@ import type { BBox, Entity, Selection } from "../domain/contracts";
 import { selectionId } from "../domain/contracts";
 import { loadAtlas, loadCatalog } from "../domain/load";
 import { SourcesDialog } from "../features/data-catalog/SourcesDialog";
+import { ImpactInspector } from "../features/impact/ui/ImpactInspector";
+import { ImpactPanel } from "../features/impact/ui/ImpactPanel";
 import { Inspector, InspectorPanel, type PlaceSelection } from "../features/inspector/Inspector";
 import { LayerPanel } from "../features/layers/LayerPanel";
 import { SidePanel, type View } from "../features/layers/SidePanel";
@@ -65,6 +67,7 @@ import { initialTheme, storeTheme } from "./theme";
 import { formatHash, parseHash, type Camera } from "./url";
 import { useDrives } from "./useDrives";
 import { useFlows } from "./useFlows";
+import { useImpact } from "./useImpact";
 import { useResource } from "./useResource";
 import { useScenarios } from "./useScenarios";
 
@@ -326,6 +329,18 @@ export function App() {
     population,
     encoding,
   });
+  const impact = useImpact({
+    open: state.scenarios.open,
+    scenarios,
+    playback,
+    atlas: atlas.data,
+    encoding,
+  });
+  // The way to a destination, or the trip of a rider that was opened from the analysis.
+  const inspectsImpact = impact.active && selection === null && scenarios.selectedOutcome === null;
+  const compared = inspectsImpact ? impact.comparison : null;
+  const comparison = compared ?? scenarios.comparison;
+  const comparisonColor = compared ? impact.comparisonColor : scenarios.comparisonColor;
   const visible = useMemo(() => shownLayers(state), [state]);
 
   const mapStyle = useMemo<MapStyleState>(
@@ -334,13 +349,14 @@ export function App() {
       visible,
       opacity: state.opacity,
       // The outline of the home commune would look like part of a way.
-      selectedId: way || drives.route || scenarios.comparison ? null : selectedPlace,
+      selectedId: way || drives.route || comparison ? null : selectedPlace,
       fallback: state.failed.includes("geography"),
-      journey: scenarios.comparison ?? route ?? way ?? drives.route,
-      journeyColor: scenarios.comparison ? scenarios.comparisonColor : routeColor,
+      journey: comparison ?? route ?? way ?? drives.route,
+      journeyColor: comparison ? comparisonColor : routeColor,
       population: peopled ? { measure: state.population.measure } : null,
       flows,
       roads: drives.style,
+      impact: impact.points,
     }),
     [
       state.theme,
@@ -350,14 +366,15 @@ export function App() {
       state.population.measure,
       peopled,
       selectedPlace,
-      scenarios.comparison,
-      scenarios.comparisonColor,
+      comparison,
+      comparisonColor,
       route,
       routeColor,
       way,
       flows,
       drives.route,
       drives.style,
+      impact.points,
     ],
   );
 
@@ -521,6 +538,7 @@ export function App() {
   const pendingFocus = useRef(initialCamera === undefined);
   const heading = useRef<HTMLHeadingElement>(null);
   const announceSelection = useRef(false);
+  const impactButton = useRef<HTMLButtonElement>(null);
   /** Counts what the visitor asked for, so that a late answer cannot override a newer wish. */
   const wish = useRef(0);
   useEffect(() => {
@@ -682,7 +700,10 @@ export function App() {
   };
 
   // Until the index is there, a linked place has no details to show.
-  const scenarioInspecting = state.scenarios.open && scenarios.selectedOutcome !== null;
+  // A place, train or person that was selected meanwhile covers it, and closing that brings it back.
+  const impactInspecting = inspectsImpact && impact.status === "ready" && impact.originId !== null;
+  const scenarioInspecting =
+    impactInspecting || (state.scenarios.open && scenarios.selectedOutcome !== null);
   const inspecting =
     scenarioInspecting ||
     (selection !== null && (selection.kind !== "entity" || atlas.data !== null));
@@ -702,7 +723,12 @@ export function App() {
           onReady={() => {
             dispatch({ type: "map-status", status: "ready" });
           }}
-          onSelect={select}
+          onSelect={(next) => {
+            if (next?.kind === "entity" && impact.pick(next.id)) {
+              setLayersOpen(false);
+              if (selection !== null) select(null);
+            } else select(next);
+          }}
           onCamera={(next) => {
             camera.current = next;
             setZoom(next.zoom);
@@ -761,13 +787,46 @@ export function App() {
           onOpenChange={setLayersOpen}
           onView={openView}
         >
-          {state.scenarios.open ? (
+          {state.scenarios.open && impact.active ? (
+            <ImpactPanel
+              impact={impact}
+              colors={palettes[state.theme]}
+              compareMode={scenarios.compareMode}
+              onCompareMode={scenarios.setCompareMode}
+              onSelectOrigin={(id) => {
+                if (selection !== null) select(null);
+                impact.selectOrigin(id);
+                setLayersOpen(false);
+              }}
+              onShowRegion={() => {
+                follow(false);
+                setLayersOpen(false);
+                if (impact.points && impact.points.features.length > 0)
+                  controller?.showArea(boundsOf(impact.points), panelPadding(true));
+              }}
+              onRun={() => {
+                scenarios.run();
+                // Scenario Lab opens the first rider after a run. Here the overview comes first.
+                scenarios.selectOutcome(null);
+              }}
+              onRestore={scenarios.reset}
+              onClose={() => {
+                impact.close();
+                focusLater(impactButton);
+              }}
+            />
+          ) : state.scenarios.open ? (
             <ScenarioPanel
               scenarios={scenarios}
               encoding={encoding}
               onRun={() => {
                 scenarios.run();
                 setLayersOpen(false);
+              }}
+              impactRef={impactButton}
+              onImpact={() => {
+                if (selection !== null) select(null);
+                impact.open();
               }}
               onReset={() => {
                 scenarios.reset();
@@ -1103,6 +1162,31 @@ export function App() {
           )}
         </InspectorPanel>
       )}
+      {impactInspecting && (
+        <ImpactInspector
+          impact={impact}
+          encoding={encoding}
+          headingRef={heading}
+          personName={(person) =>
+            impact.kind === "pilot" ? personTitle(Number(person)) : `Person ${person}`
+          }
+          onClose={() => {
+            impact.selectOrigin(null);
+            controller?.focus();
+          }}
+          onShowWay={() => {
+            if (comparison) controller?.showArea(boundsOf(comparison), panelPadding(true));
+          }}
+          onShowRider={
+            impact.kind === "pilot"
+              ? (demandId) => {
+                  scenarios.selectOutcome(demandId);
+                  focusLater(heading);
+                }
+              : undefined
+          }
+        />
+      )}
       {state.scenarios.open && scenarios.selectedOutcome && (
         <InspectorPanel
           label="Scenario rider comparison"
@@ -1113,6 +1197,17 @@ export function App() {
             controller?.focus();
           }}
         >
+          {impact.active && (
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => {
+                scenarios.selectOutcome(null);
+              }}
+            >
+              ← Back to regional impact
+            </button>
+          )}
           <RiderDetails
             outcome={scenarios.selectedOutcome}
             encoding={encoding}
@@ -1252,6 +1347,11 @@ function RoadsCurve({ roads, population }: { roads: Roads; population: Populatio
   useRoads(roads, (view) => view.run);
   usePopulation(population, (view) => view.status);
   return now && roads.course ? <CarCurve course={roads.course} /> : null;
+}
+
+/** For an element that the next render brings, after the one with the focus went away. */
+function focusLater(target: { readonly current: HTMLElement | null }): void {
+  setTimeout(() => target.current?.focus());
 }
 
 /** Everything the inspector for places describes. */

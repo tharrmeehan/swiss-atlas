@@ -1,4 +1,4 @@
-"""Cuts the vendored tables of the Federal Statistical Office from their official files.
+"""Cuts the vendored tables of federal offices from their official files.
 
 The publisher's interfaces return live results and its workbooks carry layout, so each table is kept
 as a small CSV with the figures the population model reads. Nothing is estimated here: a cell the
@@ -34,6 +34,8 @@ COUNTS = (
     "strassenverkehrszaehlung-uebergeordnet/strassenverkehrszaehlung-uebergeordnet_2056.xtf.zip"
 )
 YEAR = "2024"
+AGENT = "swiss-atlas (+https://github.com/tharrmeehan/swiss-atlas)"
+ENERGY = "https://www.bav.admin.ch/dam/de/sd-web/WIvv4ONFpgl3/EnergieKennzahlen_2020-2024_D.xlsx"
 
 SUPPRESSED = "q"
 SIZES = ["_T", "1", "2", "3", "4", "5", "60"]
@@ -557,6 +559,38 @@ def _traffic_counts(client: httpx.Client) -> Table:
     )
 
 
+def _public_transport(client: httpx.Client) -> Table:
+    """Emissions and passenger kilometres by means of transport, with the cell of every figure."""
+    # This server hangs up on the default name of the library.
+    response = client.get(ENERGY, headers={"User-Agent": AGENT})
+    response.raise_for_status()
+    sheet = openpyxl.load_workbook(io.BytesIO(response.content), data_only=True).worksheets[0]
+    tables = {
+        "emissions": (3, "Treibhausgasemissionen pro Verkehrsmittel im Personenverkehr"
+                         " (Mio Tonnen CO2eq)", "Mt CO2e"),
+        "passenger_km": (24, "Verkehrsleistung im Personenverkehr pro Verkehrsmittel"
+                             " (Mio Pkm)", "million pkm"),
+    }  # fmt: skip
+    rows: list[Row] = []
+    for measure, (top, title, unit) in tables.items():
+        years = [sheet.cell(top + 2, column).value for column in range(17, 22)]
+        if sheet.cell(top, 16).value != title or years != [2020, 2021, 2022, 2023, 2024]:
+            raise sources.SourceError(f"the table of {measure} changed its layout")
+        for line in range(top + 3, top + 12):
+            mode = sheet.cell(line, 16).value
+            if mode == "Summe":
+                break
+            for column, year in enumerate(years, start=17):
+                cell = sheet.cell(line, column)
+                # The emissions of cableways are only given from 2021 on.
+                if cell.value is None:
+                    continue
+                if not isinstance(cell.value, int | float):
+                    raise sources.SourceError(f"{cell.coordinate} is not a number")
+                rows.append([measure, mode, year, cell.value, unit, cell.coordinate])
+    return ["measure", "mode", "year", "value", "unit", "cell"], rows
+
+
 TABLES: dict[str, Callable[[httpx.Client], Table]] = {
     "bfs-households-2024.csv": _households,
     "bfs-persons-in-households-2024.csv": _persons,
@@ -575,6 +609,7 @@ TABLES: dict[str, Callable[[httpx.Client], Table]] = {
     "bfs-cars-2025.csv": _cars,
     "bfs-commune-types-2026.csv": _commune_types,
     "astra-traffic-counts-2025.csv": _traffic_counts,
+    "bav-public-transport-2020-2024.csv": _public_transport,
 }
 
 

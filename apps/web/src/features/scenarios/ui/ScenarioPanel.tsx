@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, type Ref } from "react";
 import type { ScenariosController, ScenarioEditKind } from "../../../app/useScenarios";
 import { formatCount } from "../../../domain/format";
 import type { Encoding } from "../../mobility/encoding";
@@ -16,6 +16,9 @@ type Props = {
   encoding: Encoding;
   onRun: () => void;
   onReset: () => void;
+  /** Opens what the run means for places, travelers and emissions. */
+  onImpact: () => void;
+  impactRef?: Ref<HTMLButtonElement>;
   onSelectOutcome: (demandId: string) => void;
   onSelectRoadOutcome: (demandId: string) => void;
   onFocusDeparture: (service: BaselineServiceSummary) => void;
@@ -85,6 +88,8 @@ export function ScenarioPanel({
   encoding,
   onRun,
   onReset,
+  onImpact,
+  impactRef,
   onSelectOutcome,
   onSelectRoadOutcome,
   onFocusDeparture,
@@ -521,6 +526,15 @@ export function ScenarioPanel({
 
           {result && (
             <>
+              <button
+                ref={impactRef}
+                type="button"
+                className="scenario-chip scenario-impact"
+                onClick={onImpact}
+              >
+                Regional impact
+                <span className="fact-note">Reach, travelers and CO₂e of this run</span>
+              </button>
               <fieldset>
                 <legend>Compare on the map</legend>
                 <div className="views" role="group" aria-label="Comparison view">

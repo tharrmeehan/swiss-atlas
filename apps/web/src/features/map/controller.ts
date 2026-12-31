@@ -468,6 +468,9 @@ export class MapController implements VehicleStage, CommuneStage, WalkerStage, R
     const features = this.#featuresAt(point);
     // A vehicle standing at a station covers it. The station lists the vehicle, not the reverse.
     const atStop = features.some(({ layer }) => layer.id === "station" || layer.id === "stop");
+    // Whoever analyses a station asks about it, not about the train that happens to pass.
+    const analysed = features.find(({ layer }) => layer.id === "impact-point");
+    if (analysed) return toSelection(analysed.layer.id, analysed.properties, analysed.id);
     if (vehicle && !(vehicle.standing && atStop)) {
       const { mode, trip, day } = vehicle;
       return { kind: "trip", mode, trip, day };

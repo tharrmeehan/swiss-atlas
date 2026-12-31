@@ -86,6 +86,18 @@ Open **Scenarios** in the panel to run hypothetical, advance-notice disruption e
 - Toggle **Baseline / Scenario / Difference** on the synchronized map and clock: dashed ghost lines show the former route beside the replacement in its published line colour.
 - Export and re-import versioned scenario JSON (see [`data/examples/scenario-baden-s19-cancel.json`](data/examples/scenario-baden-s19-cancel.json)), export formula-safe paired CSV outcomes, and **Reset** in one click without mutating the baseline.
 
+### Regional impact
+
+![Stations that can no longer be reached from Baden within 30 minutes](docs/images/impact-reach.webp)
+
+After a run, press **Regional impact**. The map stays where it is and answers three questions about the canceled train:
+
+- **Reach:** which station areas are within 15, 30, 45 or 60 minutes by train, before and after. Pick a station that is lost to see the former way, the missed train and the next arrival.
+- **Travelers:** where trips are lost or arrive later, and whose. A lost trip has no delay and is counted separately.
+- **CO₂e:** a share of the emissions of the railways, leg by leg from distance to grams, with a [factor](docs/architecture/regional-impact.md#the-factor-and-its-limits) made from federal figures.
+
+If the S19 at 06:53 is canceled, 11 instead of 24 station areas are within half an hour of Baden. Aggregates can be exported with everything needed to repeat them. [How it is calculated](docs/architecture/regional-impact.md).
+
 **These are hypothetical modelled responses, not predictions.** See [ADR 16](docs/architecture/adr-016-scenario-lab.md) and the [v0.6.0 release notes](docs/releases/v0.6.0.md).
 
 ## Run it
@@ -124,7 +136,8 @@ React, TypeScript, Vite and MapLibre GL JS in the browser. Python with GeoPandas
 - [Roads and simulated cars](docs/architecture/roads.md)
 - [Model card of the population](docs/model-card/population-v0.3.0.md)
 - [Scenario Lab decisions (ADR 16)](docs/architecture/adr-016-scenario-lab.md)
-- [Release notes, measurements and runbook](docs/releases/v0.6.0.md)
+- [Regional impact: method](docs/architecture/regional-impact.md) and [decisions (ADR 17)](docs/architecture/adr-017-regional-impact.md)
+- [Release notes, measurements and runbook](docs/releases/v0.7.0.md)
 - [Roadmap](docs/roadmap.md)
 
 ![Zürich in the morning with departures from the main station](docs/images/zurich-departures.webp)

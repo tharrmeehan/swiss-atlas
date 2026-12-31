@@ -465,7 +465,7 @@ export function canonicalScenarioKey(
   return `scn-${fnv1aHex(payload)}`;
 }
 
-function fnv1aHex(text: string): string {
+export function fnv1aHex(text: string): string {
   let hash = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
     hash ^= text.charCodeAt(i);

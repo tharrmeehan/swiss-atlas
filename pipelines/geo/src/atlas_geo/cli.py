@@ -14,6 +14,7 @@ def main() -> None:
     commands.add_parser("fetch", help="download and verify all pinned sources")
     run = commands.add_parser("build", help="build the web artifacts")
     run.add_argument("--fixture", action="store_true", help="build offline from data/fixtures")
+    run.add_argument("--emissions", action="store_true", help="rebuild only the emission factors")
     check = commands.add_parser("verify", help="check published artifacts against their catalog")
     check.add_argument("--fixture", action="store_true")
     commands.add_parser("make-fixture", help="cut data/fixtures from the full sources")
@@ -42,7 +43,7 @@ def _dispatch(args: argparse.Namespace) -> None:
                 print(f"{source.id}: {sources.open_member(source)}")
         case "build":
             profile = build.FIXTURE if args.fixture else build.FULL
-            catalog = build.run(profile)
+            catalog = build.run_emissions(profile) if args.emissions else build.run(profile)
             for artifact in catalog.artifacts:
                 print(f"{artifact.path:<20} {artifact.size_bytes / 1e6:8.2f} MB")
             print(f"wrote {profile.output}")

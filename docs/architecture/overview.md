@@ -47,6 +47,7 @@ flowchart LR
 | `transit-*.bin` | Timetable and paths of one mode, all 364 days | At start, rail first and buses last |
 | `population.json` | Assumptions, fit and control sums of the population | When the population view is opened |
 | `population.bin` | Fictional households, residents and trips | When the population view is opened |
+| `emissions.json` | Emission factors with the published figures behind them | When the regional impact of a scenario is opened |
 | `streets.pmtiles` | All mapped streets and paths | Visible tiles only, from zoom 11 |
 | `walks.json` | Communes with walks, outcomes, rules and network figures | With the population view |
 | `walks-*.bin` | Ways of the walks in one commune | When the commune is in view or one of its residents is selected |

@@ -126,16 +126,19 @@ export function RiderDetails({
   );
 }
 
-function ItineraryBlock({
+export function ItineraryBlock({
   title,
   itinerary,
   encoding,
   empty,
+  span = "Door-to-door",
 }: {
   title: string;
   itinerary: TransitItinerary | null;
   encoding: Encoding;
   empty: string;
+  /** What the times go from and to. */
+  span?: string;
 }) {
   return (
     <section className="scenario-itinerary">
@@ -145,7 +148,7 @@ function ItineraryBlock({
       ) : (
         <>
           <p className="fact-note">
-            Door-to-door {formatHHMM(itinerary.startMs)} → {formatHHMM(itinerary.arrivalMs)} (
+            {span} {formatHHMM(itinerary.startMs)} → {formatHHMM(itinerary.arrivalMs)} (
             {Math.round(itinerary.elapsedSeconds / 60)} min · {itinerary.transfers}{" "}
             {itinerary.transfers === 1 ? "change" : "changes"})
           </p>

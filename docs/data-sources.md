@@ -185,6 +185,14 @@ The extract is 519 MB, is only read by the build and is not in the repository. T
 
 The survey took place during the pandemic. It counts stages, so a trip with a stop can count twice.
 
+## Emissions of trains
+
+| Source | Publisher | Edition | Used for | Terms |
+|---|---|---|---|---|
+| [Energy figures of public transport 2020 to 2024](https://www.bav.admin.ch/de/energiekennzahlen-oev) | Federal Office of Transport | 10 April 2026 | Grams of CO₂e per passenger-km by rail in [Regional impact](architecture/regional-impact.md#the-factor-and-its-limits) | Opendata OPEN: open use, stated for this file in the [national data catalogue I14Y](https://www.i14y.admin.ch/en/catalog/datasets/BAVdata-0031). Read on 30 December 2026 |
+
+The workbook has emissions and passenger kilometres by means of transport and year. `data/snapshots/bav-public-transport-2020-2024.csv` keeps both tables with the cell of every figure. Its server refuses clients without a name, so the cutter introduces itself.
+
 ## What this project calculates
 
 - **All fictional residents, households and trips.** Classified as `synthetic`. See the [model card](model-card/population-v0.3.0.md).
@@ -194,6 +202,7 @@ The survey took place during the pandemic. It counts stages, so a trip with a st
 - **Vehicle paths:** no source publishes them.
 - **Walks:** places, ways and positions of fictional residents on foot, see [ADR 11](architecture/adr-011-walks.md). Classified as `synthetic`.
 - **Drives:** who drives, routes, times and positions of simulated cars, see [ADR 15](architecture/adr-015-every-car.md). Classified as `synthetic`. Speeds, times lost at junctions, capacities and jams are modelled.
+- **Regional impact:** stations in reach, delays and shares of emissions under a hypothetical change, see the [method](architecture/regional-impact.md). The emission factor is one published figure divided by another.
 - **Density:** population divided by official area without lakes.
 - **Lake areas and road lengths:** measured on generalised geometry, therefore approximate and marked as such.
 - **Rail, tram or metro:** the source has no such field. Each operator's network gets the mode that most of its stops serve. Mixed operators are assigned as a whole; the Waldenburg railway, for example, counts as tram because BLT mainly runs trams.

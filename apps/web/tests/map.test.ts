@@ -23,6 +23,7 @@ const base: MapStyleState = {
   population: null,
   flows: null,
   roads: null,
+  impact: null,
 };
 const flows: FeatureCollection = {
   type: "FeatureCollection",
@@ -112,6 +113,25 @@ describe("the way of a selected journey", () => {
   });
 });
 
+const impact: FeatureCollection = {
+  type: "FeatureCollection",
+  features: [
+    {
+      type: "Feature",
+      properties: {
+        id: "station:1",
+        name: "A",
+        tone: "change-6",
+        label: "−3",
+        kind: "origin",
+        mark: false,
+        selected: true,
+      },
+      geometry: { type: "Point", coordinates: [8, 47] },
+    },
+  ],
+};
+
 describe("map style", () => {
   it.each<[string, Partial<MapStyleState>]>([
     ["the default map", {}],
@@ -119,6 +139,7 @@ describe("map style", () => {
     ["a selected motorway", { selectedId: "road:A1" }],
     ["a selected street", { selectedId: "street:4711" }],
     ["the fallback map", { fallback: true }],
+    ["the regional impact", { impact, theme: "dark" }],
     ["the population with trips", { population: { measure: "present" }, flows }],
     ["a selected journey", { journey: flows, journeyColor: "#009fe3" }],
     ["the comparison in the dark theme", { theme: "dark", population: { measure: "change" } }],
@@ -172,7 +193,7 @@ describe("map style", () => {
 
   it("can hit-test every interactive layer", () => {
     const roads = { measure: "use" as const, known: true, area: [], selectedEdge: null };
-    const ids = buildStyle({ ...base, roads }).layers.map((layer) => layer.id);
+    const ids = buildStyle({ ...base, roads, impact }).layers.map((layer) => layer.id);
     expect(ids).toEqual(expect.arrayContaining([...PICK_ORDER]));
   });
 });

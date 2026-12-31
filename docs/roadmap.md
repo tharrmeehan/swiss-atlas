@@ -51,6 +51,20 @@ Order, not dates. Each step should be useful by itself.
 - After mode choice, store service edition, trip, service day, boarding and alighting stops in a separate assignment. Only a feasible connection can use `Evaluator.locate` for an on-board position. Keep missed connections and unassigned demand explicit.
 - Passenger counts per station to compare with.
 
+## After 0.8.0
+
+- Correct the interchange stations of both Scenario Lab corridors, whose numbers belong to other stations than intended. Details are in the [handoff](../HANDOFF.md). Results of 0.6.0 and 0.7.0 change with it, so their notes need new numbers.
+
+## Next for regional impact
+
+0.7.0 compares [reach, travelers and emissions](architecture/regional-impact.md) for trains in two corridors. Open:
+
+- Several departures instead of one minute.
+- Walks at both ends, once walking networks cover the corridor. Until then access is from station to station.
+- Buses and trams, in the search and in the plans of the residents.
+- Destinations other than stations, with a source whose terms allow it.
+- A closed road, which today has no regional analysis.
+
 ## Later
 
 - **Multimodal journeys:** walking, public transport and cars in one trip.

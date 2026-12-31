@@ -586,3 +586,60 @@ export function selectionId(selection: Selection): string {
       return `carroad:${selection.edge}`;
   }
 }
+
+/** Grams of CO₂ equivalent per kilometre of one mode, with the published figures behind it. */
+export const emissionFactorSchema = z.object({
+  id: z.string().min(1),
+  datasetId: z.string().min(1),
+  datasetVersion: z.string().min(1),
+  publisher: z.string().min(1),
+  sourceUrl: z.url(),
+  license: z.string().min(1),
+  licenseUrl: z.url(),
+  geography: z.string(),
+  referenceYear: z.number().int(),
+  mode: z.enum(TRANSIT_MODES),
+  vehicleClass: z.string(),
+  /** Per passenger: the load of the vehicles is already in the figure, so never divide again. */
+  basis: z.enum(["passenger_km", "vehicle_km"]),
+  gramsPerKm: z.number().positive(),
+  unit: z.string(),
+  boundary: z.string(),
+  gases: z.string(),
+  occupancy: z.string(),
+  classification: classificationSchema,
+  inputs: z.array(
+    z.object({ label: z.string(), record: z.string(), value: z.number(), unit: z.string() }),
+  ),
+  transformation: z.string(),
+  limitations: z.array(z.string()),
+});
+
+/** Factors of another boundary than the one of the register would make totals meaningless. */
+export const emissionRegisterSchema = z
+  .object({
+    schemaVersion: z.literal("1.0"),
+    boundary: z.object({
+      id: z.string().min(1),
+      label: z.string(),
+      includes: z.array(z.string()),
+      excludes: z.array(z.string()),
+    }),
+    factors: z.array(emissionFactorSchema),
+  })
+  .superRefine(({ boundary, factors }, context) => {
+    const seen = new Set<string>();
+    factors.forEach((factor, index) => {
+      const issue = (field: string, message: string) => {
+        context.addIssue({ code: "custom", path: ["factors", index, field], message });
+      };
+      if (factor.boundary !== boundary.id) issue("boundary", "another boundary than the register");
+      if (seen.has(factor.id)) issue("id", "listed twice");
+      if (seen.has(`mode:${factor.mode}`)) issue("mode", "more than one factor for this mode");
+      seen.add(factor.id);
+      seen.add(`mode:${factor.mode}`);
+    });
+  });
+
+export type EmissionFactor = z.infer<typeof emissionFactorSchema>;
+export type EmissionRegister = z.infer<typeof emissionRegisterSchema>;

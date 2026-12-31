@@ -54,6 +54,8 @@ export type MapStyleState = {
   /** Trips between communes, see `flowFeatures`. */
   flows: FeatureCollection | null;
   roads: RoadStyle | null;
+  /** Stations with what a scenario changes there, see `impactPoints`. */
+  impact: FeatureCollection | null;
 };
 
 /** Vehicles are drawn below the first label, so that names stay readable. */
@@ -74,6 +76,7 @@ export const STREET_LAYERS: ReadonlySet<string> = new Set(["street", "track", "p
 
 /** Layers that answer clicks, in the order they win when several lie under the pointer. */
 export const PICK_ORDER = [
+  "impact-point",
   "station",
   "stop",
   "rail",
@@ -122,7 +125,9 @@ export function buildStyle(state: MapStyleState): StyleSpecification {
       ...flowLayers(state, colors),
       ...journeyLayers(state, colors),
       ...pointLayers(state, colors),
+      ...impactLayers(state, colors),
       ...labelLayers(state, colors),
+      ...impactLabels(state, colors),
     ],
   };
 }
@@ -159,6 +164,7 @@ function sources(state: MapStyleState): Record<string, SourceSpecification> {
   if (state.roads)
     result.roads = { type: "vector", url: `pmtiles://${dataUrl("full/roads.pmtiles")}` };
   if (state.journey) result.journey = { type: "geojson", data: state.journey };
+  if (state.impact) result.impact = { type: "geojson", data: state.impact };
   // The direction of an arc is a gradient along it, which needs measured lines.
   if (state.flows) result.flows = { type: "geojson", data: state.flows, lineMetrics: true };
   if (state.fallback) {
@@ -995,6 +1001,105 @@ function pointLayers(state: MapStyleState, colors: Palette): LayerSpecification[
         "circle-stroke-width": 2.5,
       },
     })),
+  ];
+}
+
+const isOrigin: ExpressionSpecification = ["==", ["get", "kind"], "origin"];
+
+/** Colours by `Tone`. Unknown has no fill, so that it cannot be taken for a value. */
+function impactLayers({ impact }: MapStyleState, colors: Palette): LayerSpecification[] {
+  if (!impact) return [];
+  const tones = [
+    ...colors.density.flatMap((color, index) => [`level-${index}`, color]),
+    ...colors.change.flatMap((color, index) => [`change-${index}`, color]),
+  ];
+  return [
+    {
+      id: "impact-point",
+      type: "circle",
+      source: "impact",
+      layout: { "circle-sort-key": ["case", ["get", "selected"], 2, isOrigin, 1, 0] },
+      paint: {
+        "circle-color": [
+          "match",
+          ["get", "tone"],
+          ...tones,
+          colors.land,
+        ] as unknown as ExpressionSpecification,
+        "circle-radius": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          6,
+          ["case", isOrigin, 5, 2.5],
+          9,
+          ["case", isOrigin, 8, 4.5],
+          12,
+          ["case", isOrigin, 12, 9],
+        ],
+        "circle-stroke-color": [
+          "case",
+          ["get", "selected"],
+          colors.select,
+          ["==", ["get", "tone"], "unknown"],
+          colors.textSoft,
+          colors.text,
+        ],
+        "circle-stroke-width": ["case", ["get", "selected"], 4, isOrigin, 1.5, 1],
+      },
+    },
+  ];
+}
+
+/** Says in text what the colours say. Marks of a change lie on the point, times above it. */
+function impactLabels({ impact }: MapStyleState, colors: Palette): LayerSpecification[] {
+  if (!impact) return [];
+  return [
+    {
+      id: "impact-destination-label",
+      type: "symbol",
+      source: "impact",
+      minzoom: 8.5,
+      filter: ["!", isOrigin],
+      layout: {
+        "text-field": ["get", "label"],
+        "text-font": SEMIBOLD,
+        "text-size": 11,
+        "text-anchor": ["case", ["get", "mark"], "center", "bottom"],
+        "text-offset": ["case", ["get", "mark"], ["literal", [0, 0]], ["literal", [0, -0.7]]],
+        "text-allow-overlap": ["step", ["zoom"], false, 10, true],
+      },
+      paint: {
+        "text-color": [
+          "case",
+          ["all", ["get", "mark"], ["!=", ["get", "tone"], "unknown"]],
+          colors.halo,
+          colors.text,
+        ],
+        "text-halo-color": colors.halo,
+        "text-halo-width": ["case", ["get", "mark"], 0, 1.8],
+      },
+    },
+    {
+      id: "impact-origin-label",
+      type: "symbol",
+      source: "impact",
+      filter: isOrigin,
+      layout: {
+        "text-field": ["get", "label"],
+        "text-font": SEMIBOLD,
+        "text-size": 13,
+        "text-variable-anchor": ["left", "right", "top", "bottom"],
+        "text-radial-offset": 1,
+        "text-justify": "auto",
+        "symbol-sort-key": ["case", ["get", "selected"], 0, 1],
+      },
+      paint: {
+        "text-color": colors.text,
+        "text-halo-color": colors.halo,
+        "text-halo-width": 1.8,
+      },
+    },
   ];
 }
 

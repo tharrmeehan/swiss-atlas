@@ -131,3 +131,32 @@ test("runs a Scenario Lab cancellation on a phone without horizontal overflow", 
   );
   expect(overflow).toBe(0);
 });
+
+test("shows the regional impact of a scenario on a phone", async ({ page }) => {
+  await openAtlas(page, "#t=2027-01-13T06:53");
+  await page.getByRole("button", { name: "Map layers" }).click();
+  await page.getByRole("button", { name: "Scenarios", exact: true }).click();
+  await page.getByRole("button", { name: "Run scenario" }).click();
+  await page
+    .getByRole("region", { name: "Scenario rider comparison" })
+    .getByRole("button", { name: "Close details" })
+    .click();
+  await page.getByRole("button", { name: "Scenario Lab", exact: true }).click();
+  await page.getByRole("button", { name: /^Regional impact/ }).click();
+  await expect(page.getByTestId("impact-headline")).toContainText("station areas");
+  await expect(page.getByTestId("impact-scenario")).toBeInViewport();
+
+  await page.locator(".impact-table").getByRole("button", { name: "Baden", exact: true }).click();
+  const details = page.getByRole("region", { name: "Regional impact details" });
+  await expect(details).toBeVisible();
+  const sheet = await details.boundingBox();
+  expect(sheet?.height).toBeLessThan(844 / 2);
+  await details.getByRole("button", { name: "Show evidence" }).click();
+  await details.locator(".related button").first().click();
+  await expect(details.getByText("Missed train")).toBeVisible();
+  await expect(page.getByText("© swisstopo")).toBeInViewport();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
+});

@@ -581,3 +581,54 @@ class RoadManifest(Contract):
     people: RoadPeople
     checkpoints: list[RoadCheckpoint]
     artifacts: list[Artifact]
+
+
+class FactorInput(Contract):
+    """A published figure a factor is made from, with its place in the source."""
+
+    label: str
+    record: str
+    value: float
+    unit: str
+
+
+class EmissionFactor(Contract):
+    """Grams of CO₂ equivalent per kilometre of one mode."""
+
+    id: str
+    dataset_id: str
+    dataset_version: str
+    publisher: str
+    source_url: str
+    license: str
+    license_url: str
+    geography: str
+    reference_year: int
+    mode: TransitMode
+    vehicle_class: str
+    # Per passenger: the load of the vehicles is already in the figure, so never divide again.
+    basis: Literal["passenger_km", "vehicle_km"]
+    grams_per_km: float = Field(gt=0)
+    unit: str
+    boundary: str
+    gases: str
+    occupancy: str
+    classification: Classification
+    inputs: list[FactorInput]
+    transformation: str
+    limitations: list[str]
+
+
+class EmissionBoundary(Contract):
+    """What a total counts. Factors of another boundary are never added to it."""
+
+    id: str
+    label: str
+    includes: list[str]
+    excludes: list[str]
+
+
+class EmissionRegister(Contract):
+    schema_version: Literal["1.0"]
+    boundary: EmissionBoundary
+    factors: list[EmissionFactor]
