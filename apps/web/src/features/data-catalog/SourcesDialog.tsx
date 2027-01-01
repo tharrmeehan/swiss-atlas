@@ -88,6 +88,44 @@ export function SourcesDialog(props: Props) {
             , in its current edition.
           </p>
         </article>
+        <article>
+          <h3>
+            <a href="https://www.swisstopo.admin.ch/en/landscape-model-swissbuildings3d-3-0-beta">
+              3D buildings
+            </a>
+          </h3>
+          <p>
+            Not part of the atlas data. When you switch the layer on and zoom in, your browser loads
+            building models and the height of the ground around the map directly from swisstopo,
+            which thereby learns which part of the country you look at. They come from
+            swissBUILDINGS3D 3.0 Beta and, where that is not finished, from version 2.0, in the
+            edition swisstopo currently publishes. Source: swisstopo,{" "}
+            <a href="https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices">
+              free use, name the source
+            </a>
+            .
+          </p>
+          <details>
+            <summary>Method and limits</summary>
+            <ul>
+              <li>
+                Roofs and walls are as published. The colours are not: they only show the form.
+              </li>
+              <li>
+                The map is flat. Each building is lowered by the height of the ground at its centre,
+                so heights between neighbours on a slope are not shown. This is calculated here.
+              </li>
+              <li>
+                New, demolished and very small buildings can be missing or out of date. An empty
+                place means that no model is published there, not that nobody lives there.
+              </li>
+              <li>
+                Buildings are only scenery. They do not change residents, trips, cars, scenarios or
+                emissions.
+              </li>
+            </ul>
+          </details>
+        </article>
       </div>
     </dialog>
   );

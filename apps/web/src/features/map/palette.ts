@@ -69,6 +69,10 @@ export type Palette = {
   carUse: readonly [string, string, string, string];
   /** Average wait at the end of a road, short to long. The last one also marks waiting cars. */
   carWait: readonly [string, string, string, string];
+  /** Buildings in 3D, in the light and away from it. Quiet, because they are not the subject. */
+  buildingRoof: string;
+  buildingWall: string;
+  buildingShade: string;
 };
 
 export const palettes: Record<Theme, Palette> = {
@@ -153,6 +157,9 @@ export const palettes: Record<Theme, Palette> = {
     carRoad: "#7e93a0",
     carUse: ["#8fb4c9", "#4d8bb0", "#1d5d8c", "#0b2f5c"],
     carWait: ["#d9a441", "#cc7722", "#b0441a", "#7f1d3a"],
+    buildingRoof: "#e6e2de",
+    buildingWall: "#cbc6c3",
+    buildingShade: "#a19ca0",
   },
   dark: {
     abroad: "#0d1a24",
@@ -235,6 +242,9 @@ export const palettes: Record<Theme, Palette> = {
     carRoad: "#5f7685",
     carUse: ["#3d6f8c", "#5f9fc4", "#93cbea", "#d9f1ff"],
     carWait: ["#8a6a2c", "#d08a2e", "#f0703f", "#ff5d73"],
+    buildingRoof: "#5c7082",
+    buildingWall: "#45576a",
+    buildingShade: "#2b3b4a",
   },
 };
 

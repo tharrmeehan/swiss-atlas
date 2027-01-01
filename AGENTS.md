@@ -25,7 +25,7 @@ Static map application (`apps/web`) that plays back the public transport timetab
 - Do metric work in LV95 (EPSG:2056). WGS84 appears only in exports.
 - A new source needs an entry in `data/manifests/sources.json` with verified terms that allow redistribution.
 - Map colours live in `features/map/palette.ts`, interface tokens in `styles/tokens.css`.
-- The map style is a pure function of state (`features/map/style.ts`). Do not call `addLayer` or `setFilter` elsewhere. The layers for vehicles, their signs, walkers and cars in `MapController` are the only exceptions.
+- The map style is a pure function of state (`features/map/style.ts`). Do not call `addLayer` or `setFilter` elsewhere. The layers for vehicles, their signs, walkers, cars and buildings in `MapController` are the only exceptions.
 - Vehicles are scheduled, their positions estimated. Never call them live, tracked or measured, and never draw one without a checked path.
 - Line colours come from `colors.json`, never from code. `transit/colors.py` decides which line a colour belongs to; a name alone never does. Leave a line without a colour rather than guess.
 - `features/mobility/encoding.ts` is the only place that turns a route into a colour. Published backgrounds are shown unchanged.
@@ -41,4 +41,7 @@ Static map application (`apps/web`) that plays back the public transport timetab
 - Emission factors come from `emissions.json`, never from code. A leg without a factor, a path or a known load has no grams, and its pair is not in the total. Unavailable is not zero.
 - Reach is access from a station by train. Never call it access of residents, and never add straight-line walks.
 - Only `public/data/full/` and the extract in `data/fixtures` may hold anything from OpenStreetMap. They are under the ODbL; keep the attribution on the map. The folder is not in Git: the app has to work without it.
+- Buildings (`features/buildings`) are scenery from swisstopo, loaded by the browser and only on request. They never write to the clock, the population, cars, scenarios or emissions, and no number is attached to a building. Without them, no request and no code of theirs may load.
+- The heights of buildings are metres above sea level, and each building is lowered by the ground at its own centre. Never use one offset for a tile, and never give a vehicle a height to lift it above a roof.
+- Only the manifests say which tiles of buildings exist. Do not guess addresses, load in advance or crawl.
 - The rail layer is geometry. Paths are checked only between the stops of the timetable; do not describe the network as a general routing graph.

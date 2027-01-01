@@ -90,6 +90,16 @@ describe("shareable links", () => {
     expect(parseHash("#color=rainbow").colorBy).toBeUndefined();
   });
 
+  it("remembers buildings with their quality, and knows older links without them", () => {
+    const visible = { ...defaultVisibility, buildings: true };
+    const hash = formatHash({ visible, quality: "high" });
+    expect(hash).toMatch(/buildings&quality=high$/);
+    expect(parseHash(hash)).toEqual({ visible, quality: "high" });
+    expect(formatHash({ visible, quality: "balanced" })).not.toContain("quality");
+    expect(parseHash("#quality=ultra").quality).toBeUndefined();
+    expect(parseHash("#layers=rail,stations").visible?.buildings).toBe(false);
+  });
+
   it("can describe a map without any layer", () => {
     const none = parseHash("#layers=").visible;
     expect(Object.values(none ?? {}).some(Boolean)).toBe(false);

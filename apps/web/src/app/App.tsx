@@ -2,6 +2,10 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import type { BBox, Entity, Selection } from "../domain/contracts";
 import { selectionId } from "../domain/contracts";
 import { loadAtlas, loadCatalog } from "../domain/load";
+import { Buildings } from "../features/buildings/model";
+import { DEFAULT_QUALITY } from "../features/buildings/quality";
+import { BuildingNotice } from "../features/buildings/ui/BuildingNotice";
+import { useBuildings } from "../features/buildings/ui/useBuildings";
 import { SourcesDialog } from "../features/data-catalog/SourcesDialog";
 import { ImpactInspector } from "../features/impact/ui/ImpactInspector";
 import { ImpactPanel } from "../features/impact/ui/ImpactPanel";
@@ -72,6 +76,10 @@ import { useResource } from "./useResource";
 import { useScenarios } from "./useScenarios";
 
 const MOBILE = "(max-width: 1000px)";
+/** Steep enough to see walls, flat enough to keep the map readable. */
+const TILT = 50;
+/** Below this, the map counts as seen from above. */
+const TILTED = 5;
 
 /** Free space around the panels. Mirrors the layout in `app.css`. */
 function panelPadding(withInspector: boolean): Padding {
@@ -98,6 +106,7 @@ function initialState(): AppState {
     visible: fromUrl.visible ?? defaultVisibility,
     opacity: defaultOpacities,
     colorBy: fromUrl.colorBy ?? DEFAULT_COLOR_MODE,
+    quality: fromUrl.quality ?? DEFAULT_QUALITY,
     selection: fromUrl.trip
       ? { kind: "trip", ...tripRef(fromUrl.trip) }
       : fromUrl.person
@@ -166,9 +175,11 @@ export function App() {
   const [population] = useState(() => new Population(playback));
   const [walks] = useState(() => new Walks(playback, population));
   const [roads] = useState(() => new Roads(playback, population));
+  const [buildings] = useState(() => new Buildings());
   const [following, setFollowing] = useState(false);
   const [controller, setController] = useState<MapController | null>(null);
   const [zoom, setZoom] = useState(initialCamera?.zoom ?? 7);
+  const [tilted, setTilted] = useState((initialCamera?.pitch ?? 0) > TILTED);
   const [layersOpen, setLayersOpen] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState<false | "sources" | "colors">(false);
   const [modelOpen, setModelOpen] = useState(false);
@@ -378,6 +389,24 @@ export function App() {
     ],
   );
 
+  const buildingStatus = useBuildings(buildings);
+  const analysing = peopled || state.roads.open || state.scenarios.open;
+  useEffect(() => {
+    buildings.wish({
+      on: visible.buildings,
+      quality: state.quality,
+      theme: state.theme,
+      quiet: analysing,
+    });
+  }, [buildings, visible.buildings, state.quality, state.theme, analysing]);
+  useEffect(() => {
+    if (!controller || state.mapStatus !== "ready") return;
+    buildings.attach(controller);
+    return () => {
+      buildings.attach(null);
+    };
+  }, [buildings, controller, state.mapStatus]);
+
   const shownModes = useMemo(
     () => new Set(SERVICE_LAYERS.flatMap(([layer, mode]) => (visible[layer] ? [mode] : []))),
     [visible],
@@ -494,6 +523,7 @@ export function App() {
       ...(time ? { time } : {}),
       visible: state.visible,
       colorBy: state.colorBy,
+      ...(state.visible.buildings ? { quality: state.quality } : {}),
       population: state.population,
       roads: state.roads,
     });
@@ -507,6 +537,7 @@ export function App() {
     pausedMinute,
     state.visible,
     state.colorBy,
+    state.quality,
     state.population,
     state.roads,
   ]);
@@ -709,7 +740,12 @@ export function App() {
     (selection !== null && (selection.kind !== "entity" || atlas.data !== null));
   const failedTiles = state.failed.filter((name) => name !== "relief");
   return (
-    <div className="app" data-inspecting={inspecting} data-map={state.mapStatus}>
+    <div
+      className="app"
+      data-inspecting={inspecting}
+      data-map={state.mapStatus}
+      data-buildings={buildingStatus}
+    >
       <main>
         <h1 className="visually-hidden">Swiss Atlas: map of Switzerland</h1>
         <MapView
@@ -732,6 +768,7 @@ export function App() {
           onCamera={(next) => {
             camera.current = next;
             setZoom(next.zoom);
+            setTilted(next.pitch > TILTED);
             if (controller) {
               walks.look(controller.bounds(), next.zoom);
               roads.look(controller.bounds(), next.zoom);
@@ -758,6 +795,28 @@ export function App() {
           onFit={() => {
             follow(false);
             controller?.fitCountry(panelPadding(selection !== null));
+          }}
+          tilt={
+            visible.buildings
+              ? {
+                  tilted,
+                  onTilt: () => controller?.tilt(TILT),
+                  onFlat: () => {
+                    controller?.tilt(0);
+                    dispatch({ type: "toggle-layer", id: "buildings" });
+                    // The button goes away with the buildings.
+                    controller?.focus();
+                  },
+                }
+              : null
+          }
+        />
+        <BuildingNotice
+          status={buildingStatus}
+          onRetry={() => {
+            buildings.retry();
+            // The button goes away when the rest arrives.
+            controller?.focus();
           }}
         />
       </main>
@@ -934,6 +993,10 @@ export function App() {
                 onExplain: () => {
                   setSourcesOpen("colors");
                 },
+              }}
+              buildings={buildingStatus}
+              onQuality={(quality) => {
+                dispatch({ type: "quality", quality });
               }}
               onToggle={(id: LayerId) => {
                 dispatch({ type: "toggle-layer", id });

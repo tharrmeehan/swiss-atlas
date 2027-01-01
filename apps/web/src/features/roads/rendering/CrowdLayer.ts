@@ -5,14 +5,16 @@
  * positions have to be sent only about ten times a second.
  */
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
+import { bindCover, COVER_FRAGMENT, COVER_VERTEX, withCover, type Cover } from "../../map/cover";
 import { palettes, type Theme } from "../../map/palette";
 import {
   atZoom,
   blend,
-  compile,
+  createProgram,
   fromOrigin,
   pixelRatio,
   rgb,
+  type Program,
 } from "../../mobility/rendering/VehicleLayer";
 import type { Frame } from "../engine/fleet";
 
@@ -28,8 +30,8 @@ uniform float u_size;
 uniform float u_bearing;
 uniform vec3 u_moving;
 uniform vec3 u_waiting;
-in vec4 a_places;
-in float a_state;
+layout(location = 0) in vec4 a_places;
+layout(location = 1) in float a_state;
 flat out vec3 v_color;
 flat out vec2 v_turn;
 flat out float v_directed;
@@ -42,6 +44,9 @@ void main() {
   v_color = a_state > 1.5 ? u_waiting : u_moving;
   gl_PointSize = u_size;
   gl_Position = u_matrix * vec4(mix(a_places.xy, a_places.zw, u_mix), 0.0, 1.0);
+#ifdef COVER
+  place_for_cover();
+#endif
 }`;
 
 const FRAGMENT = `#version 300 es
@@ -65,13 +70,16 @@ void main() {
   float body = clamp(-0.5 - away + (u_size < 7.0 ? 1.0 : 0.0), 0.0, 1.0);
   vec3 shade = mix(u_casing, v_color, u_size < 7.0 ? 1.0 : body);
   float alpha = cover * u_opacity;
+#ifdef COVER
+  alpha *= uncovered();
+#endif
   if (alpha <= 0.0) discard;
   color = vec4(shade * alpha, alpha);
 }`;
 
 type Gl = WebGL2RenderingContext;
-type Resources = {
-  program: WebGLProgram;
+type Resources = Program & {
+  covered: Program | null;
   places: WebGLBuffer;
   states: WebGLBuffer;
   array: WebGLVertexArrayObject;
@@ -87,6 +95,7 @@ export class CrowdLayer implements CustomLayerInterface {
   #frame: Frame | null = null;
   #mix = 0;
   #changed = false;
+  #cover: Cover | null = null;
 
   constructor(theme: Theme) {
     this.#theme = theme;
@@ -95,6 +104,11 @@ export class CrowdLayer implements CustomLayerInterface {
   setTheme(theme: Theme): void {
     this.#theme = theme;
     this.#map?.triggerRepaint();
+  }
+
+  /** What can stand in front, or `null`. */
+  setCover(cover: Cover | null): void {
+    this.#cover = cover;
   }
 
   /** `now` lies between the two moments of the frame. */
@@ -121,6 +135,7 @@ export class CrowdLayer implements CustomLayerInterface {
     const context = gl as Gl;
     if (this.#gl) {
       context.deleteProgram(this.#gl.program);
+      if (this.#gl.covered) context.deleteProgram(this.#gl.covered.program);
       context.deleteBuffer(this.#gl.places);
       context.deleteBuffer(this.#gl.states);
       context.deleteVertexArray(this.#gl.array);
@@ -133,8 +148,17 @@ export class CrowdLayer implements CustomLayerInterface {
     const frame = this.#frame;
     if (!this.#gl || !this.#map || !frame || frame.count === 0) return;
     const context = gl as Gl;
-    const { program, places, states, array } = this.#gl;
+    const { places, states, array } = this.#gl;
+    const depth = this.#cover?.depth() ?? null;
+    const { program, uniform } = depth
+      ? (this.#gl.covered ??= createProgram(
+          context,
+          withCover(VERTEX, COVER_VERTEX),
+          withCover(FRAGMENT, COVER_FRAGMENT),
+        ))
+      : this.#gl;
     context.useProgram(program);
+    if (depth) bindCover(context, depth, uniform);
     context.bindVertexArray(array);
     if (this.#changed) {
       this.#changed = false;
@@ -153,7 +177,6 @@ export class CrowdLayer implements CustomLayerInterface {
     }
     const colors = palettes[this.#theme];
     const zoom = this.#map.getZoom();
-    const uniform = (name: string) => context.getUniformLocation(program, name);
     context.uniformMatrix4fv(uniform("u_matrix"), false, fromOrigin(input));
     context.uniform1f(uniform("u_mix"), this.#mix);
     context.uniform1f(uniform("u_size"), Math.max(1, atZoom(SIZES, zoom) * pixelRatio(context)));
@@ -170,19 +193,17 @@ export class CrowdLayer implements CustomLayerInterface {
 }
 
 function createResources(gl: Gl): Resources {
-  const program = compile(gl, VERTEX, FRAGMENT);
   const [places, states] = [gl.createBuffer(), gl.createBuffer()];
   const array = gl.createVertexArray();
   gl.bindVertexArray(array);
-  for (const [name, buffer, size, type] of [
-    ["a_places", places, 4, gl.FLOAT],
-    ["a_state", states, 1, gl.UNSIGNED_BYTE],
+  for (const [location, buffer, size, type] of [
+    [0, places, 4, gl.FLOAT],
+    [1, states, 1, gl.UNSIGNED_BYTE],
   ] as const) {
-    const location = gl.getAttribLocation(program, name);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.enableVertexAttribArray(location);
     gl.vertexAttribPointer(location, size, type, false, 0, 0);
   }
   gl.bindVertexArray(null);
-  return { program, places, states, array };
+  return { ...createProgram(gl, VERTEX, FRAGMENT), covered: null, places, states, array };
 }

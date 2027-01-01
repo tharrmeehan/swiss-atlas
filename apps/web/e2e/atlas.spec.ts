@@ -237,9 +237,9 @@ test("sources list licence and dates for every dataset", async ({ page }) => {
   expect(sources).toBeGreaterThan(30);
   await page.getByRole("button", { name: "Data and sources" }).click();
   const dialog = page.getByRole("dialog", { name: "Data and sources" });
-  // Every source of the catalog, and the relief, which is loaded from its publisher.
+  // Every source of the catalog, and the relief and the buildings, which their publisher sends.
   await expect(dialog.getByText("Licence", { exact: true })).toHaveCount(sources);
-  await expect(dialog.getByRole("article")).toHaveCount(sources + 1);
+  await expect(dialog.getByRole("article")).toHaveCount(sources + 2);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 });

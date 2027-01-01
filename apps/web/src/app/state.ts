@@ -8,6 +8,7 @@ import {
   type Opacities,
   type Tileset,
 } from "../features/layers/registry";
+import { DEFAULT_QUALITY, type Quality } from "../features/buildings/quality";
 import type { Theme } from "../features/map/palette";
 import { DEFAULT_COLOR_MODE, type ColorMode } from "../features/mobility/encoding";
 import type { Measure } from "../features/population/measures";
@@ -73,6 +74,8 @@ export type AppState = {
   opacity: Opacities;
   /** What the colours of vehicles mean. */
   colorBy: ColorMode;
+  /** Of the buildings. Whether they are shown is a layer like any other. */
+  quality: Quality;
   selection: Selection | null;
   population: PopulationState;
   roads: RoadsState;
@@ -87,6 +90,7 @@ export type Action =
   | { type: "toggle-layer"; id: LayerId }
   | { type: "set-opacity"; id: LayerId; value: number }
   | { type: "color-by"; mode: ColorMode }
+  | { type: "quality"; quality: Quality }
   | { type: "reset-layers" }
   | { type: "population"; change: Partial<PopulationState> }
   | { type: "roads"; change: Partial<RoadsState> }
@@ -115,7 +119,10 @@ export function reducer(state: AppState, action: Action): AppState {
         visible: defaultVisibility,
         opacity: defaultOpacities,
         colorBy: DEFAULT_COLOR_MODE,
+        quality: DEFAULT_QUALITY,
       };
+    case "quality":
+      return { ...state, quality: action.quality };
     case "color-by":
       return { ...state, colorBy: action.mode };
     case "population":
@@ -173,6 +180,8 @@ const UNDER_POPULATION: ReadonlySet<LayerId> = new Set([
   "rail",
   "tram",
   "stations",
+  // They appear where single streets matter and the colours of communes are gone.
+  "buildings",
 ]);
 
 /** Layers the map draws. The switches themselves are left alone, so that closing brings them back. */

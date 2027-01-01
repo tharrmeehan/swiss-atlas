@@ -9,7 +9,12 @@ import {
 } from "../src/features/layers/registry";
 import { toSelection } from "../src/features/map/pick";
 import { palettes } from "../src/features/map/palette";
-import { buildStyle, PICK_ORDER, type MapStyleState } from "../src/features/map/style";
+import {
+  ABOVE_BUILDINGS,
+  buildStyle,
+  PICK_ORDER,
+  type MapStyleState,
+} from "../src/features/map/style";
 import { catalog } from "./published";
 
 const base: MapStyleState = {
@@ -160,6 +165,26 @@ describe("map style", () => {
       if ("source-layer" in layer) {
         expect(published).toContain(`${layer.source}/${layer["source-layer"]}`);
       }
+    }
+  });
+
+  it("keeps what was chosen above buildings, and the ground below them", () => {
+    const roads = { measure: "use" as const, known: true, area: [], selectedEdge: 15 };
+    const ids = buildStyle({ ...base, roads, journey: flows, selectedId: "street:1" }).layers.map(
+      (layer) => layer.id,
+    );
+    const buildings = ids.indexOf(ABOVE_BUILDINGS);
+    expect(buildings).toBeGreaterThan(0);
+    for (const id of [
+      "selected-car-road-line",
+      "selected-street-line",
+      "journey-line",
+      "station",
+    ]) {
+      expect(ids.indexOf(id)).toBeGreaterThan(buildings);
+    }
+    for (const id of ["street", "rail", "lake", "car-road-forward"]) {
+      expect(ids.indexOf(id)).toBeLessThan(buildings);
     }
   });
 

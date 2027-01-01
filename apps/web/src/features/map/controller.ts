@@ -14,6 +14,8 @@ import type { Camera } from "../../app/url";
 import type { BBox, Entity, Selection } from "../../domain/contracts";
 import { SERVICE_LAYERS, type Tileset } from "../layers/registry";
 import { mercator, ORIGIN } from "../mobility/data/timetable";
+import type { BuildingStage, Window } from "../buildings/model";
+import type { BuildingLayer } from "../buildings/rendering/BuildingLayer";
 import type { Encoding } from "../mobility/encoding";
 import type { Place, Snapshot } from "../mobility/engine/evaluate";
 import type { CommuneStage } from "../population/model";
@@ -25,7 +27,14 @@ import type { RoadClasses, RoadStage } from "../roads/model";
 import { CrowdLayer } from "../roads/rendering/CrowdLayer";
 import type { WalkerStage } from "../walking/model";
 import { toSelection } from "./pick";
-import { buildStyle, FIRST_LABEL, PICK_ORDER, STREET_LAYERS, type MapStyleState } from "./style";
+import {
+  ABOVE_BUILDINGS,
+  buildStyle,
+  FIRST_LABEL,
+  PICK_ORDER,
+  STREET_LAYERS,
+  type MapStyleState,
+} from "./style";
 
 export const SWITZERLAND: BBox = [5.956, 45.818, 10.492, 47.808];
 
@@ -76,7 +85,9 @@ const archives = new Protocol();
 setWorkerUrl(new URL(workerUrl, document.baseURI).href);
 addProtocol("pmtiles", archives.tile);
 
-export class MapController implements VehicleStage, CommuneStage, WalkerStage, RoadStage {
+export class MapController
+  implements VehicleStage, CommuneStage, WalkerStage, RoadStage, BuildingStage
+{
   readonly #map: MapLibre;
   #style: MapStyleState;
   #styleLoaded = false;
@@ -97,6 +108,7 @@ export class MapController implements VehicleStage, CommuneStage, WalkerStage, R
   #classes: ReadonlyMap<string, number> | null = null;
   readonly #painted = new Map<string, number>();
   #followOffset: [number, number] = [0, 0];
+  #buildings: BuildingLayer | null = null;
 
   /** Throws when the browser cannot create a WebGL context. */
   constructor(
@@ -170,6 +182,7 @@ export class MapController implements VehicleStage, CommuneStage, WalkerStage, R
 
   destroy(): void {
     cancelAnimationFrame(this.#hoverFrame);
+    this.#styleLoaded = false;
     this.#map.remove();
   }
 
@@ -210,6 +223,69 @@ export class MapController implements VehicleStage, CommuneStage, WalkerStage, R
       this.#painted.set(id, value);
       this.#map.setFeatureState({ ...target, id }, { population: value });
     }
+  }
+
+  // --- buildings ------------------------------------------------------------------------------
+
+  /** Everything else about buildings is up to their model. Here they only get a place in the map. */
+  showBuildings(layer: BuildingLayer | null): void {
+    if (this.#buildings && this.#styleLoaded && this.#map.getLayer(this.#buildings.id)) {
+      this.#map.removeLayer(this.#buildings.id);
+    }
+    this.#buildings = layer;
+    for (const moving of [this.#crowd, this.#car, this.#vehicles, this.#walkers]) {
+      moving.setCover(layer);
+    }
+    if (this.#styleLoaded) this.#placeBuildings();
+  }
+
+  #placeBuildings(): void {
+    if (!this.#buildings) return;
+    const { id } = this.#buildings;
+    if (!this.#map.getLayer(id)) this.#map.addLayer(this.#buildings, ABOVE_BUILDINGS);
+    const order = this.#map.getLayersOrder();
+    // An update of the style can put lines of the ground above them.
+    if (order[order.indexOf(id) + 1] !== ABOVE_BUILDINGS) this.#map.moveLayer(id, ABOVE_BUILDINGS);
+  }
+
+  window(): Window {
+    const { clientWidth: width, clientHeight: height } = this.#map.getContainer();
+    const at = (x: number, y: number): [number, number] => {
+      const { lng, lat } = this.#map.unproject([x, y]);
+      const place = mercator(lng, lat);
+      return [place.x, place.y];
+    };
+    const { lng, lat } = this.#map.getCenter();
+    const centre = mercator(lng, lat);
+    return {
+      zoom: this.#map.getZoom(),
+      centre: [centre.x, centre.y],
+      corners: [at(0, 0), at(width, 0), at(width, height), at(0, height)],
+      pixel: 1 / (TILE_PIXELS * 2 ** this.#map.getZoom()),
+      halfDiagonal: Math.hypot(width, height) / 2,
+    };
+  }
+
+  onWindow(listener: (moving: boolean) => void): () => void {
+    const subscriptions = [
+      this.#map.on("move", () => {
+        listener(true);
+      }),
+      this.#map.on("moveend", () => {
+        listener(false);
+      }),
+      this.#map.on("resize", () => {
+        listener(false);
+      }),
+    ];
+    return () => {
+      for (const subscription of subscriptions) subscription.unsubscribe();
+    };
+  }
+
+  /** Only the angle changes. Place, zoom and bearing stay. */
+  tilt(pitch: number): void {
+    this.#map.easeTo({ pitch, duration: 600 });
   }
 
   // --- simulated cars -------------------------------------------------------------------------
@@ -392,6 +468,7 @@ export class MapController implements VehicleStage, CommuneStage, WalkerStage, R
     for (const layer of [this.#crowd, this.#car, this.#vehicles, this.#walkers]) {
       if (!this.#map.getLayer(layer.id)) this.#map.addLayer(layer, FIRST_LABEL);
     }
+    this.#placeBuildings();
     const { signs } = this.#vehicles;
     if (!this.#map.getLayer(signs.id)) this.#map.addLayer(signs);
     // An update puts the layers it adds on top of everything.

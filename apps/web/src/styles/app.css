@@ -322,6 +322,15 @@ a {
   min-width: 0;
 }
 
+.layer-choice {
+  align-items: center;
+  color: var(--ink-soft);
+  display: flex;
+  font-size: var(--text-s);
+  gap: var(--space-2);
+  padding: 0 0 var(--space-1) 24px;
+}
+
 .color-legend {
   border-top: 1px solid var(--line);
   margin-top: var(--space-1);
@@ -339,6 +348,7 @@ a {
 }
 
 .color-by select,
+.layer-choice select,
 .catalog-filters input,
 .catalog-filters select {
   background: var(--surface);
@@ -645,6 +655,39 @@ a {
 
 /* --- map furniture ------------------------------------------------------------------------- */
 
+/* Says why there are no buildings, or not all of them. Quiet: the map itself is fine. */
+.building-notice {
+  align-items: center;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  display: flex;
+  font-size: var(--text-s);
+  gap: var(--space-2);
+  left: calc(50% + var(--panel-width) / 2);
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  position: absolute;
+  top: var(--edge);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* The notice about the map itself comes first. */
+.map-notice:not([hidden]) ~ .building-notice {
+  top: calc(var(--edge) + 64px);
+}
+
+.building-notice[data-shown="false"] {
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.building-notice p {
+  margin: 0;
+}
+
 .map-controls {
   background: var(--surface);
   border-radius: var(--radius);
@@ -672,6 +715,11 @@ a {
 .map-controls svg {
   height: 20px;
   width: 20px;
+}
+
+.map-controls .flat {
+  font-size: var(--text-s);
+  font-weight: 650;
 }
 
 .needle-north {
@@ -2229,6 +2277,15 @@ a {
     left: 50%;
     top: 112px;
     width: max-content;
+  }
+
+  .building-notice {
+    left: 50%;
+    top: 112px;
+  }
+
+  .map-notice:not([hidden]) ~ .building-notice {
+    top: 184px;
   }
 
   .sources-content {

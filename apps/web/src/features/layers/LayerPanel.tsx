@@ -1,5 +1,9 @@
 import { useId } from "react";
 import type { AppState } from "../../app/state";
+import type { BuildingStatus } from "../buildings/model";
+import type { Quality } from "../buildings/quality";
+import { BuildingSettings } from "../buildings/ui/BuildingSettings";
+import { canRetry, STATUS_TEXT } from "../buildings/ui/words";
 import type { Playback } from "../mobility/playback";
 import { ColorLegend, type ColorControl } from "../mobility/ui/ColorLegend";
 import { useView } from "../mobility/ui/useView";
@@ -15,6 +19,8 @@ type Props = {
   playback: Playback;
   zoom: number;
   color: ColorControl;
+  buildings: BuildingStatus;
+  onQuality: (quality: Quality) => void;
   onToggle: (id: LayerId) => void;
   onOpacity: (id: LayerId, value: number) => void;
   onReset: () => void;
@@ -23,7 +29,7 @@ type Props = {
 const GROUPS = ["Services", "Geography", "Networks", "Environment"] as const;
 
 /** Legend and layer switches in one: every row shows the symbol exactly as the map draws it. */
-export function LayerPanel({ state, playback, zoom, color, ...actions }: Props) {
+export function LayerPanel({ state, playback, zoom, color, buildings, ...actions }: Props) {
   const colors = palettes[state.theme];
   return (
     <>
@@ -41,6 +47,8 @@ export function LayerPanel({ state, playback, zoom, color, ...actions }: Props) 
                 zoom={zoom}
                 colors={colors}
                 encoding={color.encoding}
+                buildings={buildings}
+                onQuality={actions.onQuality}
                 onToggle={actions.onToggle}
                 onOpacity={actions.onOpacity}
               />
@@ -62,6 +70,8 @@ type RowProps = {
   zoom: number;
   colors: Palette;
   encoding: Encoding;
+  buildings: BuildingStatus;
+  onQuality: (quality: Quality) => void;
   onToggle: (id: LayerId) => void;
   onOpacity: (id: LayerId, value: number) => void;
 };
@@ -72,18 +82,24 @@ function LayerRow(props: RowProps) {
   const on = state.visible[layer.id];
   const mode = typeof layer.source === "object" ? layer.source.timetable : null;
   const service = useServiceStatus(playback, mode);
+  const modelled = layer.source === "buildings";
   const failed = mode
     ? service === FAILED
-    : typeof layer.source === "string" && state.failed.includes(layer.source);
-  const status = failed
-    ? FAILED
-    : mode
-      ? service
-      : on && zoom < layer.fromZoom
-        ? "Zoom in to see this layer"
-        : on
-          ? layer.note
-          : undefined;
+    : modelled
+      ? canRetry(props.buildings)
+      : state.failed.some((name) => name === layer.source);
+  const reported = modelled ? STATUS_TEXT[props.buildings] : undefined;
+  const status =
+    reported ??
+    (failed
+      ? FAILED
+      : mode
+        ? service
+        : on && zoom < layer.fromZoom
+          ? "Zoom in to see this layer"
+          : on
+            ? layer.note
+            : undefined);
   const opacity = state.opacity[layer.id];
   return (
     <div className="layer-row" data-on={on}>
@@ -124,6 +140,7 @@ function LayerRow(props: RowProps) {
         </button>
       )}
       {on && layer.id === "density" && <DensityScale colors={colors} />}
+      {on && modelled && <BuildingSettings quality={state.quality} onQuality={props.onQuality} />}
       {on && opacity !== undefined && (
         <label className="layer-opacity">
           <span>Strength</span>

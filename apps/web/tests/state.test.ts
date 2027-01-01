@@ -14,6 +14,7 @@ const state: AppState = {
   visible: defaultVisibility,
   opacity: defaultOpacities,
   colorBy: "line",
+  quality: "balanced",
   selection: { kind: "entity", id: "canton:2" },
   population: defaultPopulation,
   roads: defaultRoads,
@@ -58,6 +59,19 @@ describe("app state", () => {
     const back = reducer(roads, { type: "population", change: { open: true } });
     expect([back.population.open, back.roads.open]).toEqual([true, false]);
     expect(shownLayers(back).trains).toBe(true);
+  });
+
+  it("keeps buildings over the population and the cars, and resets them with the layers", () => {
+    const on = reducer(reducer(state, { type: "toggle-layer", id: "buildings" }), {
+      type: "quality",
+      quality: "high",
+    });
+    expect(on.selection).toBe(state.selection);
+    for (const type of ["population", "roads"] as const) {
+      expect(shownLayers(reducer(on, { type, change: { open: true } })).buildings).toBe(true);
+    }
+    const reset = reducer(on, { type: "reset-layers" });
+    expect([reset.visible.buildings, reset.quality]).toEqual([false, "balanced"]);
   });
 
   it("hides what would cover the population, and brings it back untouched", () => {

@@ -54,6 +54,8 @@ flowchart LR
 | `full/` | Every simulated car and everybody's day, see [Roads and simulated cars](roads.md#files). Not in Git | When the roads are opened |
 | `fallback.geojson` | Simplified cantons and large lakes | Only when tiles fail |
 
+3D buildings and the terrain relief are not in this list. The browser loads them from swisstopo, and only when somebody switches them on. See [ADR 18](adr-018-buildings.md).
+
 The contracts are defined twice, in `pipelines/geo/src/atlas_geo/contracts.py` and `apps/web/src/domain/contracts.ts`. Tests on both sides read the published files, so the two cannot drift apart unnoticed.
 
 Two differences from the contract sketched in the project brief:
@@ -99,6 +101,9 @@ One module per source under `adapters/` translates source fields into plain colu
 | `features/population/ui`, `rendering` | Panel, inspectors, model dialog, arcs |
 | `features/walking` | Ways of residents on foot: files, positions, panel and inspector section |
 | `features/roads` | Simulated cars: files, positions, use of roads, panel and inspectors |
+| `features/buildings/engine` | Loads and prepares buildings in a worker: manifests, meshes, ground. No React, no MapLibre |
+| `features/buildings/model.ts` | Turns the switch into work and says what became of it |
+| `features/buildings/rendering`, `ui` | Picture of the buildings inside the map, notice and settings |
 | `features/*` | Search, layers, inspector, sources |
 | `app/` | State, URL, composition |
 
@@ -129,3 +134,6 @@ One module per source under `adapters/` translates source fields into plain colu
 - [ADR 13: A driving network from OpenStreetMap](adr-013-road-network.md)
 - [ADR 14: Drives are trips of the population](adr-014-drives.md)
 - [ADR 15: Every car of the country](adr-015-every-car.md)
+- [ADR 16: Scenario Lab](adr-016-scenario-lab.md)
+- [ADR 17: Regional impact](adr-017-regional-impact.md)
+- [ADR 18: Buildings in 3D](adr-018-buildings.md)

@@ -114,5 +114,13 @@ function symbol(id: LayerId, colors: Palette, vehicle: string) {
           <path d="m15 4 14 14H19z" fill={colors.shadow} opacity="0.7" />
         </>
       );
+    case "buildings":
+      return (
+        <>
+          <path d="m8 7 9-4 10 3-9 4z" fill={colors.buildingRoof} stroke={colors.buildingShade} />
+          <path d="M8 7v7l10 3v-7z" fill={colors.buildingWall} />
+          <path d="M18 10v7l9-4V6z" fill={colors.buildingShade} />
+        </>
+      );
   }
 }

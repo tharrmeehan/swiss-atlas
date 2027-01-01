@@ -1,9 +1,10 @@
 /**
  * Shareable view state in the URL hash:
  * `#map=8.2/46.95/7.44&sel=canton:2&layers=rail,water&color=mode&t=2027-01-13T07:42&population=present`
- * or `roads=jams` instead of the population.
+ * or `roads=jams` instead of the population. `quality=high` belongs to the layer `buildings`.
  */
 import { ACTIVITIES, TRANSIT_MODES, type TransitMode } from "../domain/contracts";
+import { DEFAULT_QUALITY, isQuality, type Quality } from "../features/buildings/quality";
 import { DEFAULT_COLOR_MODE, isColorMode, type ColorMode } from "../features/mobility/encoding";
 import { isMeasure } from "../features/population/measures";
 import {
@@ -47,6 +48,7 @@ export type UrlState = {
   time?: string;
   visible?: Record<LayerId, boolean>;
   colorBy?: ColorMode;
+  quality?: Quality;
 };
 
 const inRange = (value: number, min: number, max: number) => value >= min && value <= max;
@@ -88,6 +90,8 @@ export function parseHash(hash: string): UrlState {
   }
   const color = parameters.get("color");
   if (color !== null && isColorMode(color)) state.colorBy = color;
+  const quality = parameters.get("quality");
+  if (quality !== null && isQuality(quality)) state.quality = quality;
   return state;
 }
 
@@ -167,7 +171,7 @@ function parseCamera(value: string | null): Camera | undefined {
 }
 
 export function formatHash(state: UrlState): string {
-  const { camera, selectedId, trip, person, car, road, time, visible, colorBy } = state;
+  const { camera, selectedId, trip, person, car, road, time, visible, colorBy, quality } = state;
   const { population, roads } = state;
   const parts: string[] = [];
   if (camera) {
@@ -191,5 +195,6 @@ export function formatHash(state: UrlState): string {
     parts.push(`layers=${LAYER_IDS.filter((id) => visible[id]).join(",")}`);
   }
   if (colorBy && colorBy !== DEFAULT_COLOR_MODE) parts.push(`color=${colorBy}`);
+  if (quality && quality !== DEFAULT_QUALITY) parts.push(`quality=${quality}`);
   return parts.length > 0 ? `#${parts.join("&")}` : "";
 }

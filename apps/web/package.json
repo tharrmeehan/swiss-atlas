@@ -1,7 +1,7 @@
 {
   "name": "@swiss-atlas/web",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.8.0",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -20,6 +20,7 @@
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^6.0.0",
     "@fontsource/instrument-sans": "^6.0.0",
+    "draco3dgltf": "1.5.9",
     "maplibre-gl": "^6.23.1",
     "pmtiles": "^4.5.0",
     "react": "^19.3.1",

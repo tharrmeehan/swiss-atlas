@@ -20,17 +20,20 @@ export const LAYER_IDS = [
   "water",
   "landcover",
   "relief",
+  "buildings",
 ] as const;
 
 export type LayerId = (typeof LAYER_IDS)[number];
 export type Tileset = "geography" | "landscape" | "mobility" | "streets" | "roads" | "relief";
+/** Models that are no map tiles and report on themselves, see `features/buildings`. */
+export type ModelSource = "buildings";
 
 export type LayerDefinition = {
   id: LayerId;
   label: string;
   group: "Services" | "Geography" | "Networks" | "Environment";
-  /** Where the layer comes from: map tiles, or the timetable of one mode. */
-  source: Tileset | { timetable: TransitMode };
+  /** Where the layer comes from: map tiles, models, or the timetable of one mode. */
+  source: Tileset | ModelSource | { timetable: TransitMode };
   defaultVisible: boolean;
   /** First zoom level that shows this layer. */
   fromZoom: number;
@@ -164,6 +167,15 @@ export const layers: readonly LayerDefinition[] = [
     fromZoom: 0,
     opacity: 0.45,
     note: "Loads images from swisstopo",
+  },
+  {
+    id: "buildings",
+    label: "3D buildings",
+    group: "Environment",
+    source: "buildings",
+    defaultVisible: false,
+    fromZoom: 0,
+    note: "Loads models from swisstopo",
   },
 ];
 

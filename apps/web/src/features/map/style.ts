@@ -61,6 +61,9 @@ export type MapStyleState = {
 /** Vehicles are drawn below the first label, so that names stay readable. */
 export const FIRST_LABEL = "neighbour-label";
 
+/** Buildings stand on the ground and its lines. What was chosen and places stay above their roofs. */
+export const ABOVE_BUILDINGS = "selected-canton-fill";
+
 const MEDIUM = ["Atlas Medium"];
 const SEMIBOLD = ["Atlas SemiBold"];
 const WATER = ["Atlas Water"];
@@ -122,6 +125,7 @@ export function buildStyle(state: MapStyleState): StyleSpecification {
       ...networkLayers(state, colors),
       ...carRoadLayers(state, colors),
       ...selectionLayers(state, colors),
+      ...selectedCarRoadLayers(state, colors),
       ...flowLayers(state, colors),
       ...journeyLayers(state, colors),
       ...pointLayers(state, colors),
@@ -625,13 +629,25 @@ function networkLayers(state: MapStyleState, colors: Palette): LayerSpecificatio
 /** Pixels between the middle of a road and each of its directions, over zoom 9, 13 and 17. */
 const SIDE = [0.9, 1.9, 6] as const;
 
+const CAR_ROADS = { source: "roads", "source-layer": "car_road" } as const;
+
+const carOffset = (sign: 1 | -1, scale = 1): ExpressionSpecification =>
+  [
+    "interpolate",
+    ["linear"],
+    ["zoom"],
+    ...([9, 13, 17] as const).flatMap((zoom, index) => [
+      zoom,
+      ["case", ["==", ["get", "direction"], "both"], sign * (SIDE[index] ?? 0) * scale, 0],
+    ]),
+  ] as unknown as ExpressionSpecification;
+
 /**
  * Roads of the simulated cars, one line per direction. Cars drive on the right, so each direction lies
  * on its own right-hand side. One-way roads keep to the middle.
  */
 function carRoadLayers({ roads }: MapStyleState, colors: Palette): LayerSpecification[] {
   if (!roads) return [];
-  const source = { source: "roads", "source-layer": "car_road" } as const;
   const area: FilterSpecification = ["in", ["get", "id"], ["literal", [...roads.area]]];
   const region = (level: "canton" | "municipality"): LayerSpecification => ({
     id: `car-region-${level}`,
@@ -646,23 +662,13 @@ function carRoadLayers({ roads }: MapStyleState, colors: Palette): LayerSpecific
       "line-dasharray": [3, 1.5],
     },
   });
-  const offset = (sign: 1 | -1, scale = 1): ExpressionSpecification =>
-    [
-      "interpolate",
-      ["linear"],
-      ["zoom"],
-      ...([9, 13, 17] as const).flatMap((zoom, index) => [
-        zoom,
-        ["case", ["==", ["get", "direction"], "both"], sign * (SIDE[index] ?? 0) * scale, 0],
-      ]),
-    ] as unknown as ExpressionSpecification;
   const direction = (name: "forward" | "backward"): LayerSpecification => {
     const level: ExpressionSpecification = ["coalesce", ["feature-state", name], 0];
     const width = (thin: number, step: number) => ["+", thin, ["*", step, level]];
     return {
       id: `car-road-${name}`,
       type: "line",
-      ...source,
+      ...CAR_ROADS,
       minzoom: 6,
       filter: ["in", ["get", "direction"], ["literal", ["both", name]]],
       layout: { "line-join": "round" },
@@ -677,7 +683,7 @@ function carRoadLayers({ roads }: MapStyleState, colors: Palette): LayerSpecific
           colors.carRoad,
         ] as unknown as ExpressionSpecification,
         "line-opacity": ["case", [">", level, 0], 1, 0],
-        "line-offset": offset(name === "forward" ? 1 : -1),
+        "line-offset": carOffset(name === "forward" ? 1 : -1),
         "line-width": [
           "interpolate",
           ["linear"],
@@ -694,28 +700,13 @@ function carRoadLayers({ roads }: MapStyleState, colors: Palette): LayerSpecific
       },
     };
   };
-  const selected = (part: "casing" | "line"): LayerSpecification => {
-    const edge = roads.selectedEdge ?? -1;
-    return {
-      id: `selected-car-road-${part}`,
-      type: "line",
-      ...source,
-      filter: ["==", ["id"], edge >> 1],
-      layout: { "line-join": "round", "line-cap": "round" },
-      paint: {
-        "line-color": part === "casing" ? colors.selectCasing : colors.select,
-        "line-offset": offset((edge & 1) === 0 ? 1 : -1, 1.6),
-        "line-width": byZoom(9, part === "casing" ? 5 : 2.6, 17, part === "casing" ? 13 : 9),
-      },
-    };
-  };
   return [
     region("canton"),
     region("municipality"),
     {
       id: "car-road",
       type: "line",
-      ...source,
+      ...CAR_ROADS,
       minzoom: 6,
       layout: { "line-join": "round" },
       paint: {
@@ -728,8 +719,28 @@ function carRoadLayers({ roads }: MapStyleState, colors: Palette): LayerSpecific
     // Invisible without the use of roads, but still there for clicks.
     direction("forward"),
     direction("backward"),
-    ...(roads.selectedEdge === null ? [] : [selected("casing"), selected("line")]),
   ];
+}
+
+/** The chosen direction of a road. Above buildings, like everything that was chosen. */
+function selectedCarRoadLayers({ roads }: MapStyleState, colors: Palette): LayerSpecification[] {
+  if (!roads || roads.selectedEdge === null) return [];
+  const edge = roads.selectedEdge;
+  const selected = (part: "casing" | "line"): LayerSpecification => {
+    return {
+      id: `selected-car-road-${part}`,
+      type: "line",
+      ...CAR_ROADS,
+      filter: ["==", ["id"], edge >> 1],
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: {
+        "line-color": part === "casing" ? colors.selectCasing : colors.select,
+        "line-offset": carOffset((edge & 1) === 0 ? 1 : -1, 1.6),
+        "line-width": byZoom(9, part === "casing" ? 5 : 2.6, 17, part === "casing" ? 13 : 9),
+      },
+    };
+  };
+  return [selected("casing"), selected("line")];
 }
 
 function selectionLayers(

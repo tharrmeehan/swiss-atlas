@@ -51,7 +51,7 @@ Order, not dates. Each step should be useful by itself.
 - After mode choice, store service edition, trip, service day, boarding and alighting stops in a separate assignment. Only a feasible connection can use `Evaluator.locate` for an on-board position. Keep missed connections and unassigned demand explicit.
 - Passenger counts per station to compare with.
 
-## After 0.8.0
+## Next: corrections of 0.6.0
 
 - Correct the interchange stations of both Scenario Lab corridors, whose numbers belong to other stations than intended. Details are in the [handoff](../HANDOFF.md). Results of 0.6.0 and 0.7.0 change with it, so their notes need new numbers.
 
@@ -64,6 +64,14 @@ Order, not dates. Each step should be useful by itself.
 - Buses and trams, in the search and in the plans of the residents.
 - Destinations other than stations, with a source whose terms allow it.
 - A closed road, which today has no regional analysis.
+
+## Next for buildings
+
+0.8.0 shows [federal building models](architecture/adr-018-buildings.md) as scenery. Open:
+
+- Relief under everything, so that slopes between buildings show. Roads, rail, vehicles and walkers would all need heights first.
+- Trees and bridges from the same service.
+- Facts about a building. Version 3.0 carries the federal building number (EGID), 2.0 does not. That needs checked identifiers, coverage and terms before anything is joined.
 
 ## Later
 

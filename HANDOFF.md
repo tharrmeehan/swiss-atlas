@@ -1,8 +1,10 @@
-# Handoff · v0.7.0 Regional impact
+# Handoff · v0.8.0 Buildings in 3D
 
-**State:** P0 complete and verified locally on 30 December 2026. All changes are **uncommitted** on `main`, on top of `1673f7d` (0.6.0). Nothing was pushed, tagged or published.
+**Read first:** [release notes and deployment checks](docs/releases/v0.8.0.md) · [renderer and data decisions](docs/architecture/adr-018-buildings.md) · [backlog](docs/backlog/v0.8.0.md)
 
-**Read first:** [release notes](docs/releases/v0.7.0.md) · [method](docs/architecture/regional-impact.md) · [ADR 17](docs/architecture/adr-017-regional-impact.md) · [backlog](docs/backlog/v0.7.0.md)
+Buildings are opt-in scenery from swisstopo. `features/buildings` owns traversal, grounding, drawing and status. `features/map/controller.ts` installs the layer; `features/map/cover.ts` shares its depth with playback renderers without changing motion or hit testing.
+
+Build the public site from the release commit, without the optional untracked `apps/web/public/data/full/` tree. The Vercel production project tracks `main`; use a release branch to validate a preview before updating `main`.
 
 ## Data
 
@@ -10,7 +12,7 @@
 |---|---|
 | Timetable | feed `20261219`, unchanged |
 | Population | build `cb9317ac`, unchanged |
-| New | `emissions.json`, from `data/snapshots/bav-public-transport-2020-2024.csv` (Federal Office of Transport, 10 April 2026) |
+| Buildings | Fetched by the browser from swisstopo; no new generated or bundled data |
 
 ## Where things are
 
@@ -45,4 +47,4 @@ pnpm --filter @swiss-atlas/web benchmark:impact -- --tiers 10000,100000,1000000
 
 ## Next smallest action
 
-0.8.0. After it, correct the interchange stations (item 1), run both corridors again and update the numbers in the notes of 0.6.0 and 0.7.0. Average reach over an hour instead of one minute is open too.
+Correct the interchange stations (item 1), run both corridors again and update the numbers in the notes of 0.7.0. Average reach over an hour instead of one minute is open too.

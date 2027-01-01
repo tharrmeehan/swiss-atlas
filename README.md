@@ -14,11 +14,20 @@ An interactive map of Switzerland in which public transport moves by the officia
 - Open a station or stop to see planned departures and arrivals at the simulated time.
 - Explore 26 cantons, 2,110 communes, the rail and tram network, 1,803 railway stations, lakes, rivers and land cover.
 - Zoom in to every mapped street and footpath in the country, 258,383 km.
+- Switch on buildings in 3D, tilt the map and follow a train between the roofs.
 - Search in several languages and spellings. `Zuerich`, `Coire` and `ZH` all work.
 - Share a link to the exact place, moment and journey.
 - See for every day how many trips are drawn, and how many are not.
 
 ![A train from Brig to Basel with its route, line colour and stops](docs/images/journey.webp)
+
+## Buildings in 3D
+
+![Zürich main station with buildings and trains](docs/images/buildings-zurich.webp)
+
+Turn on **3D buildings** in the panel, zoom in to a town and press **Tilt map**. The roofs and walls are the federal building models, everywhere in the country and not only in a few prepared places. Vehicles fade behind them, the one you follow does not.
+
+Your browser loads the models directly from swisstopo, and only while the layer is on. The map stays flat: each building has its published height, but slopes between buildings are not shown. Buildings are scenery and change no number in the atlas. [How it is decided](docs/architecture/adr-018-buildings.md).
 
 ## Colours of lines
 
@@ -137,7 +146,8 @@ React, TypeScript, Vite and MapLibre GL JS in the browser. Python with GeoPandas
 - [Model card of the population](docs/model-card/population-v0.3.0.md)
 - [Scenario Lab decisions (ADR 16)](docs/architecture/adr-016-scenario-lab.md)
 - [Regional impact: method](docs/architecture/regional-impact.md) and [decisions (ADR 17)](docs/architecture/adr-017-regional-impact.md)
-- [Release notes, measurements and runbook](docs/releases/v0.7.0.md)
+- [Buildings in 3D (ADR 18)](docs/architecture/adr-018-buildings.md)
+- [Release notes, measurements and runbook](docs/releases/v0.8.0.md)
 - [Roadmap](docs/roadmap.md)
 
 ![Zürich in the morning with departures from the main station](docs/images/zurich-departures.webp)

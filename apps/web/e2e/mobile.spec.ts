@@ -9,6 +9,7 @@ import {
   service,
   hasCars,
 } from "./helpers";
+import { HAMLET, service as federal } from "../tests/buildings/fixture";
 
 test("works on a phone without covering the map or scrolling sideways", async ({ page }) => {
   await openAtlas(page);
@@ -155,6 +156,39 @@ test("shows the regional impact of a scenario on a phone", async ({ page }) => {
   await details.locator(".related button").first().click();
   await expect(details.getByText("Missed train")).toBeVisible();
   await expect(page.getByText("© swisstopo")).toBeInViewport();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
+});
+
+test("shows buildings on a phone, with touch and after turning it", async ({ page }) => {
+  await page.route("https://3d.geo.admin.ch/**", (route) => {
+    const body = federal(route.request().url());
+    const headers = { "access-control-allow-origin": "*" };
+    return body
+      ? route.fulfill({ headers, body: Buffer.from(body) })
+      : route.fulfill({ headers, status: 404 });
+  });
+  await openAtlas(page, `#map=14/${HAMLET.latitude}/${HAMLET.longitude}`);
+  const handle = page.getByRole("button", { name: "Map layers" });
+  await handle.tap();
+  await page.getByRole("checkbox", { name: "3D buildings" }).tap();
+  await handle.tap();
+  const notice = page.getByTestId("building-notice");
+  await expect(notice).toHaveText("Zoom in to see buildings");
+  await expect(notice).toBeInViewport({ ratio: 1 });
+  for (let step = 0; step < 2; step++) {
+    await page.getByRole("button", { name: "Zoom in" }).tap();
+    await expect(page).toHaveURL(new RegExp(`map=${15 + step}`));
+  }
+  await expect(page.locator(".app")).toHaveAttribute("data-buildings", "visible");
+  await page.getByRole("button", { name: "Tilt map" }).tap();
+  await expect(page).toHaveURL(/\/0\/50/);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.locator(".app")).toHaveAttribute("data-buildings", "visible");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("button", { name: "Return to 2D" })).toBeInViewport({ ratio: 1 });
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );

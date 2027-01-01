@@ -84,6 +84,7 @@ describe("LayerPanel", () => {
     visible: defaultVisibility,
     opacity: defaultOpacities,
     colorBy: "line",
+    quality: "balanced",
     selection: null,
     population: defaultPopulation,
     roads: defaultRoads,
@@ -109,6 +110,8 @@ describe("LayerPanel", () => {
           onExplain: nothing,
           ...control,
         }}
+        buildings="off"
+        onQuality={nothing}
         onToggle={onToggle}
         onOpacity={nothing}
         onReset={nothing}

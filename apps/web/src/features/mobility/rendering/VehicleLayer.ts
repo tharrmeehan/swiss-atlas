@@ -7,6 +7,7 @@
  */
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibre } from "maplibre-gl";
 import { TRANSIT_MODES, type TransitMode } from "../../../domain/contracts";
+import { bindCover, COVER_FRAGMENT, COVER_VERTEX, withCover, type Cover } from "../../map/cover";
 import { palettes, type Theme } from "../../map/palette";
 import { ORIGIN, type Route, type Timetable } from "../data/timetable";
 import { packed, type Encoding } from "../encoding";
@@ -50,10 +51,10 @@ uniform mat4 u_matrix;
 uniform float u_sizes[7];
 uniform float u_ratio;
 uniform float u_bearing;
-in vec2 a_position;
-in float a_heading;
-in float a_kind;
-in float a_color;
+layout(location = 0) in vec2 a_position;
+layout(location = 1) in float a_heading;
+layout(location = 2) in float a_kind;
+layout(location = 3) in float a_color;
 uniform vec3 u_casing;
 uniform vec3 u_casing_contrast;
 flat out int v_mode;
@@ -90,6 +91,9 @@ void main() {
   v_contrast = max(body, casing) / min(body, casing) < 1.9 ? 1 : 0;
   v_casing = v_contrast == 1 ? u_casing_contrast : u_casing;
   gl_Position = u_matrix * vec4(a_position, 0.0, 1.0);
+#ifdef COVER
+  place_for_cover();
+#endif
 }`;
 
 const FRAGMENT = `#version 300 es
@@ -147,17 +151,26 @@ void main() {
     edge = ring + 1.2 * u_ratio;
   }
   float alpha = 1.0 - smoothstep(-soft, soft, shape - edge);
+#ifdef COVER
+  // Whoever follows one vehicle must not lose it behind a roof.
+  if (v_selected == 0) alpha *= uncovered();
+#endif
   if (alpha < 0.01) discard;
   color = vec4(paint * alpha, alpha);
 }`;
 
 type Gl = WebGL2RenderingContext;
 
-type Resources = {
+export type Program = {
   program: WebGLProgram;
+  uniform: (name: string) => WebGLUniformLocation | null;
+};
+
+type Resources = Program & {
   buffer: WebGLBuffer;
   array: WebGLVertexArrayObject;
-  uniform: (name: string) => WebGLUniformLocation | null;
+  /** The same symbols, faded behind buildings. Made when the first building is drawn. */
+  covered: Program | null;
 };
 
 /** Space between two signs. In the view of the whole country they would hide it. */
@@ -179,6 +192,7 @@ export class VehicleLayer implements CustomLayerInterface {
   #encoding: Encoding | null = null;
   #groups: readonly MovingGroup[] = [];
   #selected: SelectedMover | null = null;
+  #cover: Cover | null = null;
 
   /** Pixels per unit the pictures of the signs were drawn for. */
   #ratio = 1;
@@ -225,6 +239,7 @@ export class VehicleLayer implements CustomLayerInterface {
   #release(gl: Gl): void {
     if (this.#gl) {
       gl.deleteProgram(this.#gl.program);
+      if (this.#gl.covered) gl.deleteProgram(this.#gl.covered.program);
       gl.deleteBuffer(this.#gl.buffer);
       gl.deleteVertexArray(this.#gl.array);
     }
@@ -238,6 +253,11 @@ export class VehicleLayer implements CustomLayerInterface {
     this.#theme = theme;
     this.#signs?.clear();
     this.#fill();
+  }
+
+  /** What can stand in front, or `null`. */
+  setCover(cover: Cover | null): void {
+    this.#cover = cover;
   }
 
   /** New colours for the vehicles that are there. Positions are not calculated again. */
@@ -314,8 +334,17 @@ export class VehicleLayer implements CustomLayerInterface {
   render(gl: Gl | WebGLRenderingContext, input: CustomRenderMethodInput): void {
     if (!this.#gl || !this.#map || this.#count === 0) return;
     const context = gl as Gl;
-    const { program, buffer, array, uniform } = this.#gl;
+    const { buffer, array } = this.#gl;
+    const depth = this.#cover?.depth() ?? null;
+    const { program, uniform } = depth
+      ? (this.#gl.covered ??= createProgram(
+          context,
+          withCover(VERTEX, COVER_VERTEX),
+          withCover(FRAGMENT, COVER_FRAGMENT),
+        ))
+      : this.#gl;
     context.useProgram(program);
+    if (depth) bindCover(context, depth, uniform);
     context.bindVertexArray(array);
     if (this.#changed) {
       this.#changed = false;
@@ -531,28 +560,31 @@ export function compile(gl: Gl, vertex: string, fragment: string): WebGLProgram 
 }
 
 function createResources(gl: Gl): Resources {
-  const program = compile(gl, VERTEX, FRAGMENT);
   const buffer = gl.createBuffer();
   const array = gl.createVertexArray();
   gl.bindVertexArray(array);
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   const stride = FLOATS * 4;
-  for (const [name, size, offset] of [
-    ["a_position", 2, 0],
-    ["a_heading", 1, 8],
-    ["a_kind", 1, 12],
-    ["a_color", 1, 16],
+  // Position, heading, kind and colour, in the order of the shader.
+  for (const [location, size, offset] of [
+    [0, 2, 0],
+    [1, 1, 8],
+    [2, 1, 12],
+    [3, 1, 16],
   ] as const) {
-    const location = gl.getAttribLocation(program, name);
     gl.enableVertexAttribArray(location);
     gl.vertexAttribPointer(location, size, gl.FLOAT, false, stride, offset);
   }
   gl.bindVertexArray(null);
+  return { ...createProgram(gl, VERTEX, FRAGMENT), buffer, array, covered: null };
+}
+
+/** A program that remembers where its uniforms are. */
+export function createProgram(gl: Gl, vertex: string, fragment: string): Program {
+  const program = compile(gl, vertex, fragment);
   const locations = new Map<string, WebGLUniformLocation | null>();
   return {
     program,
-    buffer,
-    array,
     uniform(name) {
       let location = locations.get(name);
       if (location === undefined) {

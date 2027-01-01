@@ -75,7 +75,19 @@ The raw matrix has 449,720 data rows across years and perspectives. We use the r
 
 For weekday rates and distance the model pools errands, business, escort and other trips. It adds trips and person-kilometres **before** dividing. The hourly curves describe people on the move, not departure records.
 
-Terrain relief is not part of the build. When switched on, it is loaded from the swisstopo map service `ch.swisstopo.swissalti3d-reliefschattierung`.
+### Loaded by the browser, only on request
+
+These are not part of the build and not in `sources.json`. The browser of a visitor who switches the layer on asks swisstopo directly, which thereby learns which part of the country is looked at. The atlas stores and passes on nothing. Terms were read on 1 January 2027.
+
+| Layer | Service | Edition | Terms |
+|---|---|---|---|
+| Terrain relief | Map service `ch.swisstopo.swissalti3d-reliefschattierung` | The current one | OGD swisstopo |
+| 3D buildings | [3D Tiles](https://docs.geo.admin.ch/visualize-data/3d-tiles.html) `ch.swisstopo.swissbuildings3d.3d`, from `https://3d.geo.admin.ch/ch.swisstopo.swissbuildings3d.3d/v1/tileset.json` | The one the manifest names, `20261116` when this was written. swissBUILDINGS3D 3.0 Beta, and 2.0 where 3.0 is missing | OGD swisstopo, [terms of the federal geoportal](https://www.geo.admin.ch/en/general-terms-of-use-fsdi) |
+| Ground under the buildings | [Terrain service](https://docs.geo.admin.ch/visualize-data/terrain-service.html) `ch.swisstopo.terrain.3d`, from `https://3d.geo.admin.ch/ch.swisstopo.terrain.3d/v1/layer.json` | The one the service names, `20250101` | The same |
+
+**Fair use.** The terms allow free use in web applications and ask for moderate use, without automatic bulk queries. They name an average of 20,000 users a day as the limit for applications. An atlas with more visitors has to talk to swisstopo first. The service sends files with permission to keep them for three hours, which browsers do.
+
+**Limits of the buildings.** New, demolished and very small ones can be missing or out of date. Where no model is published, for example abroad, the map stays empty and says so: that does not mean that nobody lives there. The heights of single buildings are published, the plane they stand on is not: the map has no relief, see [ADR 18](architecture/adr-018-buildings.md).
 
 ## How sources are joined
 

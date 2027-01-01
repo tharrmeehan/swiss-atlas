@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.8.0: Buildings in 3D
+
+### Added
+
+- **3D buildings** anywhere in Switzerland, as a layer that is off by default: roofs and walls of the federal building models, loaded from swisstopo around the place you look at.
+- **Tilt map** and **Return to 2D** beside the zoom buttons. Place, zoom, direction, time and the selected journey stay as they are.
+- Three levels of detail: Performance, Balanced and High. When the map no longer moves smoothly, buildings are simplified by themselves and recover later.
+- Trains, buses, walkers and cars fade behind buildings. What you selected or follow stays in full view.
+- A notice on the map says why there are no buildings: too far away, none published here, or a failure, with a button to try again.
+- Links contain the buildings, their detail and the angle of the map. Older links work as before.
+
+### Changed
+
+- The selected direction of a road with simulated cars is drawn above the other selections.
+
+### Known limits
+
+- The map stays flat. Every building stands on it with its own height, but a slope between two houses is not shown.
+- Buildings need a connection to `3d.geo.admin.ch`. The first look at a region loads a list of 1 to 13 MB before the first roof.
+- There is one level of detail in the source, so buildings appear from zoom 15 on, or 14.5 with High.
+
 ## 0.7.0: Regional impact
 
 ### Added
