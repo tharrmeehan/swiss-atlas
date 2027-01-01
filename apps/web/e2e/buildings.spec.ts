@@ -254,7 +254,7 @@ test("changes nothing about a followed journey", async ({ page }) => {
   expect(await journey()).toEqual(off);
 });
 
-test("follows a vehicle with buildings at the highest speed", async ({ page }) => {
+test("follows a vehicle out of building coverage at the highest speed", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await serveHamlet(page);
@@ -265,15 +265,17 @@ test("follows a vehicle with buildings at the highest speed", async ({ page }) =
   const speed = page.getByRole("combobox", { name: "Speed" });
   await speed.selectOption({ index: (await speed.locator("option").count()) - 1 });
   await service(page).getByRole("button", { name: "Follow" }).click();
-  await page.getByRole("button", { name: "Play" }).click();
+  await state(page, "visible");
   const start = await clock(page).textContent();
+  await page.getByRole("button", { name: "Play" }).click();
+  // The fixture only covers the hamlet. At 300× the followed bus soon leaves it.
+  await state(page, "empty");
   await expect(clock(page)).not.toHaveText(start ?? "");
+  await page.getByRole("button", { name: "Pause" }).click();
   await expect(service(page).getByRole("button", { name: "Follow" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  await state(page, "visible");
-  await page.getByRole("button", { name: "Pause" }).click();
   await expect(service(page)).toBeVisible();
   expect(errors).toEqual([]);
 });
