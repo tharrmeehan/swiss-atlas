@@ -27,6 +27,8 @@ async function row(page: Page, name: string): Promise<string[]> {
 }
 
 test("walks through reach, travelers and emissions of one canceled train", async ({ page }) => {
+  // This walkthrough waits for several analyses of the committed national inputs.
+  test.slow();
   const loaded: string[] = [];
   page.on("request", (request) => {
     if (/emissions\.json|example-|transit-rail/.test(request.url())) loaded.push(request.url());
@@ -133,6 +135,8 @@ test("exports what it shows, without people", async ({ page }) => {
 });
 
 test("keeps up with quick changes and clears numbers of an edited draft", async ({ page }) => {
+  // The scenario runs twice against the committed national inputs.
+  test.slow();
   await openImpact(page);
   const departure = page.getByLabel("Depart at");
   for (const time of ["07:10", "08:20", "09:30", "12:15"]) await departure.fill(time);

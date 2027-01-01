@@ -83,7 +83,7 @@ test("changing the meaning of colours leaves time, place and layers alone", asyn
 
 test("the inspector gives the exact values with their source", async ({ page }) => {
   await openPlayback(page, `#map=13.50/47.3769/8.5417&${MORNING}&layers=trams,rail,tram`);
-  await selectVehicle(page);
+  await selectVehicle(page, 0, 0); // Tram 13 towards Frankental.
   const fact = service(page).locator("dt", { hasText: "Line colour" }).locator("+ dd");
   await expect(fact).toContainText(/#[0-9a-f]{6}/);
   await expect(fact).toContainText("Official");

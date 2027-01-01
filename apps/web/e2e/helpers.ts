@@ -43,17 +43,11 @@ export async function openPlayback(page: Page, hash = ""): Promise<void> {
   await expect(page.locator(".layer-row", { hasText: "Buses" })).toContainText("running");
 }
 
-/** Click vehicles near the middle of the map until one opens. */
-export async function selectVehicle(page: Page): Promise<void> {
-  const size = page.viewportSize() ?? { width: 1440, height: 900 };
-  for (const [dx, dy] of grid(240, 16)) {
-    await page.mouse.move(size.width / 2 + dx, size.height / 2 + dy);
-    await page.mouse.click(size.width / 2 + dx, size.height / 2 + dy);
-    if (await service(page).isVisible()) return;
-    // A miss opens the commune instead. On a phone its sheet covers the middle of the map, and the
-    // next click would press one of its buttons.
-    const close = inspector(page).getByRole("button", { name: "Close details" });
-    if (size.width < 1000 && (await close.isVisible())) await close.click();
-  }
-  throw new Error("no vehicle found");
+/** Pick a known scheduled vehicle at an offset from the centre of the test view. */
+export async function selectVehicle(page: Page, dx: number, dy: number): Promise<void> {
+  const canvas = page.locator(".maplibregl-canvas");
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error("Map canvas is not visible");
+  await canvas.click({ position: { x: bounds.width / 2 + dx, y: bounds.height / 2 + dy } });
+  await expect(service(page)).toBeVisible();
 }

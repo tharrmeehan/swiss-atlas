@@ -220,7 +220,7 @@ test("does not call an empty place a failure", async ({ page }) => {
 test("changes nothing about a followed journey", async ({ page }) => {
   await serveHamlet(page);
   await openPlayback(page, `${map(15.5)}&t=2027-01-13T07:42`);
-  await selectVehicle(page);
+  await selectVehicle(page, 32, 32); // Bus 7 towards Wettingen, seen from above.
   // The link follows a moment later.
   await expect(page).toHaveURL(/sel=trip:/);
   const trip = /sel=trip:[^&]+/.exec(page.url())?.[0] ?? "no trip";
@@ -259,7 +259,7 @@ test("follows a vehicle with buildings at the highest speed", async ({ page }) =
   page.on("pageerror", (error) => errors.push(error.message));
   await serveHamlet(page);
   await openPlayback(page, `${map(15.5, 0, 50)}&t=2027-01-13T07:42`);
-  await selectVehicle(page);
+  await selectVehicle(page, 32, 16); // The same bus, now seen at a pitch.
   await buildings(page).check();
   await state(page, "visible");
   const speed = page.getByRole("combobox", { name: "Speed" });

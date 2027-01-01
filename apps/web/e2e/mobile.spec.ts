@@ -43,7 +43,7 @@ test("plays the timetable and shows a journey on a phone", async ({ page }) => {
   await expect(clock(page)).toHaveText("07:43:00");
   await expect(page.getByText("Scheduled playback · estimated positions")).toBeInViewport();
 
-  await selectVehicle(page);
+  await selectVehicle(page, 0, 64); // Bus 51 towards Wangen at 07:43.
   await expect(service(page).getByRole("button", { name: "Follow" })).toBeInViewport();
   const sheet = await service(page).boundingBox();
   const bar = await page.getByRole("region", { name: "Timetable playback" }).boundingBox();

@@ -13,6 +13,8 @@ import {
 
 // A Wednesday morning in school term, on the line between Olten and Bern.
 const MORNING = "t=2027-01-13T07:42";
+const LANGENTHAL = `#map=10.50/47.2300/7.7000&${MORNING}`;
+const LANGENTHAL_BUS = [0, 48] as const;
 
 test("opens with the country in motion, labelled as scheduled", async ({ page }) => {
   await openPlayback(page);
@@ -93,8 +95,8 @@ test("a date outside the timetable is refused with a reason", async ({ page }) =
 test("a moving vehicle opens its journey, can be followed and restored from the link", async ({
   page,
 }) => {
-  await openPlayback(page, `#map=10.50/47.2300/7.7000&${MORNING}`);
-  await selectVehicle(page);
+  await openPlayback(page, LANGENTHAL);
+  await selectVehicle(page, ...LANGENTHAL_BUS);
   await expect(service(page).getByText("Next stop")).toBeVisible();
   await expect(service(page).locator("dd", { hasText: "Estimated" })).toContainText("not measured");
   const title = await service(page).getByRole("heading").textContent();
@@ -239,8 +241,8 @@ for (const theme of ["light", "dark"] as const) {
     page,
   }) => {
     await page.emulateMedia({ colorScheme: theme });
-    await openPlayback(page, `#map=10.50/47.2300/7.7000&${MORNING}`);
-    await selectVehicle(page);
+    await openPlayback(page, LANGENTHAL);
+    await selectVehicle(page, ...LANGENTHAL_BUS);
     const journey = await new AxeBuilder({ page }).exclude(".map").analyze();
     expect(journey.violations).toEqual([]);
     await service(page).getByRole("button", { name: "Close details" }).click();
